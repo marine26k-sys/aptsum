@@ -185,18 +185,18 @@ try {
   .hd-logo span{font-size:13px;font-weight:800;line-height:1.3}
   .hd-badge{font-size:13px;font-weight:800;color:#fff;background:var(--teal);padding:6px 13px;border-radius:16px}
   .hd-badge.subscriber{background:#E0B84D;color:#4A3607}
-  .listing-trial-badges{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;margin-top:8px;text-align:center}
-  .listing-trial-badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#39FF14;color:#0B3D02;font-size:11px;font-weight:800;box-shadow:0 2px 8px rgba(57,255,20,.38)}
+  .listing-trial-badges{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:7px;margin-top:8px;text-align:center}
+  
   .listing-trial-apply{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;max-width:100%;min-height:48px;padding:6px 7px 6px 14px;border:1px solid rgba(255,255,255,.78);border-radius:15px;background:#fff;color:#07545A;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.2);transition:transform .15s,box-shadow .15s,border-color .15s}
   .listing-trial-apply:hover,.listing-trial-apply:active{transform:translateY(-1px);border-color:#A8E0E4;box-shadow:0 6px 17px rgba(0,0,0,.25)}
   .listing-trial-apply:focus-visible{outline:3px solid #83D1D2;outline-offset:3px}
-  .listing-trial-copy{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:3px 8px;text-align:left}
-  .listing-trial-copy b{font-size:11.5px;font-weight:900;white-space:nowrap}
-  .listing-trial-copy small{font-size:10.5px;font-weight:700;white-space:nowrap;color:#52747A}
-  .listing-trial-copy strong{color:#07545A;font-size:11.5px}
+  .listing-trial-copy{display:flex;flex:1;min-width:0;flex-wrap:nowrap;align-items:baseline;justify-content:center;gap:3px 8px;text-align:left}
+  .listing-trial-copy b{font-size:clamp(8px,2.8vw,11.5px);font-weight:900;white-space:nowrap}
+  .listing-trial-copy small{font-size:clamp(8px,2.6vw,10.5px);font-weight:700;white-space:nowrap;color:#52747A}
+  .listing-trial-copy strong{color:#07545A;font-size:1.1em}
   .listing-trial-action{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:34px;padding:0 10px;border-radius:10px;background:var(--teal);color:#fff;font-size:10.5px;font-weight:900;white-space:nowrap}
   .listing-trial-action svg{width:14px;height:14px;flex:none}
-  @media(max-width:380px){.listing-trial-apply{gap:8px;padding-left:10px}.listing-trial-copy{gap:2px 5px}.listing-trial-copy b{font-size:10.5px}.listing-trial-copy small,.listing-trial-copy strong{font-size:10px}}
+  @media(max-width:380px){.listing-trial-apply{gap:8px;padding-left:10px}.listing-trial-copy{gap:2px 4px}}
   .price-band-meta{opacity:1!important;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
   .price-band-focus{display:inline-block;background:var(--teal);color:#fff;font-size:14px;font-weight:900;line-height:1.2;padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,130,138,.35)}
   .price-band-context{color:rgba(255,255,255,.88);font-size:12px;font-weight:700}
@@ -3043,7 +3043,7 @@ function listingTrialBlocked(lawd){
 }
 // 네이버 실매물 기준 탭 3개(저평가 실매물·예산별 실매물·급매 선별) 결과 헤더 공통 — 비인증 사용자에게만 표시
 function listingTrialBadgeHTML(){
-  return isListingTrial() ? `<div class="listing-trial-badges"><span class="listing-trial-badge">무료 체험 · 강남구</span><a class="listing-trial-apply" href="./apply.html" aria-label="다른 지역 30일 이용 신청, 4,900원"><span class="listing-trial-copy"><b>다른 지역 이용 신청</b><small>30일 이용 · <strong>4,900원</strong></small></span><span class="listing-trial-action" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v17l4.5-4.2 2.7 6.2 2.4-1.1-2.8-6.1H19L5 3z" fill="currentColor"/></svg>클릭</span></a></div>` : '';
+  return isListingTrial() ? `<div class="listing-trial-badges"><a class="listing-trial-apply" href="./apply.html" aria-label="다른 지역 30일 이용 신청, 4,900원"><span class="listing-trial-copy"><b>다른 지역 이용 신청</b><small>30일 이용 · <strong>4,900원</strong></small></span><span class="listing-trial-action" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v17l4.5-4.2 2.7 6.2 2.4-1.1-2.8-6.1H19L5 3z" fill="currentColor"/></svg>클릭</span></a></div>` : '';
 }
 const LISTING_TRIAL_MSG = `무료 체험은 <b>강남구</b>만 조회할 수 있습니다. 전 지역 조회는 비공개 탭 인증 후 이용해 주세요. ${SUBSCRIBER_APPLY_LINK}`;
 function setMode(m, fromRestore){
@@ -10363,12 +10363,18 @@ function listingHeaderHTML(d, badge, vsPrev, vsRecent, title, badgeClass){
   const gapLabel=manual.has('gap')&&gv&&!(gv.min===0&&gv.max===Infinity)?`갭 ${gv.min.toFixed(1)}~${gv.max===Infinity?listingGapInvestmentMaxCap.toFixed(1):gv.max.toFixed(1)}억`:null;
   const filters=[askLabel,d.pyBand,d.filterLabel,gapLabel].filter(Boolean).map(text=>`<span style="color:#7FD4D9;font-weight:700;white-space:nowrap">${esc(text)}</span>`);
   const separator='<span aria-hidden="true" style="color:rgba(255,255,255,.55)">·</span>';
+  if(d.individual&&typeof requestAnimationFrame==='function'){
+    requestAnimationFrame(fitListingComplexMeta);
+    if(document.fonts?.ready)document.fonts.ready.then(fitListingComplexMeta);
+  }
   return `<div class="card-hd">
       ${hdTop(badge, true, badgeClass)}
       <h2${d.individual?' class="listing-complex-title"':''}>${esc(d.individual?d.complexName:(headerTitle || shortRegionLabel(d.scopeLabel||'')))}</h2>
-      ${d.individual?`<div style="text-align:center;font-size:12px;font-weight:600;line-height:1.5;margin:4px 0 8px;color:rgba(255,255,255,.8)">${[esc(d.complexRegion||''),built?buildAgeLabel(built):'',hh?`${hh.toLocaleString()}세대`:'',subwayRow?listingSubwayHTML(subwayRow,'rgba(255,255,255,.8)','','600'):null].filter(Boolean).join(' · ')}</div>`:''}
+      ${d.individual?`<div class="listing-complex-meta" style="text-align:center;font-size:12px;font-weight:600;line-height:1.5;margin:4px 0 8px;color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${[esc(d.complexRegion||''),built?buildAgeLabel(built):'',hh?`${hh.toLocaleString()}세대`:'',subwayRow?listingSubwayHTML(subwayRow,'rgba(255,255,255,.8)','','600'):null].filter(Boolean).join(' · ')}</div>`:''}
       <div style="display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 7px;margin:5px 0 2px;font-size:11.5px;line-height:1.4">
-        <span style="background:var(--teal);color:#fff;font-weight:700;border-radius:12px;padding:2px 9px;white-space:nowrap">${listingOccupancyLabel()} · ${listingFloorLabel()}</span>
+        <span style="color:#7FD4D9;font-weight:900;white-space:nowrap">${listingOccupancyLabel()}</span>
+        ${separator}
+        <span style="color:#7FD4D9;font-weight:900;white-space:nowrap">${listingFloorLabel()}</span>
         ${separator}
         ${filters.length?filters.join(separator)+separator:''}
         <span style="color:rgba(255,255,255,.88);white-space:nowrap">기준일 ${esc(d.asOf||'-')}</span>
@@ -10383,6 +10389,13 @@ function listingTrendDate(date){
   const parts = String(date || '').split(/[.\-/]/).filter(Boolean);
   return parts.length >= 3 ? `${Number(parts[1])}/${Number(parts[2])}` : String(date || '-');
 }
+function fitListingComplexMeta(){
+  document.querySelectorAll('.listing-complex-meta').forEach(meta=>{
+    meta.style.fontSize='';
+    const fontSize=parseFloat(getComputedStyle(meta).fontSize),available=meta.clientWidth,natural=meta.scrollWidth;
+    if(available>0&&natural>available)meta.style.fontSize=`${Math.max(8,fontSize*(available-1)/natural)}px`;
+  });
+}
 function fitListingHeadingNames(){
   fitCompareSummaryTables();
   syncCompareSummarySticky();
@@ -10396,6 +10409,7 @@ function fitListingHeadingNames(){
     const fontSize=parseFloat(getComputedStyle(title).fontSize);
     if(title.clientWidth&&title.scrollWidth>title.clientWidth)title.style.fontSize=`${fontSize*(title.clientWidth-1)/title.scrollWidth}px`;
   });
+  fitListingComplexMeta();
   document.querySelectorAll('.listing-trend-heading .nm-title').forEach(title=>{
     const name=title.firstElementChild;if(!name)return;
     name.style.fontSize='';
