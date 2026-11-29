@@ -10370,7 +10370,7 @@ function listingHeaderHTML(d, badge, vsPrev, vsRecent, title, badgeClass){
   return `<div class="card-hd">
       ${hdTop(badge, true, badgeClass)}
       <h2${d.individual?' class="listing-complex-title"':''}>${esc(d.individual?d.complexName:(headerTitle || shortRegionLabel(d.scopeLabel||'')))}</h2>
-      ${d.individual?`<div class="listing-complex-meta" style="text-align:center;font-size:12px;font-weight:600;line-height:1.5;margin:4px 0 8px;color:rgba(255,255,255,.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${[esc(d.complexRegion||''),built?buildAgeLabel(built):'',hh?`${hh.toLocaleString()}세대`:'',subwayRow?listingSubwayHTML(subwayRow,'rgba(255,255,255,.8)','','600'):null].filter(Boolean).join(' · ')}</div>`:''}
+      ${d.individual?`<div class="listing-complex-meta" style="text-align:center;font-size:12px;font-weight:600;line-height:1.5;margin:4px 0 8px;color:rgba(255,255,255,.8);white-space:nowrap;-webkit-text-size-adjust:100%;text-size-adjust:100%">${[esc(d.complexRegion||''),built?buildAgeLabel(built):'',hh?`${hh.toLocaleString()}세대`:'',subwayRow?listingSubwayHTML(subwayRow,'rgba(255,255,255,.8)','','600'):null].filter(Boolean).join(' · ')}</div>`:''}
       <div style="display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 7px;margin:5px 0 2px;font-size:11.5px;line-height:1.4">
         <span style="color:#7FD4D9;font-weight:900;white-space:nowrap">${listingOccupancyLabel()}</span>
         ${separator}
@@ -10393,7 +10393,7 @@ function fitListingComplexMeta(){
   document.querySelectorAll('.listing-complex-meta').forEach(meta=>{
     meta.style.fontSize='';
     const fontSize=parseFloat(getComputedStyle(meta).fontSize),available=meta.clientWidth,natural=meta.scrollWidth;
-    if(available>0&&natural>available)meta.style.fontSize=`${Math.max(8,fontSize*(available-1)/natural)}px`;
+    if(available>0&&natural>available)meta.style.fontSize=`${fontSize*(available-1)/natural}px`;
   });
 }
 function fitListingHeadingNames(){
