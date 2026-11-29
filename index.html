@@ -10363,6 +10363,10 @@ function listingHeaderHTML(d, badge, vsPrev, vsRecent, title, badgeClass){
   const gapLabel=manual.has('gap')&&gv&&!(gv.min===0&&gv.max===Infinity)?`갭 ${gv.min.toFixed(1)}~${gv.max===Infinity?listingGapInvestmentMaxCap.toFixed(1):gv.max.toFixed(1)}억`:null;
   const filters=[askLabel,d.pyBand,d.filterLabel,gapLabel].filter(Boolean).map(text=>`<span style="color:#7FD4D9;font-weight:700;white-space:nowrap">${esc(text)}</span>`);
   const separator='<span aria-hidden="true" style="color:rgba(255,255,255,.55)">·</span>';
+  if(d.individual&&typeof requestAnimationFrame==='function'){
+    requestAnimationFrame(fitListingComplexMeta);
+    if(document.fonts?.ready)document.fonts.ready.then(fitListingComplexMeta);
+  }
   return `<div class="card-hd">
       ${hdTop(badge, true, badgeClass)}
       <h2${d.individual?' class="listing-complex-title"':''}>${esc(d.individual?d.complexName:(headerTitle || shortRegionLabel(d.scopeLabel||'')))}</h2>
@@ -10385,6 +10389,13 @@ function listingTrendDate(date){
   const parts = String(date || '').split(/[.\-/]/).filter(Boolean);
   return parts.length >= 3 ? `${Number(parts[1])}/${Number(parts[2])}` : String(date || '-');
 }
+function fitListingComplexMeta(){
+  document.querySelectorAll('.listing-complex-meta').forEach(meta=>{
+    meta.style.fontSize='';
+    const fontSize=parseFloat(getComputedStyle(meta).fontSize),available=meta.clientWidth,natural=meta.scrollWidth;
+    if(available>0&&natural>available)meta.style.fontSize=`${Math.max(8,fontSize*(available-1)/natural)}px`;
+  });
+}
 function fitListingHeadingNames(){
   fitCompareSummaryTables();
   syncCompareSummarySticky();
@@ -10398,11 +10409,7 @@ function fitListingHeadingNames(){
     const fontSize=parseFloat(getComputedStyle(title).fontSize);
     if(title.clientWidth&&title.scrollWidth>title.clientWidth)title.style.fontSize=`${fontSize*(title.clientWidth-1)/title.scrollWidth}px`;
   });
-  document.querySelectorAll('.listing-complex-meta').forEach(meta=>{
-    meta.style.fontSize='';
-    const fontSize=parseFloat(getComputedStyle(meta).fontSize),available=meta.clientWidth,natural=meta.scrollWidth;
-    if(available>0&&natural>available)meta.style.fontSize=`${Math.max(8,fontSize*(available-1)/natural)}px`;
-  });
+  fitListingComplexMeta();
   document.querySelectorAll('.listing-trend-heading .nm-title').forEach(title=>{
     const name=title.firstElementChild;if(!name)return;
     name.style.fontSize='';
