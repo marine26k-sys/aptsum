@@ -356,7 +356,7 @@ try {
   .listing-trend-row:last-child{border-bottom:none}
   .listing-trend-row .rk{padding:0;border:0;align-items:flex-start}
   .listing-trend-row .rk .nm small{font-size:11px}
-  .listing-trend-row .rk .nm .listing-trend-info{display:block;white-space:nowrap;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  .listing-trend-row .rk .nm .listing-trend-info{display:block;white-space:nowrap;-webkit-text-size-adjust:none!important;text-size-adjust:none!important}
   .listing-trend-row .rk .nm .listing-trend-info>span{color:var(--sub)!important;font-weight:400!important}
   .listing-ref-label{display:inline-block;width:3em;text-align:right;white-space:nowrap}
   .listing-ref-price{font-variant-numeric:tabular-nums}
@@ -387,8 +387,8 @@ try {
   .listing-trend-heading .listing-pyeong{flex:none;color:var(--teal-dark);white-space:nowrap}
   .listing-trend-row .val{white-space:nowrap;color:var(--blue);font-size:13px}
   .listing-trend-row .val small{display:inline;color:inherit;font-size:10px;font-weight:700}
-  .listing-trend-peak{margin:2px 0 0 30px;max-width:calc(100% - 30px);white-space:nowrap;-webkit-text-size-adjust:100%;text-size-adjust:100%;font-size:11px;line-height:1.3;color:var(--sub)}
-  .listing-trend-change{margin-left:30px;max-width:calc(100% - 30px);display:flex;align-items:center;flex-wrap:nowrap;-webkit-text-size-adjust:100%;text-size-adjust:100%;gap:2px calc(4px * var(--history-scale,1));margin-top:4px;font-size:calc(11px * var(--history-scale,1));font-weight:700;color:var(--ink);line-height:1.3}
+  .listing-trend-peak{margin:2px 0 0 30px;max-width:calc(100% - 30px);white-space:nowrap;-webkit-text-size-adjust:none!important;text-size-adjust:none!important;font-size:11px;line-height:1.3;color:var(--sub)}
+  .listing-trend-change{margin-left:30px;max-width:calc(100% - 30px);display:flex;align-items:center;flex-wrap:nowrap;-webkit-text-size-adjust:none!important;text-size-adjust:none!important;gap:2px calc(4px * var(--history-scale,1));margin-top:4px;font-size:calc(11px * var(--history-scale,1));font-weight:700;color:var(--ink);line-height:1.3}
   .listing-trend-change .price{flex:none;white-space:nowrap;font-size:inherit;padding:2px calc(3px * var(--history-scale,1));border-radius:5px;background:var(--slate-bg)}
   .listing-trend-change button.price{border:0;font-family:inherit;font-weight:inherit;line-height:inherit;cursor:pointer}
   .listing-trend-change button.price:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
@@ -10370,7 +10370,7 @@ function listingHeaderHTML(d, badge, vsPrev, vsRecent, title, badgeClass){
   return `<div class="card-hd">
       ${hdTop(badge, true, badgeClass)}
       <h2${d.individual?' class="listing-complex-title"':''}>${esc(d.individual?d.complexName:(headerTitle || shortRegionLabel(d.scopeLabel||'')))}</h2>
-      ${d.individual?`<div class="listing-complex-meta" style="text-align:center;font-size:12px;font-weight:600;line-height:1.5;margin:4px 0 8px;color:rgba(255,255,255,.8);white-space:nowrap;-webkit-text-size-adjust:100%;text-size-adjust:100%">${[esc(d.complexRegion||''),built?buildAgeLabel(built):'',hh?`${hh.toLocaleString()}세대`:'',subwayRow?listingSubwayHTML(subwayRow,'rgba(255,255,255,.8)','','600'):null].filter(Boolean).join(' · ')}</div>`:''}
+      ${d.individual?`<div class="listing-complex-meta" style="text-align:center;font-size:12px;font-weight:600;line-height:1.5;margin:4px 0 8px;color:rgba(255,255,255,.8);white-space:nowrap;-webkit-text-size-adjust:none!important;text-size-adjust:none!important">${[esc(d.complexRegion||''),built?buildAgeLabel(built):'',hh?`${hh.toLocaleString()}세대`:'',subwayRow?listingSubwayHTML(subwayRow,'rgba(255,255,255,.8)','','600'):null].filter(Boolean).join(' · ')}</div>`:''}
       <div style="display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 7px;margin:5px 0 2px;font-size:11.5px;line-height:1.4">
         <span style="color:#7FD4D9;font-weight:900;white-space:nowrap">${listingOccupancyLabel()}</span>
         ${separator}
@@ -10389,12 +10389,20 @@ function listingTrendDate(date){
   const parts = String(date || '').split(/[.\-/]/).filter(Boolean);
   return parts.length >= 3 ? `${Number(parts[1])}/${Number(parts[2])}` : String(date || '-');
 }
+function fitSingleLineText(el){
+  el.style.fontSize='';
+  const fontSize=parseFloat(getComputedStyle(el).fontSize),available=el.clientWidth;
+  if(!(fontSize>0&&available>1))return;
+  const range=document.createRange();range.selectNodeContents(el);
+  const natural=range.getBoundingClientRect().width||el.scrollWidth;
+  if(natural>available){
+    el.style.fontSize=`${fontSize*(available-1)/natural}px`;
+    const fitted=range.getBoundingClientRect().width||el.scrollWidth;
+    if(fitted>available)el.style.fontSize=`${parseFloat(getComputedStyle(el).fontSize)*(available-1)/fitted}px`;
+  }
+}
 function fitListingComplexMeta(){
-  document.querySelectorAll('.listing-complex-meta').forEach(meta=>{
-    meta.style.fontSize='';
-    const fontSize=parseFloat(getComputedStyle(meta).fontSize),available=meta.clientWidth,natural=meta.scrollWidth;
-    if(available>0&&natural>available)meta.style.fontSize=`${fontSize*(available-1)/natural}px`;
-  });
+  document.querySelectorAll('.listing-complex-meta').forEach(fitSingleLineText);
 }
 function fitListingHeadingNames(){
   fitCompareSummaryTables();
@@ -10419,14 +10427,10 @@ function fitListingHeadingNames(){
     if(available>0&&natural>available)name.style.fontSize=`${fontSize*available/natural}px`;
   });
   document.querySelectorAll('.listing-trend-info').forEach(info=>{
-    info.style.fontSize='';
-    const fontSize=parseFloat(getComputedStyle(info).fontSize),available=info.clientWidth,natural=info.scrollWidth;
-    if(available>0&&natural>available)info.style.fontSize=`${fontSize*(available-1)/natural}px`;
+    fitSingleLineText(info);
   });
   document.querySelectorAll('.listing-trend-peak').forEach(line=>{
-    line.style.fontSize='';
-    const fontSize=parseFloat(getComputedStyle(line).fontSize),available=line.clientWidth,natural=line.scrollWidth;
-    if(available>0&&natural>available)line.style.fontSize=`${fontSize*(available-1)/natural}px`;
+    fitSingleLineText(line);
   });
 }
 function fitListingTrendPrices(){
@@ -10439,6 +10443,13 @@ function fitListingTrendPrices(){
   });
 }
 window.addEventListener('resize',fitListingTrendPrices);
+window.visualViewport?.addEventListener('resize',fitListingTrendPrices);
+window.addEventListener('orientationchange',fitListingTrendPrices);
+if('ResizeObserver' in window){
+  const listingTextFitObserver=new ResizeObserver(()=>fitListingTrendPrices());
+  const listingResult=document.getElementById('result');
+  if(listingResult)listingTextFitObserver.observe(listingResult);
+}
 window.addEventListener('scroll',syncCompareSummarySticky,{passive:true});
 function syncListingTrendHistoryControl(button, expanded){
   button.setAttribute('aria-expanded',String(expanded));
