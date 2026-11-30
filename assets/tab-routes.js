@@ -12,10 +12,10 @@
     longpeaklisting: '/listing-value',
     listingbudget: '/price',
     listingurgent: '/urgent',
-    listingtrend: '/ask-change',
-    listingrise: '/ask-rise',
+    listingtrend: '/naver-change',
+    listingrise: '/naver-rise',
     listinggap: '/area-gap',
-    listingaskmap: '/ask-map',
+    listingaskmap: '/naver-map',
     newhigh: '/high',
     newlow: '/drop',
     pyprice: '/unit-price',
@@ -38,14 +38,14 @@
     '/매매변동률': 'longtermrise', '/전세변동률': 'jeonselongtermrise',
     '/금액대별변동률': 'pricebandrise', '/전세가율': 'gap', '/역세권': 'subway', '/관심단지': 'listingfavorites',
     '/실매물저평가': 'longpeaklisting',
-    '/단지호가': 'listingbudget', '/complex-ask': 'listingbudget',
+    '/단지호가': 'listingbudget', '/naver-complex': 'listingbudget',
     '/신고가속보': 'newhigh', '/high-alert': 'newhigh'
   });
   function isIndividualURL(value = location.href) {
     try {
       const url = new URL(value, location.origin);
       return url.searchParams.get('individual') === '1'
-        || ['/단지호가', '/complex-ask'].includes(decodeURIComponent(url.pathname));
+        || ['/단지호가', '/naver-complex'].includes(decodeURIComponent(url.pathname));
     } catch {
       return false;
     }
