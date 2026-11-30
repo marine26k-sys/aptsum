@@ -1036,7 +1036,7 @@ try {
     <a class="tab subscriber" id="tabJLTR" style="display:none" href="/전세변동률"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>전세 변동률</a>
     <a class="tab subscriber" id="tabNH" style="display:none" href="/신고가"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>신고가</a>
     <a class="tab subscriber" id="tabNL" style="display:none" href="/하락거래"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 9.5A2.5 2.5 0 0 1 11 12c0 1.38-.5 2-1 3-1.072 2.143-.224 4.054 2 6 .5-2.5 2-4.9 4-6.5 2-1.6 3-3.5 3-5.5a7 7 0 1 0-14 0c0 1.153.433 2.294 1 3a2.5 2.5 0 0 1 2.5-2.5z"/></svg>하락 거래</a>
-    <a class="tab subscriber" id="tabNH7" style="display:none" href="/신고가속보?nh7=1"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>신고가 속보 (7일)</a>
+    <a class="tab subscriber" id="tabNH7" style="display:none" href="/신고가속보"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>신고가 속보 (7일)</a>
     <a class="tab subscriber" id="tabPBR" style="display:none" href="/금액대별변동률"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/><circle cx="6" cy="6" r="3"/></svg>금액대별 변동률</a>
     <a class="tab subscriber" id="tabLFAV" style="display:none" href="/관심단지">관심 단지</a>
     <!-- 비공개 탭 원스톱 신청(2026.09) — 인증 안 된 사람에게만 보인다(인증되면 aptsumSubscriberGate가 숨김) -->
@@ -1634,7 +1634,6 @@ function buildShareURL(inp){
   if(inp.mode!=='listinggap' && inp.ls && lsRateActive(inp.ls)) p.set('lr', `${inp.ls.r0}~${inp.ls.r1}`);
   if(['listingbudget','listingurgent'].includes(inp.mode) && !(inp.mode==='listingbudget'&&isIndividualListing()) && Number.isFinite(inp.ls?.sw) && inp.ls.sw!==LS_SUBWAY_ALL) p.set('lsw', String(inp.ls.sw));
   if(inp.mode==='listinggap' && inp.lg && (Number(inp.lg.smallBand)!==20||Number(inp.lg.largeBand)!==30)) p.set('lg', `${inp.lg.smallBand}-${inp.lg.largeBand}`);
-  if(inp.mode==='newhigh' && inp.nh7) p.set('nh7', '1');
   if(inp.mode==='newhigh'&&Array.isArray(inp.newHighPrice)&&(inp.newHighPrice[0]!==0||inp.newHighPrice[1]!==100))p.set('nhp',inp.newHighPrice.join('~'));
   if(inp.mode==='compare'){
     const compareItems=inp.cmp.filter(x=>x.name.trim()).map(x=>x.lawd+':'+x.name.trim()).join('|');
@@ -1682,7 +1681,7 @@ async function initFromURL(){
   // 기간별 변동률·연간 저평가(동일 권역) 세 탭이 누락돼 공유 링크가 단지 분석으로 열리는 버그가 있었음,
   // 2026.09 수정) 목록 하나만 관리하면 되는 형태로 바꿈 — 새 탭 추가 시 여기에 이름만 넣으면 된다.
   const requestedMode = URL_MODES.includes(m) ? m : 'complex';
-  newHighWeekOnly = requestedMode==='newhigh' && p.get('nh7')==='1';
+  newHighWeekOnly = requestedMode==='newhigh' && window.APTSUM_TAB_ROUTES.isNewHighWeekURL();
   if(needsSubscriberSession(requestedMode) || isListingMode(requestedMode)) await aptsumSubscriberGate.ready;
   if(requestedMode==='region')regionRankView=p.get('rrv')==='pyprice'?'pyprice':'complex';
   if(!setMode(requestedMode, true)){
@@ -1798,11 +1797,12 @@ async function shareCurrent(){
   const currentMode = modeFromURL(current.href);
   const path = currentMode==='listingbudget'&&isIndividualListing(current.href)
     ? '/단지호가'
-    : (currentMode==='newhigh'&&current.searchParams.get('nh7')==='1'
+    : (currentMode==='newhigh'&&window.APTSUM_TAB_ROUTES.isNewHighWeekURL(current.href)
       ? '/신고가속보'
       : (window.APTSUM_TAB_ROUTES.modeToPath[currentMode] || current.pathname));
   if(window.APTSUM_TAB_ROUTES.modeToPath[currentMode])current.searchParams.delete('m');
   if(currentMode==='listingbudget')current.searchParams.delete('individual');
+  if(currentMode==='newhigh')current.searchParams.delete('nh7');
   const query = current.searchParams.toString();
   const url = shareOrigin() + path + (query ? '?' + query : '');
   // 데스크톱 웹(특히 Windows Chrome/Edge)에서 navigator.share()를 부르면 OS 자체 공유 패널이 뜨는데,
@@ -3111,7 +3111,7 @@ function setMode(m, fromRestore){
   document.documentElement.classList.toggle('complex-analysis',m==='complex');
   for(const id of ['adArea','staticAdArea'])document.getElementById(id).replaceChildren();
   document.documentElement.classList.remove('analysis-menu');document.documentElement.classList.add('analysis-page');
-  const currentTab=[...document.querySelectorAll('.tabs a.tab[href]')].find(a=>{try{const u=new URL(a.href);return modeFromURL(a.href)===(m==='listingrise'?'listingtrend':m)&&(m!=='listingbudget'||isIndividualListing(a.href)===isIndividualListing())&&(m!=='newhigh'||(u.searchParams.get('nh7')==='1')===newHighWeekOnly);}catch{return false;}});
+  const currentTab=[...document.querySelectorAll('.tabs a.tab[href]')].find(a=>{try{const u=new URL(a.href);return modeFromURL(a.href)===(m==='listingrise'?'listingtrend':m)&&(m!=='listingbudget'||isIndividualListing(a.href)===isIndividualListing())&&(m!=='newhigh'||window.APTSUM_TAB_ROUTES.isNewHighWeekURL(a.href)===newHighWeekOnly);}catch{return false;}});
   document.querySelector('.brand-description').textContent=currentTab?.textContent.trim()||'실거래 · 실매물 · 아파트 분석';
   if(['shortval','longpeak','inversion'].includes(m)) document.querySelector('.brand-description').textContent='저평가';
 

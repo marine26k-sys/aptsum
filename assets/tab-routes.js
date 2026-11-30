@@ -42,6 +42,15 @@
       return false;
     }
   }
+  function isNewHighWeekURL(value = location.href) {
+    try {
+      const url = new URL(value, location.origin);
+      return url.searchParams.get('nh7') === '1'
+        || decodeURIComponent(url.pathname) === '/신고가속보';
+    } catch {
+      return false;
+    }
+  }
   function modeFromURL(value = location.href) {
     try {
       const url = new URL(value, location.origin);
@@ -52,5 +61,5 @@
       return '';
     }
   }
-  window.APTSUM_TAB_ROUTES = Object.freeze({modeToPath, pathToMode, modeFromURL, isIndividualURL});
+  window.APTSUM_TAB_ROUTES = Object.freeze({modeToPath, pathToMode, modeFromURL, isIndividualURL, isNewHighWeekURL});
 })();
