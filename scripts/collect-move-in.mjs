@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const DATASET_URL = 'https://www.data.go.kr/data/15111714/fileData.do';
+const FILE_INFO_URL = 'https://www.data.go.kr/tcs/dss/selectFileDataDownload.do';
 const DOWNLOAD_BASE = 'https://www.data.go.kr/cmm/cmm/fileDownload.do';
 const INCLUDED_REGIONS = new Set(['서울', '경기', '인천', '부산']);
 
@@ -34,10 +35,34 @@ async function fetchText(url) {
 
 const page = (await fetchText(DATASET_URL)).replaceAll('&amp;', '&');
 const datasetDate = page.match(/한국부동산원_주택공급정보_입주예정물량정보[_ ](\d{8})/)?.[1];
-const fileMatch = page.match(/atchFileId=(FILE_[^&"'\s]+)&fileDetailSn=(\d+)/);
-if (!datasetDate || !fileMatch) throw new Error('공공데이터포털의 최신 CSV 파일 정보를 찾지 못했습니다.');
+const downloadArgs = page.match(/fileDetailObj\.fn_fileDataDown\(\s*['"](\d+)['"]\s*,\s*['"]([^'"]+)['"]\s*,\s*['"]([^'"]*)['"]\s*,\s*['"](\d+)['"]\s*,\s*['"](\d+)['"]\s*\)/);
+if (!datasetDate || !downloadArgs) throw new Error('공공데이터포털의 최신 CSV 파일 정보를 찾지 못했습니다.');
 
-const csvUrl = `${DOWNLOAD_BASE}?atchFileId=${encodeURIComponent(fileMatch[1])}&fileDetailSn=${fileMatch[2]}&insertDataPrcus=N`;
+// 공공데이터포털은 파일 상세 정보를 페이지 HTML에 직접 싣지 않고,
+// 다운로드 버튼이 호출하는 API에서 실제 첨부파일 ID를 반환한다.
+const fileInfoResponse = await fetch(FILE_INFO_URL, {
+  method: 'POST',
+  headers: {
+    'User-Agent': 'AptsumMoveInData/1.0',
+    Referer: DATASET_URL,
+    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+    'X-Requested-With': 'XMLHttpRequest',
+  },
+  body: new URLSearchParams({
+    publicDataPk: downloadArgs[1],
+    publicDataDetailPk: downloadArgs[2],
+    atchFileId: downloadArgs[3],
+    fileDetailSn: downloadArgs[4],
+    publicDataTyCode: 'PR0051',
+  }),
+});
+if (!fileInfoResponse.ok) throw new Error(`공공데이터포털 파일 정보 조회 실패 (${fileInfoResponse.status})`);
+const fileInfo = await fileInfoResponse.json();
+if (!fileInfo.status || !fileInfo.atchFileId || !fileInfo.fileDetailSn) {
+  throw new Error('공공데이터포털에서 최신 CSV 파일 정보를 반환하지 않았습니다.');
+}
+
+const csvUrl = `${DOWNLOAD_BASE}?atchFileId=${encodeURIComponent(fileInfo.atchFileId)}&fileDetailSn=${encodeURIComponent(fileInfo.fileDetailSn)}&insertDataPrcus=N`;
 const csv = await fetchText(csvUrl);
 if (!csv.includes('입주예정월') || !csv.includes('아파트명')) throw new Error('다운로드 자료가 예상한 입주예정물량 CSV 형식이 아닙니다.');
 const [headers, ...records] = parseCsv(csv.replace(/^\uFEFF/, ''));
@@ -74,6 +99,7 @@ const output = {
   historicalSource: previous?.historicalSource || '국토교통부 주택건설실적통계(준공) · 주택유형별 주택건설 준공실적(월계)',
   historicalSourceUrl: previous?.historicalSourceUrl || 'https://stat.molit.go.kr/portal/cate/statView.do?hRsId=468',
   historicalAsOf: previous?.historicalAsOf || null,
+  historicalUpdatedAt: previous?.historicalUpdatedAt || null,
   history: previous?.history || [],
   items,
 };
