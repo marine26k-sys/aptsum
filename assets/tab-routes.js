@@ -29,8 +29,18 @@
   });
   const pathToMode = Object.freeze({
     ...Object.fromEntries(Object.entries(modeToPath).map(([mode, path]) => [path, mode])),
+    '/단지호가': 'listingbudget',
     '/신고가속보': 'newhigh'
   });
+  function isIndividualURL(value = location.href) {
+    try {
+      const url = new URL(value, location.origin);
+      return url.searchParams.get('individual') === '1'
+        || decodeURIComponent(url.pathname) === '/단지호가';
+    } catch {
+      return false;
+    }
+  }
   function modeFromURL(value = location.href) {
     try {
       const url = new URL(value, location.origin);
@@ -41,5 +51,5 @@
       return '';
     }
   }
-  window.APTSUM_TAB_ROUTES = Object.freeze({modeToPath, pathToMode, modeFromURL});
+  window.APTSUM_TAB_ROUTES = Object.freeze({modeToPath, pathToMode, modeFromURL, isIndividualURL});
 })();

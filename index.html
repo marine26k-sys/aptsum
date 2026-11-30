@@ -1000,7 +1000,7 @@ try {
       <div class="tab-grp-tabs">
         <a class="tab subscriber" id="tabLBG" href="/금액대별"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.5"/></svg>금액대별</a>
         <a class="tab subscriber" id="tabLUR" href="/급매물"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>급매물</a>
-        <a class="tab subscriber" id="tabLIC" href="/금액대별?individual=1"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V3h11v6M7 7h3M7 11h3M7 15h2M3 21h6"/><circle cx="16" cy="15" r="5"/><path d="m20 19 3 3"/></svg>단지 호가</a>
+        <a class="tab subscriber" id="tabLIC" href="/단지호가"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V3h11v6M7 7h3M7 11h3M7 15h2M3 21h6"/><circle cx="16" cy="15" r="5"/><path d="m20 19 3 3"/></svg>단지 호가</a>
       </div>
     </div>
     <div class="tab-grp">
@@ -1610,7 +1610,8 @@ function pushView(){
 function buildShareURL(inp){
   const p = new URLSearchParams();
   const route = window.APTSUM_TAB_ROUTES.modeToPath[inp.mode];
-  if(new URLSearchParams(location.search).get('individual')==='1'&&['listingbudget','listingtrend','listingrise'].includes(inp.mode))p.set('individual','1');
+  const individualListing=isIndividualListing();
+  if(individualListing&&['listingtrend','listingrise'].includes(inp.mode))p.set('individual','1');
   if(!route)p.set('m', inp.mode);
   const months=inp.mode==='region' ? analysisMonthsForMode(inp.mode, inp.mN) : String(inp.mN);
   const defaultMonths=['complex','compare','region'].includes(inp.mode)?'36':'12';
@@ -1631,7 +1632,7 @@ function buildShareURL(inp){
   if(((inp.mode==='listingtrend'||inp.mode==='listingrise')||inp.mode==='listingbudget'||inp.mode==='listingurgent'||inp.mode==='longpeaklisting') && inp.ls && (inp.ls.q0>lsAskLimits().min || inp.ls.q1<lsAskLimits().max)) p.set('lq',`${inp.ls.q0}~${inp.ls.q1}`);
   if(inp.mode!=='listinggap' && inp.ls && lsActive(inp.ls)) p.set('ls', `${inp.ls.a0}-${inp.ls.a1}-${inp.ls.h}-${inp.ls.p0}-${inp.ls.p1}-${inp.ls.h1??5000}`);
   if(inp.mode!=='listinggap' && inp.ls && lsRateActive(inp.ls)) p.set('lr', `${inp.ls.r0}~${inp.ls.r1}`);
-  if(['listingbudget','listingurgent'].includes(inp.mode) && !(inp.mode==='listingbudget'&&new URLSearchParams(location.search).get('individual')==='1') && Number.isFinite(inp.ls?.sw) && inp.ls.sw!==LS_SUBWAY_ALL) p.set('lsw', String(inp.ls.sw));
+  if(['listingbudget','listingurgent'].includes(inp.mode) && !(inp.mode==='listingbudget'&&isIndividualListing()) && Number.isFinite(inp.ls?.sw) && inp.ls.sw!==LS_SUBWAY_ALL) p.set('lsw', String(inp.ls.sw));
   if(inp.mode==='listinggap' && inp.lg && (Number(inp.lg.smallBand)!==20||Number(inp.lg.largeBand)!==30)) p.set('lg', `${inp.lg.smallBand}-${inp.lg.largeBand}`);
   if(inp.mode==='newhigh' && inp.nh7) p.set('nh7', '1');
   if(inp.mode==='newhigh'&&Array.isArray(inp.newHighPrice)&&(inp.newHighPrice[0]!==0||inp.newHighPrice[1]!==100))p.set('nhp',inp.newHighPrice.join('~'));
@@ -1653,7 +1654,7 @@ function buildShareURL(inp){
       if(inp.pbb==='past') p.set('pbb', 'past');
     }
   }
-  const path = inp.mode==='newhigh'&&inp.nh7 ? '/신고가속보' : (route || location.pathname);
+  const path = inp.mode==='listingbudget'&&individualListing ? '/단지호가' : (inp.mode==='newhigh'&&inp.nh7 ? '/신고가속보' : (route || location.pathname));
   return path + (p.size ? '?' + p.toString() : '');
 }
 const modeFromURL = value => window.APTSUM_TAB_ROUTES.modeFromURL(value);
@@ -1732,7 +1733,7 @@ async function initFromURL(){
     }
     // 무료체험 진입은 강남구 결과부터 바로 보여준다. 구독 인증 상태에서는 기존처럼
     // 방문자가 직접 지역을 고르고 조회하도록 지역 선택과 자동 조회를 건드리지 않는다.
-    const individualListing = new URLSearchParams(location.search).get('individual')==='1';
+    const individualListing = isIndividualListing();
     const autoStartIndividualTrial = requestedMode==='listingbudget'
       && individualListing
       && isListingTrial()
@@ -1795,10 +1796,13 @@ function shareOrigin(){
 async function shareCurrent(){
   const current = new URL(location.href);
   const currentMode = modeFromURL(current.href);
-  const path = currentMode==='newhigh'&&current.searchParams.get('nh7')==='1'
-    ? '/신고가속보'
-    : (window.APTSUM_TAB_ROUTES.modeToPath[currentMode] || current.pathname);
+  const path = currentMode==='listingbudget'&&isIndividualListing(current.href)
+    ? '/단지호가'
+    : (currentMode==='newhigh'&&current.searchParams.get('nh7')==='1'
+      ? '/신고가속보'
+      : (window.APTSUM_TAB_ROUTES.modeToPath[currentMode] || current.pathname));
   if(window.APTSUM_TAB_ROUTES.modeToPath[currentMode])current.searchParams.delete('m');
+  if(currentMode==='listingbudget')current.searchParams.delete('individual');
   const query = current.searchParams.toString();
   const url = shareOrigin() + path + (query ? '?' + query : '');
   // 데스크톱 웹(특히 Windows Chrome/Edge)에서 navigator.share()를 부르면 OS 자체 공유 패널이 뜨는데,
@@ -2121,8 +2125,8 @@ function restoreView(vi){
     const urlParams = new URLSearchParams(location.search);
     const requestedMode = modeFromURL();
     const hasSharedQuery = ['r','rs','q','c','lnq'].some(key=>Boolean(urlParams.get(key)?.trim()));
-    const individualTrialEntry=requestedMode==='listingbudget'&&urlParams.get('individual')==='1'&&!urlParams.has('lnq');
-    const autoTrialEntry=(['listingbudget','listingurgent','listingtrend','longpeaklisting','listinggap'].includes(requestedMode)&&urlParams.get('individual')!=='1')||individualTrialEntry;
+    const individualTrialEntry=requestedMode==='listingbudget'&&isIndividualListing()&&!urlParams.has('lnq');
+    const autoTrialEntry=(['listingbudget','listingurgent','listingtrend','longpeaklisting','listinggap'].includes(requestedMode)&&!isIndividualListing())||individualTrialEntry;
     if(autoTrialEntry&&isListingTrial()&&!urlParams.has('r')&&!urlParams.has('rs')&&!urlParams.has('lnq')){
       // 뒤로가기 한 번이면 자동 조회 전의 무료체험 조건 화면으로 돌아가고,
       // 다음 뒤로가기에서 아파트썸 첫 화면으로 나간다.
@@ -3107,7 +3111,7 @@ function setMode(m, fromRestore){
   document.documentElement.classList.toggle('complex-analysis',m==='complex');
   for(const id of ['adArea','staticAdArea'])document.getElementById(id).replaceChildren();
   document.documentElement.classList.remove('analysis-menu');document.documentElement.classList.add('analysis-page');
-  const currentTab=[...document.querySelectorAll('.tabs a.tab[href]')].find(a=>{try{const u=new URL(a.href);return modeFromURL(a.href)===(m==='listingrise'?'listingtrend':m)&&(m!=='listingbudget'||(u.searchParams.get('individual')==='1')===isIndividualListing())&&(m!=='newhigh'||(u.searchParams.get('nh7')==='1')===newHighWeekOnly);}catch{return false;}});
+  const currentTab=[...document.querySelectorAll('.tabs a.tab[href]')].find(a=>{try{const u=new URL(a.href);return modeFromURL(a.href)===(m==='listingrise'?'listingtrend':m)&&(m!=='listingbudget'||isIndividualListing(a.href)===isIndividualListing())&&(m!=='newhigh'||(u.searchParams.get('nh7')==='1')===newHighWeekOnly);}catch{return false;}});
   document.querySelector('.brand-description').textContent=currentTab?.textContent.trim()||'실거래 · 실매물 · 아파트 분석';
   if(['shortval','longpeak','inversion'].includes(m)) document.querySelector('.brand-description').textContent='저평가';
 
@@ -3207,7 +3211,7 @@ function setMode(m, fromRestore){
   document.getElementById('listingNameQuery').setAttribute('aria-label','단지명 검색');
   document.getElementById('listingNameTrialBadge').hidden=!isListingTrial();
   updateListingComplexSearchHelp(isListingTrial());
-  const individualListing=new URLSearchParams(location.search).get('individual')==='1';
+  const individualListing=isIndividualListing();
   document.getElementById('searchBox').dataset.individual=String(m==='listingbudget'&&individualListing);
   syncListingSearchTrialBadge(isListingTrial());
   const nameSupported=['listingbudget','listingtrend','listingrise'].includes(m);
@@ -10085,7 +10089,7 @@ function openListingRecentComplex(entry){
   search({silentScroll:true,scrollToListingResult:true});
 }
 let listingNameSelected=null,listingNameRestoreKey='',listingNameChoices=[],listingNameAutoSelectExact=false;
-function isIndividualListing(){return new URLSearchParams(location.search).get('individual')==='1';}
+function isIndividualListing(value=location.href){return window.APTSUM_TAB_ROUTES.isIndividualURL(value);}
 function openListingNameSearch(focusInput=true){document.getElementById('listingIndividualSearch').style.display='';if(focusInput)document.getElementById('listingNameQuery').focus();}
 function clearListingNameSearch(){document.getElementById('listingNameQuery').value='';listingNameChanged();}
 function listingNameActive(){return ['listingbudget','listingtrend','listingrise'].includes(mode)&&document.getElementById('listingNameQuery').value.trim().length>0;}
