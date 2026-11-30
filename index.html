@@ -1636,10 +1636,11 @@ function buildShareURL(inp){
   if(inp.mode==='newhigh' && inp.nh7) p.set('nh7', '1');
   if(inp.mode==='newhigh'&&Array.isArray(inp.newHighPrice)&&(inp.newHighPrice[0]!==0||inp.newHighPrice[1]!==100))p.set('nhp',inp.newHighPrice.join('~'));
   if(inp.mode==='compare'){
-    p.set('c', inp.cmp.filter(x=>x.name.trim()).map(x=>x.lawd+':'+x.name.trim()).join('|'));
+    const compareItems=inp.cmp.filter(x=>x.name.trim()).map(x=>x.lawd+':'+x.name.trim()).join('|');
+    if(compareItems)p.set('c',compareItems);
     if(inp.cmpAreas&&Object.keys(inp.cmpAreas).length)p.set('ca',JSON.stringify(inp.cmpAreas));
   } else {
-    p.set('r', inp.lawd);
+    if(inp.lawd)p.set('r', inp.lawd);
     if(inp.mode==='complex') p.set('q', inp.q);
     // 복수 지역(칩) 선택 상태 — sel.value만으론 칩 선택이 안 잡히므로 별도 파라미터로 인코딩(2026.07)
     if(inp.regionSel && inp.regionSel.length) p.set('rs', inp.regionSel.map(x=>x.lawd+':'+x.name).join('|'));
