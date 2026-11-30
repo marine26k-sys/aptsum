@@ -73,6 +73,20 @@ import {REGIONS} from '/shared/regions.mjs';
 import {githubJson} from '/shared/github-data.mjs';
 const $=s=>document.querySelector(s), grid=$('#grid');
 const state={mapRegion:'all',sample:'all',data:new Map(),asOf:'',previousAsOf:''};
+let askMapRefreshTaps=[],askMapRefreshPending=false,askMapRefreshResetTimer=0;
+document.addEventListener('click',async event=>{
+ const badge=event.target.closest('.hd-badge');if(!badge||badge.textContent.trim()!=='네이버 호가지수')return;
+ const now=Date.now();askMapRefreshTaps=askMapRefreshTaps.filter(time=>now-time<1400);askMapRefreshTaps.push(now);
+ if(askMapRefreshTaps.length<3)return;
+ askMapRefreshTaps=[];if(askMapRefreshPending)return;
+ askMapRefreshPending=true;clearTimeout(askMapRefreshResetTimer);badge.textContent='수동 갱신 요청 중…';
+ try{
+  const response=await fetch('/api/manual-listing-ask-map-refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const result=await response.json().catch(()=>({}));if(!response.ok)throw Error(result.message||'수동 갱신을 요청하지 못했습니다.');
+  badge.textContent='갱신 실행을 요청했습니다';askMapRefreshResetTimer=setTimeout(()=>{badge.textContent='네이버 호가지수'},3500);
+ }catch(error){badge.textContent=error.message||'갱신 요청에 실패했습니다';askMapRefreshResetTimer=setTimeout(()=>{badge.textContent='네이버 호가지수'},4500)}
+ finally{askMapRefreshPending=false}
+});
 const regionLookup=new Map(REGIONS.flatMap(([province,items])=>items.map(([name,lawd])=>[String(lawd),{province,name}])));
 const PROVINCE_LABELS={서울:'서울시',경기:'경기도',인천:'인천시',부산:'부산시'};
 $('#mapRegionControls').addEventListener('click',event=>{const button=event.target.closest('button[data-region]');if(!button)return;state.mapRegion=button.dataset.region;for(const item of $('#mapRegionControls').querySelectorAll('button'))item.setAttribute('aria-pressed',String(item===button));render();state.drawMap?.();});
