@@ -9,7 +9,7 @@
     peak: '/신고가분석',
     longpeak: '/장기저평가',
     longpeakdong: '/동일권역저평가',
-    longpeaklisting: '/실매물저평가',
+    longpeaklisting: '/저평가',
     listingbudget: '/금액대별',
     listingurgent: '/급매물',
     listingtrend: '/호가변동',
@@ -29,6 +29,7 @@
   });
   const pathToMode = Object.freeze({
     ...Object.fromEntries(Object.entries(modeToPath).map(([mode, path]) => [path, mode])),
+    '/실매물저평가': 'longpeaklisting',
     '/단지호가': 'listingbudget',
     '/신고가속보': 'newhigh'
   });
