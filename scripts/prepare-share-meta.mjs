@@ -18,8 +18,8 @@ function shareOrigin(env) {
 export function prepareShareMeta(html, env = process.env) {
   const origin = shareOrigin(env);
   const targets = [
-    [/<meta property="og:image" content="[^"]*">/g, `<meta property="og:image" content="${origin}/assets/og-share-v3.png">`],
-    [/<meta name="twitter:image" content="[^"]*">/g, `<meta name="twitter:image" content="${origin}/assets/og-share-v3.png">`],
+    [/<meta property="og:image" content="[^"]*">/g, `<meta property="og:image" content="${origin}/assets/og-share-v4.png">`],
+    [/<meta name="twitter:image" content="[^"]*">/g, `<meta name="twitter:image" content="${origin}/assets/og-share-v4.png">`],
     [/<meta property="og:url" content="[^"]*">/g, `<meta property="og:url" content="${origin}/">`],
     [/<link rel="canonical" href="[^"]*">/g, `<link rel="canonical" href="${origin}/">`],
   ];
