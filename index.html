@@ -1803,8 +1803,9 @@ async function shareCurrent(){
   if(window.APTSUM_TAB_ROUTES.modeToPath[currentMode])current.searchParams.delete('m');
   if(currentMode==='listingbudget')current.searchParams.delete('individual');
   if(currentMode==='newhigh')current.searchParams.delete('nh7');
-  const query = current.searchParams.toString();
-  const url = shareOrigin() + path + (query ? '?' + query : '');
+  const shareURL = new URL(path, shareOrigin());
+  shareURL.search = current.searchParams.toString();
+  const url = shareURL.href;
   // 데스크톱 웹(특히 Windows Chrome/Edge)에서 navigator.share()를 부르면 OS 자체 공유 패널이 뜨는데,
   // 공유 대상 앱 목록을 불러오다 로딩 스피너에서 멈추거나 아예 안 뜨는 경우가 있어(2026.08 리포트) —
   // 모바일(터치 기기)에서만 네이티브 공유 시트를 쓰고, 데스크톱은 항상 클립보드 복사로 처리한다.
