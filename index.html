@@ -8681,10 +8681,6 @@ function renderRegion(d){
         <span class="val" style="color:var(--teal)">${(x.pricePerPy/10000).toFixed(2)}억<span style="font-size:11px;font-weight:400">/공급평</span><small><b style="color:var(--teal)">${x.amt.toFixed(1)}억</b> · ${esc(x.date)}</small></span>
       </div>${rkSep(i,pyPrice.length)}`).join('')
     : '<div class="rng" style="padding:6px 0">조건에 맞는 평당가 데이터가 없습니다</div>';
-  const rankTabs = `<div class="chips" role="tablist" aria-label="단지 랭킹 종류" style="margin-bottom:10px">
-    <button type="button" role="tab" aria-selected="${regionRankView==='complex'}" onclick="setRegionRankView('complex')" style="flex:1;padding:9px;border:1px solid var(--teal);border-radius:10px;background:${regionRankView==='complex'?'var(--teal)':'#fff'};color:${regionRankView==='complex'?'#fff':'var(--teal-dark)'};font:inherit;font-weight:800">단지 랭킹</button>
-    <button type="button" role="tab" aria-selected="${regionRankView==='pyprice'}" onclick="setRegionRankView('pyprice')" style="flex:1;padding:9px;border:1px solid var(--teal);border-radius:10px;background:${regionRankView==='pyprice'?'var(--teal)':'#fff'};color:${regionRankView==='pyprice'?'#fff':'var(--teal-dark)'};font:inherit;font-weight:800">평당가 랭킹</button>
-  </div>`;
   const complexSection = `<div class="sec"><h3>기간 최고가 거래</h3>${rows(d.highDeals, x=>`
         <span class="nm"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span>${x.isNew?'<span class="nh" style="background:#00828A">신규</span>':''}</span><small><b style="color:var(--teal-dark)">${esc(x.py)}${x.area?` (전용 ${Math.floor(x.area)})`:''}</b> · ${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.build?` · ${buildAgeLabel(x.build)}`:''}${x.hh?` · ${x.hh.hhcnt.toLocaleString()}세대`:''}${x.floor?` · ${esc(x.floor)}층`:''}${x.kind?`<span class="extag" style="color:#00565C;background:#E0F2F3;border-color:#B9E4E6">${esc(x.kind)}</span>`:''}</small></span>
         <span class="val" style="color:var(--teal)">${x.amt.toFixed(1)}억<small>${esc(x.date)}</small></span>`)}</div>`;
@@ -8697,7 +8693,6 @@ function renderRegion(d){
       <div class="meta">${esc(d.period)} (${d.years})${d.pyBand? ` · <b style="color:#7FD4D9">${esc(d.pyBand)}</b>`:''}${d.buildYear? ` · <b style="color:#7FD4D9">${esc(d.buildYear)}</b>`:''}${d.floorMin? ` · <b style="color:#7FD4D9">${d.floorMin}층 이상</b>`:''}</div>
       ${d.failedRegions && d.failedRegions.length? `<div class="meta" style="color:#FCA5A5">조회 실패: ${d.failedRegions.map(esc).join(', ')}</div>`:''}
     </div>
-    ${rankTabs}
     ${regionRankView==='pyprice'?priceSection:complexSection}
 
   </div>
