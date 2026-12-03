@@ -1770,12 +1770,6 @@ async function initFromURL(){
     // 무료체험 진입은 강남구 결과부터 바로 보여준다. 구독 인증 상태에서는 기존처럼
     // 방문자가 직접 지역을 고르고 조회하도록 지역 선택과 자동 조회를 건드리지 않는다.
     const individualListing = isIndividualListing();
-    const autoStartIndividualTrial = requestedMode==='listingbudget'
-      && individualListing
-      && isListingTrial()
-      && !p.get('r')
-      && !p.get('rs')
-      && !p.get('lnq');
     const autoStartGangnamTrial = ['listingbudget','listingurgent','listingtrend','longpeaklisting','listinggap'].includes(requestedMode)
       && isListingTrial()
       && !individualListing
@@ -1786,14 +1780,10 @@ async function initFromURL(){
       resetQueriedSliderDefaults(requestedMode);
       listingBudgetSel='all';
     }
-    if(autoStartGangnamTrial||autoStartIndividualTrial){
+    if(autoStartGangnamTrial){
       regionSel=[];
       sel.value=LISTING_TRIAL_LAWD;
       addRegion(LISTING_TRIAL_LAWD);
-    }
-    if(autoStartIndividualTrial){
-      document.getElementById('listingNameQuery').value='개포자이프레지던스';
-      listingNameAutoSelectExact=true;
     }
     if(typeof syncRegionPickBtn === 'function') syncRegionPickBtn(); // sel.value 직접 변경은 change 이벤트가 안 나서 화면 라벨을 따로 갱신해야 함
     if(p.get('pym') || hasSharedQuery){ pyBandMultiSel = (p.get('pym')||'').split(',').filter(Boolean); renderPyBandMultiBtn(); } // 2026.08 — 평형 다중 선택 있는 탭 전부(region/volume/updown/gap/newhigh/newlow/pyprice) 공통 복원
@@ -1812,7 +1802,7 @@ async function initFromURL(){
         qInput.dataset.pickedApt=sharedName.replace(/\s*\[[^\]]+\]\s*$/,'');
       }
     }
-    if(autoStartGangnamTrial||autoStartIndividualTrial){
+    if(autoStartGangnamTrial){
       search({silentScroll:true,scrollToListingResult:true,skipSavedListingFilters:cleanBudgetTrial});
     } else if(requestedMode==='listingfavorites'||hasSharedQuery){
       if(requestedMode==='complex'){ if(p.get('q')) search(); }
@@ -2163,8 +2153,7 @@ function restoreView(vi){
     const urlParams = new URLSearchParams(location.search);
     const requestedMode = modeFromURL();
     const hasSharedQuery = ['r','rs','q','c','lnq'].some(key=>Boolean(urlParams.get(key)?.trim()));
-    const individualTrialEntry=requestedMode==='listingbudget'&&isIndividualListing()&&!urlParams.has('lnq');
-    const autoTrialEntry=(['listingbudget','listingurgent','listingtrend','longpeaklisting','listinggap'].includes(requestedMode)&&!isIndividualListing())||individualTrialEntry;
+    const autoTrialEntry=['listingbudget','listingurgent','listingtrend','longpeaklisting','listinggap'].includes(requestedMode)&&!isIndividualListing();
     if(autoTrialEntry&&isListingTrial()&&!urlParams.has('r')&&!urlParams.has('rs')&&!urlParams.has('lnq')){
       // 뒤로가기 한 번이면 자동 조회 전의 무료체험 조건 화면으로 돌아가고,
       // 다음 뒤로가기에서 아파트썸 첫 화면으로 나간다.
@@ -2176,11 +2165,6 @@ function restoreView(vi){
         regionSel=[];
         sel.value=LISTING_TRIAL_LAWD;
         addRegion(LISTING_TRIAL_LAWD);
-        if(individualTrialEntry){
-          document.getElementById('listingNameQuery').value='개포자이프레지던스';
-          listingNameSelected=null;listingNameRestoreKey='';listingNameChoices=[];listingNameAutoSelectExact=false;
-          document.getElementById('listingNameCandidates').replaceChildren();
-        }
         lastData=null;
         const result=document.getElementById('result');result.replaceChildren();result.classList.remove('on');
         document.getElementById('error').classList.remove('on');
@@ -10156,13 +10140,13 @@ function openListingRecentComplex(entry){
   document.getElementById('listingNameCandidates').replaceChildren();clearTimeout(acTimer);acHide();listingOccupancyApply();
   search({silentScroll:true,scrollToListingResult:true});
 }
-let listingNameSelected=null,listingNameRestoreKey='',listingNameChoices=[],listingNameAutoSelectExact=false;
+let listingNameSelected=null,listingNameRestoreKey='',listingNameChoices=[];
 function isIndividualListing(value=location.href){return window.APTSUM_TAB_ROUTES.isIndividualURL(value);}
 function openListingNameSearch(focusInput=true){document.getElementById('listingIndividualSearch').style.display='';if(focusInput)document.getElementById('listingNameQuery').focus();}
 function clearListingNameSearch(){document.getElementById('listingNameQuery').value='';listingNameChanged();}
 function listingNameActive(){return ['listingbudget','listingtrend','listingrise'].includes(mode)&&document.getElementById('listingNameQuery').value.trim().length>0;}
 function listingNameChanged(){
-  listingNameSelected=null;listingNameRestoreKey='';listingNameChoices=[];listingNameAutoSelectExact=false;
+  listingNameSelected=null;listingNameRestoreKey='';listingNameChoices=[];
   document.getElementById('listingNameCandidates').replaceChildren();
   clearTimeout(acTimer);
   const input=document.getElementById('listingNameQuery');
@@ -10198,12 +10182,6 @@ async function resolveListingName(myToken){
   listingNameChoices=[...grouped.values()].sort((a,b)=>a.apt.localeCompare(b.apt,'ko')||a.name.localeCompare(b.name,'ko')||a.umd.localeCompare(b.umd,'ko'));
   const key=selected?.key||listingNameRestoreKey;listingNameRestoreKey='';
   listingNameSelected=listingNameChoices.find(x=>x.key===key)||null;
-  const autoSelectExact=listingNameAutoSelectExact;listingNameAutoSelectExact=false;
-  if(!listingNameSelected&&autoSelectExact){
-    const normalizeName=value=>String(value||'').normalize('NFKC').replace(/[\s\-_·]/g,'').replace(/아파트$/,'').toLowerCase();
-    const exact=listingNameChoices.filter(x=>normalizeName(x.apt)===normalizeName(query));
-    if(exact.length===1)listingNameSelected=exact[0];
-  }
   // 최근 단지·링크 복원 등 이미 단지 식별자가 지정된 조회는 일반 자동완성 후보 목록을 노출하지 않는다.
   // 같은 이름의 다른 지역/동 단지가 섞여 보여 선택 대상이 바뀐 것처럼 보이는 혼란도 막는다.
   if(listingNameSelected){document.getElementById('listingNameCandidates').replaceChildren();return listingNameSelected;}
