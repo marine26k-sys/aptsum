@@ -54,6 +54,11 @@ try {
   .analysis-mode-nav [role=tablist]{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
   .analysis-mode-nav [role=tab]{flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;cursor:pointer}
   .analysis-mode-nav [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
+  .newhigh-mode-nav{display:none}
+  html.newhigh-mode .newhigh-mode-nav{display:flex}
+  .newhigh-mode-nav [role=tablist]{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
+  .newhigh-mode-nav [role=tab]{flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;cursor:pointer}
+  .newhigh-mode-nav [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
   html.analysis-page #mainUtilityBar,html.analysis-page .channels-links{display:none!important}
   html.analysis-page #contactCard,html.analysis-page .tabs,html.analysis-page .ad-banner,html.analysis-page .coupang-ad{display:none}
   .analysis-back{display:none;position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#fff;text-decoration:none;width:36px;height:36px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(255,255,255,.12);align-items:center;justify-content:center}
@@ -760,7 +765,7 @@ try {
       document.addEventListener('DOMContentLoaded', function(){
       // 네이버 실매물 기준 탭(tabLPL·tabLBG·tabLUR)은 2026.09부터 누구나 강남구만 무료 체험으로 조회할 수 있어 항상 노출 —
       // 여기(인증 시에만 노출·해지 시 숨김) 목록에서 뺐다. 지역 제한은 listingTrialBlocked()와 서버(/api/listings)가 건다.
-      const subTabs = ['tabSub', 'tabV', 'tabGap', 'tabJLTR', 'tabP', 'tabNL', 'tabNH', 'tabNH7', 'tabPBR', 'tabLFAV'].map(id => document.getElementById(id)).filter(Boolean);
+      const subTabs = ['tabSub', 'tabV', 'tabGap', 'tabJLTR', 'tabP', 'tabNL', 'tabPBR', 'tabLFAV'].map(id => document.getElementById(id)).filter(Boolean);
       const subDividers = ['tabSubDivider'].map(id => document.getElementById(id)).filter(Boolean);
       if (!subTabs.length) { resolveReady(false); return; }
 
@@ -974,6 +979,12 @@ try {
       <button id="uvInversionBtn" type="button" role="tab" data-track-tab="tabUVInversion" aria-selected="false" onclick="chooseUndervalueMode('inversion')">평형 비교</button>
     </div>
   </nav>
+  <nav class="apartment-stats-nav newhigh-mode-nav" aria-label="신고가 보기 선택">
+    <div id="newHighModePicker" role="tablist" aria-label="신고가 보기 선택">
+      <button id="newHighRecentBtn" type="button" role="tab" data-track-tab="tabNH" aria-selected="true" onclick="chooseNewHighView(false)">신고가</button>
+      <button id="newHighAlertBtn" type="button" role="tab" data-track-tab="tabNH7" aria-selected="false" onclick="chooseNewHighView(true)">신고가 속보</button>
+    </div>
+  </nav>
 
   <div class="tabs">
     <!-- 그룹 구분선(2026.09 운영자 요청) — 아래 "네이버 실매물 기준"과 짝을 이루도록 맨 위 공개 탭 묶음에도 데이터 출처를 표시 -->
@@ -998,6 +1009,7 @@ try {
       <div class="tab-grp-tabs">
           <a class="tab" id="tabC" href="/complex"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>단지 분석</a>
           <a class="tab" id="tabR" href="/rank"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.3-7-11.5A7 7 0 0 1 19 9.5C19 14.7 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>단지 랭킹</a>
+          <a class="tab" id="tabNH" href="/high"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>신고가</a>
       </div>
     </div>
     <div class="tab-grp">
@@ -1057,9 +1069,7 @@ try {
     <a class="tab subscriber" id="tabV" style="display:none" href="/volume"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="20" x2="4" y2="12"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="20" y1="20" x2="20" y2="15"/></svg>거래량 랭킹</a>
     <a class="tab subscriber" id="tabGap" style="display:none" href="/ratio"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>전세가율</a>
     <a class="tab subscriber" id="tabJLTR" style="display:none" href="/rent-change"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>전세 변동률</a>
-    <a class="tab subscriber" id="tabNH" style="display:none" href="/high"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>신고가</a>
     <a class="tab subscriber" id="tabNL" style="display:none" href="/drop"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 9.5A2.5 2.5 0 0 1 11 12c0 1.38-.5 2-1 3-1.072 2.143-.224 4.054 2 6 .5-2.5 2-4.9 4-6.5 2-1.6 3-3.5 3-5.5a7 7 0 1 0-14 0c0 1.153.433 2.294 1 3a2.5 2.5 0 0 1 2.5-2.5z"/></svg>하락 거래</a>
-    <a class="tab subscriber" id="tabNH7" style="display:none" href="/high-alert"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>신고가 속보 (7일)</a>
     <a class="tab subscriber" id="tabPBR" style="display:none" href="/band-change"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/><circle cx="6" cy="6" r="3"/></svg>금액대별 변동률</a>
     <a class="tab subscriber" id="tabLFAV" style="display:none" href="/favorites">관심 단지</a>
     <!-- 비공개 탭 원스톱 신청(2026.09) — 인증 안 된 사람에게만 보인다(인증되면 aptsumSubscriberGate가 숨김) -->
@@ -1513,18 +1523,31 @@ try{
     molitUndervaluePriceState.touched=!!saved.touched;
   }
 }catch{}
-// "신고가 속보 (7일)" 탭용 플래그(2026.09 신설, 구독 전용) — 별도 mode를 새로 만들지 않고 기존 'newhigh'
+// "신고가 속보 (7일)" 보기용 플래그 — 별도 mode를 새로 만들지 않고 기존 'newhigh'
 // 파이프라인(국토부 신고기한이 최대 30일이라 30일 창으로 수집)을 그대로 재사용하되, 결과 중 실제 계약일이
 // 최근 7일 이내인 것만(fresh7) 걸러 보여준다. 30일 창을 7일로 좁혀서 다시 수집하면 아직 신고 안 된
 // 신고가를 놓치므로(analyzeNewHigh 주석 참고) 수집 로직은 안 건드리고 표시 단계에서만 필터링.
 let newHighWeekOnly = false;
-function openNewHigh7(){
-  if (!aptsumSubscriberGate.hasMasterAccess()) {
-    showError(MASTER_REQUIRED_MSG);
-    return;
-  }
-  newHighWeekOnly = true;
-  setMode('newhigh');
+function syncNewHighModePicker(){
+  const isNewHigh=mode==='newhigh';
+  document.documentElement.classList.toggle('newhigh-mode',isNewHigh);
+  const recent=document.getElementById('newHighRecentBtn'),alert=document.getElementById('newHighAlertBtn');
+  if(recent)recent.setAttribute('aria-selected',String(isNewHigh&&!newHighWeekOnly));
+  if(alert)alert.setAttribute('aria-selected',String(isNewHigh&&newHighWeekOnly));
+}
+function chooseNewHighView(weekOnly){
+  const next=!!weekOnly;
+  if(mode==='newhigh'&&newHighWeekOnly===next)return;
+  newHighWeekOnly=next;
+  if(!setMode('newhigh',true))return;
+  syncNewHighModePicker();
+  try{
+    const url=new URL(location.href);
+    url.pathname=next?'/high-alert':'/high';
+    url.searchParams.delete('m');url.searchParams.delete('nh7');
+    history.replaceState(history.state,'',url.pathname+url.search+url.hash);
+  }catch{}
+  if(regionSel.length||sel.value)search({silentScroll:true});
 }
 // 지역랭킹→단지분석처럼 이전 검색이 끝나기 전에(await 도중) 새 검색이 시작되면,
 // 먼저 시작된 검색이 나중에 끝나면서 최신 결과를 덮어써 "엉뚱한 표"가 뜨는 경합 문제 방지용 토큰.
@@ -1603,7 +1626,7 @@ function captureViewInputs(){
     pb: document.getElementById('priceBandN').value,
     pbb: document.getElementById('priceBandBasis').value,
     newHighPrice: mode==='newhigh' ? newHighPriceRange() : null,
-    nh7: newHighWeekOnly, // "신고가 속보 (7일)" 탭 여부(2026.09 신설, 구독 전용) — newhigh와 같은 mode를 공유하므로 뒤로가기 복원 시 따로 저장해야 함
+    nh7: newHighWeekOnly, // "신고가 속보 (7일)" 보기 여부 — newhigh와 같은 mode를 공유하므로 뒤로가기 복원 시 따로 저장
     cmp: [...document.querySelectorAll('.cmp-row')].map(r=>({lawd:r.querySelector('select').value, name:r.querySelector('input').value})),
     cmpAreas:mode==='compare'&&typeof lastData!=='undefined'?captureCompareAreas(lastData):{},
     regionSel: regionSel.slice() // 지역 랭킹·저평가·신고가의 칩(복수 지역) 선택 상태 — sel.value만으론 복수 선택이 안 잡힘(2026.07 발견)
@@ -2092,6 +2115,7 @@ function favRegionGo(code){
 function restoreMainMenu(){
   searchToken++;lastData=null;
   document.documentElement.classList.remove('complex-analysis');
+  document.documentElement.classList.remove('newhigh-mode');
   document.documentElement.classList.remove('analysis-page');document.documentElement.classList.add('analysis-menu');
   document.querySelectorAll('.tabs .tab.on').forEach(el=>el.classList.remove('on'));
   document.querySelector('.brand-description').textContent='실거래 · 실매물 · 아파트 분석';
@@ -2739,8 +2763,8 @@ sel.addEventListener('change', ()=>{
 // 평형 다중 선택 마지막 값 기억 — 지역 랭킹만 기억(다른 탭들의 선택은 그 탭 안에서만 적용, 매번 "전체 평형"로
 // 시작). 2026.08 이전엔 단일 select라 문자열 하나("32-36")로 저장했는데, 이제 다중 선택이라 배열로 저장
 // — 예전 버전이 남긴 순수 문자열 값도 JSON.parse 실패 시 그 문자열 하나짜리 배열로 취급해 계속 읽는다.
-// 마지막 조회 슬라이더 조건을 탭별로 저장한다. 신고가와 신고가 속보는 별도로 기억한다.
-function queriedSliderKey(m){return 'apc:queriedSliders:'+m+(m==='newhigh'&&newHighWeekOnly?':week':'');}
+// 마지막 조회 슬라이더 조건을 탭별로 저장한다. 신고가와 신고가 속보는 같은 탭 조건을 공유한다.
+function queriedSliderKey(m){return 'apc:queriedSliders:'+m;}
 function getQueriedSliderPref(m){
   try{
     const v=JSON.parse(localStorage.getItem(queriedSliderKey(m))||'null');
@@ -3049,7 +3073,7 @@ function pyBandMultiFilter(items){
 
 // 게이트
 function needsSubscriberSession(m){
-  return ['subway','volume','gap','jeonselongtermrise','peak','listingfavorites','newhigh'].includes(m)||m==='newlow'||m==='longpeakdong'||m==='pricebandrise';
+  return ['subway','volume','gap','jeonselongtermrise','peak','listingfavorites'].includes(m)||m==='newlow'||m==='longpeakdong'||m==='pricebandrise';
 }
 // ═══ 네이버 실매물 기준 탭 무료 체험 (2026.09 운영자 요청) ═══
 // 비공개 탭 인증이 없어도 강남구 하나만은 조회할 수 있게 열어 둔다(서버 /api/listings도 같은 지역만 허용).
@@ -3112,6 +3136,7 @@ function setMode(m, fromRestore){
   closeExpandedComplexMap();
   const floatingHead=document.getElementById('cmpSummaryFloatingHead');if(floatingHead)floatingHead.hidden=true;
   mode = m;
+  syncNewHighModePicker();
   // 단지 검색 목록은 약 3MB라 입력 후 처음 요청하면 로딩 문구가 오래 보인다.
   // 단지분석/비교 화면에 들어올 때 미리 받아, 사용자가 입력할 때는 검색만 하도록 한다.
   if(m==='complex'||m==='compare')setTimeout(()=>{if(mode===m)loadComplexSearchIndex().catch(()=>{});},0);
@@ -3139,8 +3164,7 @@ function setMode(m, fromRestore){
   document.getElementById('searchBox').style.display = '';
   document.getElementById('tabC').classList.toggle('on', m==='complex');
   document.getElementById('tabR').classList.toggle('on', m==='region');
-  document.getElementById('tabNH').classList.toggle('on', m==='newhigh' && !newHighWeekOnly);
-  document.getElementById('tabNH7').classList.toggle('on', m==='newhigh' && newHighWeekOnly);
+  document.getElementById('tabNH').classList.toggle('on', m==='newhigh');
   document.getElementById('tabNL').classList.toggle('on', m==='newlow');
   document.getElementById('tabLTR').classList.toggle('on', m==='longtermrise');
   document.getElementById('tabJLTR').classList.toggle('on', m==='jeonselongtermrise');
@@ -5699,10 +5723,9 @@ function quick(n, guName, pickedLawd, pickedDong){
     }catch(e){ pendingReturnView = null; }
   }
   setMode('complex');
-  if(guName){
-    const opt = [...sel.options].find(o=>o.textContent===guName);
-    if(opt){ sel.value = opt.value; regionSel=[{lawd:opt.value,name:opt.textContent}];saveRegionSel();renderRegionChips(); if(typeof syncRegionPickBtn === 'function') syncRegionPickBtn(); } // sel.value 직접 변경은 change 이벤트가 안 나서 화면 라벨을 따로 갱신해야 함
-  }
+  const regionOption = (pickedLawd ? [...sel.options].find(o=>o.value===String(pickedLawd)) : null)
+    || (guName ? [...sel.options].find(o=>o.textContent===guName) : null);
+  if(regionOption){ sel.value = regionOption.value; regionSel=[{lawd:regionOption.value,name:regionOption.textContent}];saveRegionSel();renderRegionChips(); if(typeof syncRegionPickBtn === 'function') syncRegionPickBtn(); } // sel.value 직접 변경은 change 이벤트가 안 나서 화면 라벨을 따로 갱신해야 함
   const input=document.getElementById('q');
   input.value=n;
   // 랭킹 행은 실거래 데이터에 등록된 정확한 단지·법정동 코드를 이미 알고 있다.
@@ -8793,7 +8816,7 @@ function renderNewHigh(d){
       <h3>신고가 갱신 단지</h3>
       ${hint('매매·분양권·입주권 포함', weekOnly ? '표본 3건↑ · 동일가 제외' : '표본 3건↑ · <span class="nh">N</span> = 최근 7일 계약')}
       ${rows(list, x=>`
-        <span class="nm"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}'${x.gu?`,'${esc(x.gu)}'`:''})">${esc(aptLabel(x))}</span>${(!weekOnly && x.fresh7)?'<span class="nh" title="최근 7일 이내 계약">N</span>':''}</span><small><b style="color:var(--teal-dark)">${esc(x.py)}${x.area?` (전용 ${Math.floor(x.area)})`:''}</b> · ${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.build?` · ${buildAgeLabel(x.build)}`:''}${x.hh?` · ${x.hh.hhcnt.toLocaleString()}세대`:''}${x.floor?` · ${esc(x.floor)}층`:''}${x.kind?`<span class="extag" style="color:#00565C;background:#E0F2F3;border-color:#B9E4E6">${esc(x.kind)}</span>`:''}</small></span>
+        <span class="nm"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span>${(!weekOnly && x.fresh7)?'<span class="nh" title="최근 7일 이내 계약">N</span>':''}</span><small><b style="color:var(--teal-dark)">${esc(x.py)}${x.area?` (전용 ${Math.floor(x.area)})`:''}</b> · ${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.build?` · ${buildAgeLabel(x.build)}`:''}${x.hh?` · ${x.hh.hhcnt.toLocaleString()}세대`:''}${x.floor?` · ${esc(x.floor)}층`:''}${x.kind?`<span class="extag" style="color:#00565C;background:#E0F2F3;border-color:#B9E4E6">${esc(x.kind)}</span>`:''}</small></span>
         <span class="val" style="color:var(--teal)">${x.amt.toFixed(1)}억<small>${x.prevMax? (x.gapAmt>0 ? `<b style="color:var(--red)">▲${x.gapAmt.toFixed(1)}억 (${x.gapPct}%)</b> · ` : `동일가 재현 · `) : ''}${esc(x.date)}</small></span>`)}
     </div>
 
