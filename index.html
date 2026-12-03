@@ -763,7 +763,7 @@ try {
       let resolveReady;
       const ready = new Promise(resolve => { resolveReady = resolve; });
       document.addEventListener('DOMContentLoaded', function(){
-      // 네이버 실매물 기준 탭(tabLPL·tabLBG·tabLUR)은 2026.09부터 누구나 강남구만 무료 체험으로 조회할 수 있어 항상 노출 —
+      // 네이버 실매물 기준 탭(tabLPL·tabLBG·tabLUR)은 2026.09부터 누구나 설정된 한 지역을 무료 체험으로 조회할 수 있어 항상 노출 —
       // 여기(인증 시에만 노출·해지 시 숨김) 목록에서 뺐다. 지역 제한은 listingTrialBlocked()와 서버(/api/listings)가 건다.
       const subTabs = ['tabSub', 'tabV', 'tabGap', 'tabJLTR', 'tabP', 'tabNL', 'tabPBR', 'tabLFAV'].map(id => document.getElementById(id)).filter(Boolean);
       const subDividers = ['tabSubDivider'].map(id => document.getElementById(id)).filter(Boolean);
@@ -790,7 +790,7 @@ try {
         verified = false; master = false;
         if(typeof syncListingSearchTrialBadge==='function')syncListingSearchTrialBadge(true);
         if(typeof updateListingComplexSearchHelp==='function')updateListingComplexSearchHelp(true);
-        else {const help=document.getElementById('listingNameSearchHelp');if(help)help.textContent='무료 체험 · 강남구 단지를 검색할 수 있습니다. 전 지역 검색은 실매물 이용권이 필요합니다.';}
+        else {const help=document.getElementById('listingNameSearchHelp');if(help)help.textContent=`무료 체험 · ${currentListingTrialLabel()} 단지를 검색할 수 있습니다. 전 지역 검색은 실매물 이용권이 필요합니다.`;}
         if (applyCta) applyCta.style.display = '';
         if(issueGroup) issueGroup.style.display='';
         subTabs.forEach(t => { t.style.display = 'none'; t.classList.remove('on'); });
@@ -1123,7 +1123,7 @@ try {
   </div>
 
   <div class="search-box" id="searchBox">
-    <div id="listingSearchTrial" hidden style="text-align:right;margin:0 0 8px"><span style="display:inline-block;padding:3px 9px;border-radius:10px;background:#39FF14;color:#0B3D02;font-size:11px;font-weight:800">강남구 무료체험</span></div>
+    <div id="listingSearchTrial" hidden style="text-align:right;margin:0 0 8px"><span id="listingSearchTrialText" style="display:inline-block;padding:3px 9px;border-radius:10px;background:#39FF14;color:#0B3D02;font-size:11px;font-weight:800">강남구 무료체험</span></div>
     <div class="row2" id="singleRow">
       <select id="lawd" style="flex:1;min-width:0"></select>
       <button type="button" class="rgpick" id="rgPick" onclick="openRegionPicker()"><span id="rgPickTxt">지역 선택</span><b>▼</b></button>
@@ -2676,6 +2676,7 @@ function applyNativeRegionReturn(){
 }
 async function initializeAptsumPage(){
   try {
+    await loadListingTrialRegion();
     if(nativeRegionDocument){
       const context=readNativeRegion(NATIVE_REGION_CONTEXT);
       if(!context){const url=new URL(location.href);url.searchParams.delete('_regionPicker');location.replace(url.href);return;}
@@ -3077,11 +3078,28 @@ function needsSubscriberSession(m){
 }
 // ═══ 네이버 실매물 기준 탭 무료 체험 (2026.09 운영자 요청) ═══
 // 비공개 탭 인증이 없어도 강남구 하나만은 조회할 수 있게 열어 둔다(서버 /api/listings도 같은 지역만 허용).
-const LISTING_TRIAL_LAWD = '11680';
+let LISTING_TRIAL_LAWD = '11680';
+let LISTING_TRIAL_LABEL = '강남구';
+function currentListingTrialLabel(){return LISTING_TRIAL_LABEL||regionNameByLawd(LISTING_TRIAL_LAWD);}
+function syncListingTrialLabels(){
+  const label=`${currentListingTrialLabel()} 무료체험`;
+  for(const id of ['listingSearchTrialText','listingNameTrialBadge']){const el=document.getElementById(id);if(el)el.textContent=label;}
+  updateListingComplexSearchHelp();
+}
+async function loadListingTrialRegion(){
+  try{
+    const res=await fetch('/api/listings?trialRegion=1',{cache:'no-store',credentials:'same-origin'});
+    if(!res.ok)return;
+    const data=await res.json(),lawd=String(data.lawd||'');
+    if(!REGIONS.some(([,items])=>items.some(([,code])=>code===lawd)))return;
+    LISTING_TRIAL_LAWD=lawd;LISTING_TRIAL_LABEL=data.name||regionNameByLawd(lawd);
+    syncListingTrialLabels();
+  }catch(e){}
+}
 function isListingMode(m){ return m==='listingfavorites'||m==='longpeaklisting'||m==='listingbudget'||m==='listingurgent'||(m==='listingtrend'||m==='listingrise')||m==='listinggap'||m==='listingaskmap'; }
 function isListingTrial(){ return !aptsumSubscriberGate.isVerified(); }
 function listingComplexSearchHelpHTML(trial=false){
-  const scope=trial?'무료 체험 검색 가능 지역: 강남구':'서울 · 경기 · 인천 · 부산 검색 가능';
+  const scope=trial?`무료 체험 검색 가능 지역: ${currentListingTrialLabel()}`:'서울 · 경기 · 인천 · 부산 검색 가능';
   return `<div class="search-help-step"><span class="search-help-number">1</span><span><b class="search-help-copy">단지명만</b> 입력해 검색</span></div><div class="search-help-step"><span class="search-help-number">2</span><span>결과가 없으면 <b class="search-help-copy">지역명 + 단지명</b>으로 검색</span></div><div class="search-help-step"><span class="search-help-number">3</span><span class="search-help-example"><code>동아</code><span>→</span><code>성수동 동아</code></span></div><div class="search-help-scope">${scope}</div>`;
 }
 function updateListingComplexSearchHelp(trial=isListingTrial()){
@@ -3091,11 +3109,13 @@ function updateListingComplexSearchHelp(trial=isListingTrial()){
 function syncListingSearchTrialBadge(trial){
   const box=document.getElementById('searchBox'),badge=document.getElementById('listingSearchTrial');
   if(!box||!badge)return;
+  const trialText=document.getElementById('listingSearchTrialText');if(trialText)trialText.textContent=`${currentListingTrialLabel()} 무료체험`;
+  const individualBadge=document.getElementById('listingNameTrialBadge');if(individualBadge)individualBadge.textContent=`${currentListingTrialLabel()} 무료체험`;
   const m=box.dataset.mode,individual=box.dataset.individual==='true';
   badge.hidden=!trial||!isListingMode(m)||m==='listingfavorites'||individual;
-  const individualBadge=document.getElementById('listingNameTrialBadge');if(individualBadge)individualBadge.hidden=!trial;
+  if(individualBadge)individualBadge.hidden=!trial;
 }
-// 무료 체험 사용자가 강남구 외 지역(복수 지역·전체 포함)을 고른 경우 true
+// 무료 체험 사용자가 설정 지역 외(복수 지역·전체 포함)를 고른 경우 true
 function listingTrialBlocked(lawd){
   if(!isListingTrial()) return false;
   const codes = regionSel.length ? regionSel.map(r=>r.lawd) : [lawd];
@@ -3105,7 +3125,7 @@ function listingTrialBlocked(lawd){
 function listingTrialBadgeHTML(){
   return isListingTrial() ? `<div class="listing-trial-badges"><a class="listing-trial-apply" href="./apply.html" aria-label="다른 지역 30일 이용 신청, 4,900원"><span class="listing-trial-copy"><b>다른 지역 이용 신청</b><small>30일 이용 · <strong>4,900원</strong></small></span><span class="listing-trial-action" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v17l4.5-4.2 2.7 6.2 2.4-1.1-2.8-6.1H19L5 3z" fill="currentColor"/></svg>클릭</span></a></div>` : '';
 }
-const LISTING_TRIAL_MSG = `무료 체험은 <b>강남구</b>만 조회할 수 있습니다. 전 지역 조회는 비공개 탭 인증 후 이용해 주세요. ${SUBSCRIBER_APPLY_LINK}`;
+function listingTrialMessage(){return `무료 체험은 <b>${currentListingTrialLabel()}</b>만 조회할 수 있습니다. 전 지역 조회는 비공개 탭 인증 후 이용해 주세요. ${SUBSCRIBER_APPLY_LINK}`;}
 function setMode(m, fromRestore){
   searchToken++;
   const modeError=document.getElementById('error');
@@ -3121,7 +3141,7 @@ function setMode(m, fromRestore){
     saveRegionSel();
   }
   if (isListingMode(m) && !fromRestore && isListingTrial()) {
-    // 무료 체험 사용자는 강남구로 맞춰 둔다(다른 지역을 골라 두었어도 바로 조회되도록)
+    // 무료 체험 사용자는 설정된 지역으로 맞춰 둔다(다른 지역을 골라 두었어도 바로 조회되도록)
     regionSel = []; try{ saveRegionSel(); renderRegionChips(); }catch(e){}
     if([...sel.options].some(o=>o.value===LISTING_TRIAL_LAWD)) sel.value = LISTING_TRIAL_LAWD;
   }
@@ -6236,7 +6256,7 @@ async function runSearch(opts){
   document.getElementById('error').classList.remove('on');
   const r = document.getElementById('result'); r.classList.remove('on'); r.innerHTML='';
   // 저평가 실매물 (입주가능, 중층 이상): 실거래 조회 없이 운영자가 올린 실매물 요약(/api/listings)만으로 계산 — 아래 파이프라인을 타지 않는다
-  if(isListingMode(mode) && !listingNameActive() && listingTrialBlocked(lawd)){ showError(LISTING_TRIAL_MSG); return; }
+  if(isListingMode(mode) && !listingNameActive() && listingTrialBlocked(lawd)){ showError(listingTrialMessage()); return; }
   if(mode!=='compare' && mode!=='complex' && !listingNameActive()){
     const queriedRegions = regionSel.length ? regionSel.slice() : (lawd ? [{lawd,name:regionNameByLawd(lawd)}] : []);
     saveRecentRegionSearch(queriedRegions);
@@ -9432,7 +9452,7 @@ function listingOccupancyApply(){
   if(typeof syncListingGapInvestmentFilter==='function')syncListingGapInvestmentFilter();
   if(typeof mode!=='undefined'&&mode==='listingbudget'&&!isIndividualListing()&&previousData?.mode==='listingbudget')listingGapInvestmentSetMax(previousData.gapRows||previousData.rows||[]);
 }
-function enforceListingTrialLawd(lawd){if(isListingTrial()&&lawd!==LISTING_TRIAL_LAWD)throw Object.assign(new Error('무료 체험은 강남구만 조회할 수 있습니다.'),{auth:true});}
+function enforceListingTrialLawd(lawd){if(isListingTrial()&&lawd!==LISTING_TRIAL_LAWD)throw Object.assign(new Error(`무료 체험은 ${currentListingTrialLabel()}만 조회할 수 있습니다.`),{auth:true});}
 async function fetchListings(lawd,complex=null){
   enforceListingTrialLawd(lawd);
   const occupancy=listingOccupancy(), key=`${lawd}:${occupancy}:${listingFloor()}`;
@@ -9523,7 +9543,7 @@ async function searchListingGap(myToken, lawd, silentScroll){
     pushView(); saveLastRegionPref(lawd);
   }catch(err){
     if(err.auth) aptsumSubscriberGate.recheck();
-    if(myToken===searchToken) showError(err.auth ? (isListingTrial() ? LISTING_TRIAL_MSG : SUBSCRIBER_ENDED_MSG) : '오류: '+esc(err.message));
+    if(myToken===searchToken) showError(err.auth ? (isListingTrial() ? listingTrialMessage() : SUBSCRIBER_ENDED_MSG) : '오류: '+esc(err.message));
   }finally{
     if(myToken===searchToken){ document.getElementById('loading').classList.remove('on'); document.getElementById('btn').disabled=false; }
   }
@@ -9677,7 +9697,7 @@ async function searchListingTrend(myToken,lawd,silentScroll){
     if(!silentScroll)window.scrollTo(0,0);pushView();saveLastRegionPref(lawd);
   }catch(err){
     if(err.auth)aptsumSubscriberGate.recheck();
-    if(myToken===searchToken)showError(err.auth?(isListingTrial()?LISTING_TRIAL_MSG:SUBSCRIBER_ENDED_MSG):'오류: '+esc(err.message));
+    if(myToken===searchToken)showError(err.auth?(isListingTrial()?listingTrialMessage():SUBSCRIBER_ENDED_MSG):'오류: '+esc(err.message));
   }finally{if(myToken===searchToken){document.getElementById('loading').classList.remove('on');document.getElementById('btn').disabled=false;}}
 }
 
@@ -9765,7 +9785,7 @@ async function searchListingUndervalue(myToken, lawd){
     saveLastRegionPref(lawd);
   }catch(err){
     if(err.auth) aptsumSubscriberGate.recheck();
-    if(myToken===searchToken) showError(err.auth ? (isListingTrial() ? LISTING_TRIAL_MSG : SUBSCRIBER_ENDED_MSG) : '오류: ' + esc(err.message));
+    if(myToken===searchToken) showError(err.auth ? (isListingTrial() ? listingTrialMessage() : SUBSCRIBER_ENDED_MSG) : '오류: ' + esc(err.message));
   }finally{
     if(myToken===searchToken){
       document.getElementById('loading').classList.remove('on');
@@ -10130,7 +10150,7 @@ function renderListingRecentComplexes(){
   rows.forEach(x=>{const button=document.createElement('button');button.type='button';button.className='chip';button.textContent=complexDisplayName(x.lawd,x.apt,x.umd||x.region.split(' ').at(-1))+' · '+x.region;button.style.cssText='max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere';button.onclick=()=>openListingRecentComplex(x);chips.append(button);});box.append(chips);
 }
 function openListingRecentComplex(entry){
-  if(isListingTrial()&&entry.lawd!==LISTING_TRIAL_LAWD){showError(LISTING_TRIAL_MSG);return;}
+  if(isListingTrial()&&entry.lawd!==LISTING_TRIAL_LAWD){showError(listingTrialMessage());return;}
   const input=document.getElementById('listingNameQuery');input.value=entry.apt;
   listingNameSelected=null;listingNameChoices=[];listingNameRestoreKey=entry.key;
   document.getElementById('listingNameCandidates').replaceChildren();clearTimeout(acTimer);acHide();listingOccupancyApply();
@@ -10188,7 +10208,7 @@ async function resolveListingName(myToken){
   // 같은 이름의 다른 지역/동 단지가 섞여 보여 선택 대상이 바뀐 것처럼 보이는 혼란도 막는다.
   if(listingNameSelected){document.getElementById('listingNameCandidates').replaceChildren();return listingNameSelected;}
   const box=document.getElementById('listingNameCandidates');box.replaceChildren();
-  const info=document.createElement('div');info.className='rng';info.textContent=listingNameChoices.length?(data.trial?'무료 체험 · 강남구 — 단지를 선택한 다음 조회 버튼을 눌러 결과를 확인하세요.':'단지를 선택한 다음 조회 버튼을 눌러 결과를 확인하세요.'):(data.trial?'강남구 체험 검색 결과가 없습니다. 다른 지역은 실매물 이용권이 필요합니다.':'검색 결과가 없습니다.');info.style.cssText='margin:12px 0 8px;padding:10px 12px;border-radius:10px;background:var(--teal-light-soft);color:var(--teal-dark);font-weight:800;line-height:1.5';box.append(info);
+  const info=document.createElement('div');info.className='rng';info.textContent=listingNameChoices.length?(data.trial?`무료 체험 · ${currentListingTrialLabel()} — 단지를 선택한 다음 조회 버튼을 눌러 결과를 확인하세요.`:'단지를 선택한 다음 조회 버튼을 눌러 결과를 확인하세요.'):(data.trial?`${currentListingTrialLabel()} 체험 검색 결과가 없습니다. 다른 지역은 실매물 이용권이 필요합니다.`:'검색 결과가 없습니다.');info.style.cssText='margin:12px 0 8px;padding:10px 12px;border-radius:10px;background:var(--teal-light-soft);color:var(--teal-dark);font-weight:800;line-height:1.5';box.append(info);
   if(data.failedRegions?.length){const warning=document.createElement('div');warning.className='rng';warning.textContent='조회 실패 지역: '+data.failedRegions.join(', ');box.append(warning);}
   listingNameChoices.forEach((x,i)=>{const button=document.createElement('button');button.type='button';const label=document.createElement('span');label.textContent=`${x.apt} · ${x.name} ${x.umd}`;label.style.cssText='min-width:0;overflow-wrap:anywhere';const action=document.createElement('span');action.textContent='선택 ›';action.style.cssText='flex:none;font-size:12px;font-weight:800;color:var(--teal)';button.append(label,action);button.setAttribute('aria-label',`${x.apt} ${x.name} ${x.umd} 선택`);button.setAttribute('aria-pressed','false');button.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:14px;margin-top:8px;border:1.5px solid var(--teal-light);border-radius:12px;background:#fff;color:var(--navy);cursor:pointer';button.onclick=()=>chooseListingName(i);box.append(button);});
   return listingNameSelected;
@@ -10300,7 +10320,7 @@ async function searchListingTab(myToken, lawd, tabMode, silentScroll){
     saveLastRegionPref(lawd);
   }catch(err){
     if(err.auth) aptsumSubscriberGate.recheck();
-    if(myToken===searchToken) showError(err.auth ? (nameSearch?'전 지역 단지 검색은 실매물 이용권이 필요합니다. '+SUBSCRIBER_APPLY_LINK:(isListingTrial() ? LISTING_TRIAL_MSG : SUBSCRIBER_ENDED_MSG)) : '오류: ' + esc(err.message));
+    if(myToken===searchToken) showError(err.auth ? (nameSearch?'전 지역 단지 검색은 실매물 이용권이 필요합니다. '+SUBSCRIBER_APPLY_LINK:(isListingTrial() ? listingTrialMessage() : SUBSCRIBER_ENDED_MSG)) : '오류: ' + esc(err.message));
   }finally{
     if(myToken===searchToken){
       document.getElementById('loading').classList.remove('on');

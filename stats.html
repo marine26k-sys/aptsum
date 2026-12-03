@@ -166,6 +166,7 @@ async function load(){
     }
     render(data);
     initTabClicks();
+    initTrialRegionSettings();
     loadListingMeta();
     initSubscribers();
     initApplications();
@@ -205,6 +206,19 @@ function render(d){
         <button data-p="d30" style="flex:1;padding:5px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer">최근 30일</button>
       </div>
       <div id="tabBody" style="font-size:12px;color:var(--sub)">불러오는 중…</div>
+    </div>
+
+    <div class="card" id="trialRegionCard">
+      <div class="card-title">무료체험 지역</div>
+      <div id="trialRegionCurrent" style="font-size:12px;color:var(--sub);margin-bottom:10px">현재 설정 불러오는 중…</div>
+      <form id="trialRegionForm" style="display:flex;gap:7px;align-items:center">
+        <select id="trialRegionSelect" aria-label="무료체험 지역 선택" style="flex:1;min-width:0;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:12px">
+          <option value="">지역 목록 불러오는 중…</option>
+        </select>
+        <button type="submit" style="flex:none;padding:9px 12px;border:0;border-radius:8px;background:var(--teal);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer">저장</button>
+      </form>
+      <div id="trialRegionStatus" role="status" style="min-height:18px;margin-top:7px;font-size:11px;color:var(--teal-dark)"></div>
+      <div style="font-size:10px;color:var(--sub);margin-top:5px;line-height:1.6">선택한 한 지역은 누구나 실매물 무료체험으로 조회할 수 있습니다. 저장 후 새로 접속한 사용자부터 적용됩니다.</div>
     </div>
 
     <div class="card" id="listingCard">
@@ -617,6 +631,45 @@ async function initTabClicks(){
     tabData = await res.json();
     renderTabClicks();
   }catch(e){ box.textContent = "탭별 클릭을 불러오지 못했습니다."; }
+}
+
+async function initTrialRegionSettings(){
+  const form=$("#trialRegionForm"),select=$("#trialRegionSelect"),current=$("#trialRegionCurrent"),status=$("#trialRegionStatus");
+  if(!form||!select||!current||!status)return;
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=form.querySelector("button[type=submit]"),lawd=select.value;
+    if(!lawd){status.textContent="무료체험 지역을 선택하세요.";return;}
+    button.disabled=true;status.textContent="저장 중…";
+    try{
+      const res=await fetch("/api/listings",{method:"POST",cache:"no-store",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({action:"setTrialRegion",lawd})});
+      const data=await res.json().catch(()=>({}));
+      if(res.status===401)throw new Error("관리자 인증이 만료됐습니다. 새로고침 후 다시 로그인하세요.");
+      if(!res.ok)throw new Error(data.error==="invalid_trial_region"?"선택한 지역을 사용할 수 없습니다.":"저장하지 못했습니다. 잠시 후 다시 시도하세요.");
+      current.textContent=`현재 무료체험 지역: ${data.label}`;
+      status.textContent=`${data.label}(으)로 변경했습니다. 새로 접속한 사용자부터 적용됩니다.`;
+    }catch(error){status.textContent=error.message||"저장하지 못했습니다.";}
+    finally{button.disabled=false;}
+  });
+  try{
+    const res=await fetch("/api/listings?trialRegionAdmin=1",{cache:"no-store",credentials:"same-origin"});
+    const data=await res.json().catch(()=>({}));
+    if(res.status===401)throw new Error("관리자 인증이 만료됐습니다. 새로고침 후 다시 로그인하세요.");
+    if(!res.ok)throw new Error("무료체험 지역 설정을 불러오지 못했습니다.");
+    select.replaceChildren();
+    for(const province of [...new Set(data.regions.map(region=>region.province))]){
+      const group=document.createElement("optgroup");group.label=province;
+      for(const region of data.regions.filter(item=>item.province===province)){
+        const option=document.createElement("option");option.value=region.lawd;option.textContent=region.name;group.append(option);
+      }
+      select.append(group);
+    }
+    select.value=data.lawd;
+    current.textContent=`현재 무료체험 지역: ${data.label}`;
+  }catch(error){
+    select.replaceChildren(new Option("지역 설정을 불러오지 못했습니다.",""));
+    status.textContent=error.message||"무료체험 지역 설정을 불러오지 못했습니다.";
+  }
 }
 
 // ═══ 실매물 엑셀 업로드(2026.09 신규) ═══
