@@ -3160,6 +3160,7 @@ function setMode(m, fromRestore){
   const currentTab=[...document.querySelectorAll('.tabs a.tab[href]')].find(a=>{try{const u=new URL(a.href);return modeFromURL(a.href)===(m==='listingrise'?'listingtrend':m)&&(m!=='listingbudget'||isIndividualListing(a.href)===isIndividualListing())&&(m!=='newhigh'||window.APTSUM_TAB_ROUTES.isNewHighWeekURL(a.href)===newHighWeekOnly);}catch{return false;}});
   document.querySelector('.brand-description').textContent=m==='compare'?'단지 비교':m==='newhigh'?(newHighWeekOnly?'신고가 속보':'신고가'):currentTab?.textContent.trim()||'실거래 · 실매물 · 아파트 분석';
   if(['shortval','longpeak','inversion'].includes(m)) document.querySelector('.brand-description').textContent='저평가';
+  syncAnalysisModeHeader();
 
   document.getElementById('searchBox').style.display = '';
   document.getElementById('tabC').classList.toggle('on', m==='complex');
@@ -8650,6 +8651,14 @@ function appendMolitMore(d){
 }
 
 let regionRankView = 'complex';
+function syncAnalysisModeHeader(){
+  const title=document.querySelector('.brand-description');
+  if(!title)return;
+  if(mode==='region')title.textContent=regionRankView==='pyprice'?'평당가 랭킹':'단지 랭킹';
+  else if(mode==='shortval')title.textContent='단기 저평가';
+  else if(mode==='longpeak')title.textContent='연간 저평가';
+  else if(mode==='inversion')title.textContent='평형 비교';
+}
 function syncRegionRankPicker(){
   const box=document.getElementById('regionRankPicker');
   if(!box)return;
@@ -8664,6 +8673,7 @@ function setRegionRankView(view){
   if(view!=='complex'&&view!=='pyprice')return;
   regionRankView=view;
   syncRegionRankPicker();
+  syncAnalysisModeHeader();
   syncAnalysisFilterGroup();
   const url=new URL(location.href);
   if(modeFromURL(url.href)==='region'){
