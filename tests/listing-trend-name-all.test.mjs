@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const routes=readFileSync(new URL('../assets/tab-routes.js',import.meta.url),'utf8');
 test('호가 전체는 상승 하락 보합을 포함하고 단지명은 공백 없이 부분 검색한다',()=>{
  const c=vm.createContext({peakYmLabel:ym=>/^\d{6}$/.test(ym||'')?`${ym.slice(2,4)}.${ym.slice(4)}`:'',LISTING_MIN_HH:300});
  vm.runInContext(html.slice(html.indexOf('function listingTrendSnapshotRows('),html.indexOf('function syncListingTrendBelowPeak(')),c);
@@ -12,7 +13,8 @@ test('호가 전체는 상승 하락 보합을 포함하고 단지명은 공백 
  assert.equal(c.listingTrendNameMatch(item('1',10),'다른단지'),false);
 });
 test('실매물 메뉴의 개별 단지 탭에서 현재 매물과 호가 이력을 함께 표시한다',()=>{
- assert.match(html,/id="tabLIC"[^>]*individual=1/);
+ assert.match(html,/id="tabLIC" href="\/naver-complex"/);
+ assert.match(routes,/'\/단지호가',\s*'\/naver-complex'/);
  assert.doesNotMatch(html,/id="listingNameSearchLink"/);
  assert.match(html,/d.individualTrend=listingTrendSnapshotRows/);
  assert.match(html,/d.individual\?'단지 분석'/);

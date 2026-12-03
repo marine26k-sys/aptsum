@@ -2,12 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {browserRouteEnv} from './browser-route-env.mjs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const init=html.slice(html.indexOf('async function initFromURL('),html.indexOf('// 공유 링크는 접속한 주소'));
 function entry(search,trial){
   const elements=new Map();
+  const browser=browserRouteEnv('https://aptsum.kr/'+search);
   const ctx=vm.createContext({
+    ...browser,
     URLSearchParams,location:{search},URL_MODES:['listingbudget'],
+    modeFromURL:()=>browser.window.APTSUM_TAB_ROUTES.modeFromURL(browser.location.href),
+    isIndividualListing:()=>false,
     needsSubscriberSession:()=>false,isListingMode:()=>true,isListingTrial:()=>trial,
     aptsumSubscriberGate:{ready:Promise.resolve()},setMode:()=>true,
     listingBudgetSel:'30-',listingNameSelected:null,listingNameRestoreKey:'',

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { browserRouteEnv } from './browser-route-env.mjs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const start=html.indexOf('function analyzeListingGap(');
@@ -75,7 +76,7 @@ test('size selectors keep the larger band above the smaller band',()=>{
 
 test('share URLs preserve both size bands without hidden slider filters',()=>{
   const a=html.indexOf('function buildShareURL('),b=html.indexOf('async function initFromURL(',a);
-  const c=vm.createContext({URLSearchParams,location:{pathname:'/'}});
+  const c=vm.createContext({URLSearchParams,...browserRouteEnv(),isIndividualListing:()=>false,isListingMode:()=>true,lsActive:()=>false,lsRateActive:()=>false});
   vm.runInContext(html.slice(a,b),c);
   const url=c.buildShareURL({mode:'listinggap',mN:'12',fM:'0',lawd:'11680',
     ls:{a0:10,a1:20,h:1000},lg:{smallBand:30,largeBand:50}});

@@ -10,6 +10,7 @@ test('금액대별 필터를 바꿔도 조회 버튼 전에는 자동 조회하�
  const ctx=vm.createContext({
   mode:'listingbudget',lastData:{mode:'listingbudget'},listingFilterSourceItems:[],
   search(){calls++;},listingManualFacets:new Set(),
+  saveQueriedSliders(){},
   listingGapInvestmentSync(){},lsSubwaySync(){},
  });
  for(const [start,end] of [

@@ -10170,7 +10170,7 @@ async function resolveListingName(myToken){
     if(myToken!==searchToken)return null;
     const normalize=value=>String(value||'').normalize('NFKC').replace(/[\s\-_·]/g,'').toLowerCase();
     const exact=listingNameChoices.filter(item=>[item.apt,...(item.names||[])].some(name=>normalize(name)===normalize(query)));
-    if(listingNameRestoreKey){const lawd=listingNameRestoreKey.split('|')[0];const restored=listingNameChoices.filter(item=>item.lawd===lawd);if(restored.length===1)selected=restored[0];}
+    if(listingNameRestoreKey){const [lawd,,umd]=listingNameRestoreKey.split('|');const restored=listingNameChoices.filter(item=>item.lawd===lawd&&item.umd===umd);if(restored.length===1)selected=restored[0];}
     if(!selected&&exact.length===1)selected=exact[0];
     if(!selected){
       const box=document.getElementById('listingNameCandidates');box.replaceChildren();

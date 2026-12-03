@@ -2,25 +2,31 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { browserRouteEnv } from './browser-route-env.mjs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const start=html.indexOf('function parseCmpShareItems(');
 const source=html.slice(start,html.indexOf('// 공유 링크는 접속한 주소',start));
-function page(search){
+function page(pathOrSearch){
+  const href=pathOrSearch.startsWith('/')?`https://aptsum.kr${pathOrSearch}`:`https://aptsum.kr/${pathOrSearch}`;
+  const browser=browserRouteEnv(href);
   const elements=new Map(),rows=[];
-  const ctx=vm.createContext({URLSearchParams, location:{search}, calls:0, mode:null,
+  const ctx=vm.createContext({...browser,URLSearchParams, calls:0, mode:null,
+    URL_MODES:Object.keys(browser.window.APTSUM_TAB_ROUTES.modeToPath),
+    modeFromURL:value=>browser.window.APTSUM_TAB_ROUTES.modeFromURL(value||browser.location.href),
+    isIndividualListing:()=>browser.window.APTSUM_TAB_ROUTES.isIndividualURL(browser.location.href),
     addCmpRow(){rows.push({});},
     document:{querySelectorAll(){return rows;},getElementById(id){if(!elements.has(id))elements.set(id,{value:'',checked:false,dataset:{}});return elements.get(id);}},
     sel:{value:'11680'},regionSel:[{lawd:'11680',name:'강남구'}],
-    aptsumSubscriberGate:{ready:Promise.resolve()},needsSubscriberSession:()=>false,isListingMode:()=>false,
+    aptsumSubscriberGate:{ready:Promise.resolve()},needsSubscriberSession:()=>false,isListingTrial:()=>false,isListingMode:m=>['listingfavorites','longpeaklisting','listingbudget','listingurgent','listingtrend','listingrise','listinggap','listingaskmap'].includes(m),
     setMode(m){ctx.mode=m;return true;}, search(){ctx.calls++;},showError(){throw Error('unexpected auth error');},
     syncListingFloor(){},syncListingTrendBelowPeak(on){ctx.belowPeak=on;},resetQueriedSliderDefaults(){},regionSelMax:()=>25,saveRegionSel(){},renderRegionChips(){},renderPyBandMultiBtn(){},lsSet(value){ctx.restoredListingFilters=value;},listingGapSet(){},setBuildYearValue(){}
   });
   vm.runInContext(html.slice(html.indexOf('function normalizeListingOccupancy('),html.indexOf('function listingOccupancy(){'))+source,ctx);return {ctx,elements};
 }
 test('tab entry URLs stay idle except favorites, which must load its saved list',async()=>{
-  const links=[...html.matchAll(/class="tab[^"\n]*"[^\n]*href="([^\"]+\?m=[^\"]+)"/g)].map(x=>x[1]);
-  assert.ok(links.length>=20);
-  for(const link of links){const {ctx}=page(new URL(link,'https://aptsum.kr').search);await ctx.initFromURL();const mode=new URL(link,'https://aptsum.kr').searchParams.get('m');assert.equal(ctx.calls,mode==='listingfavorites'?1:0,link);assert.ok(ctx.mode);}
+  const links=[...html.matchAll(/<a\b[^>]*>/g)].map(match=>match[0]).filter(tag=>/\bclass="tab(?:\s[^"]*)?"/.test(tag)).map(tag=>tag.match(/\bhref="([^"]+)"/)?.[1]).filter(href=>href&&href.startsWith('/')&&browserRouteEnv(`https://aptsum.kr${href}`).window.APTSUM_TAB_ROUTES.modeFromURL(`https://aptsum.kr${href}`));
+  assert.equal(links.length,18,'all current main-menu analysis routes are covered');
+  for(const link of links){const {ctx}=page(link);await ctx.initFromURL();const route=browserRouteEnv(`https://aptsum.kr${link}`).window.APTSUM_TAB_ROUTES;const mode=route.modeFromURL(`https://aptsum.kr${link}`);assert.equal(ctx.calls,mode==='listingfavorites'?1:0,link);assert.ok(ctx.mode);}
 });
 test('shared result URL restores filters and performs exactly one query',async()=>{
   for(const query of ['?m=region&r=11680&by=under10','?m=subway&rs=11680:강남구','?m=listingbudget&r=11680&lbn=1','?m=complex&r=11680&q=래미안']){
