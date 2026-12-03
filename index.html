@@ -997,7 +997,6 @@ try {
       <div class="tab-grp-name">실거래</div>
       <div class="tab-grp-tabs">
           <a class="tab" id="tabC" href="/complex"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>단지 분석</a>
-          <a class="tab" id="tabCmp" href="/compare"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="18" rx="1.5"/><rect x="14" y="3" width="7" height="18" rx="1.5"/></svg>단지 비교</a>
           <a class="tab" id="tabR" href="/rank"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.3-7-11.5A7 7 0 0 1 19 9.5C19 14.7 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>단지 랭킹</a>
       </div>
     </div>
@@ -3134,12 +3133,11 @@ function setMode(m, fromRestore){
   for(const id of ['adArea','staticAdArea'])document.getElementById(id).replaceChildren();
   document.documentElement.classList.remove('analysis-menu');document.documentElement.classList.add('analysis-page');
   const currentTab=[...document.querySelectorAll('.tabs a.tab[href]')].find(a=>{try{const u=new URL(a.href);return modeFromURL(a.href)===(m==='listingrise'?'listingtrend':m)&&(m!=='listingbudget'||isIndividualListing(a.href)===isIndividualListing())&&(m!=='newhigh'||window.APTSUM_TAB_ROUTES.isNewHighWeekURL(a.href)===newHighWeekOnly);}catch{return false;}});
-  document.querySelector('.brand-description').textContent=currentTab?.textContent.trim()||'실거래 · 실매물 · 아파트 분석';
+  document.querySelector('.brand-description').textContent=m==='compare'?'단지 비교':currentTab?.textContent.trim()||'실거래 · 실매물 · 아파트 분석';
   if(['shortval','longpeak','inversion'].includes(m)) document.querySelector('.brand-description').textContent='저평가';
 
   document.getElementById('searchBox').style.display = '';
   document.getElementById('tabC').classList.toggle('on', m==='complex');
-  document.getElementById('tabCmp').classList.toggle('on', m==='compare');
   document.getElementById('tabR').classList.toggle('on', m==='region');
   document.getElementById('tabNH').classList.toggle('on', m==='newhigh' && !newHighWeekOnly);
   document.getElementById('tabNH7').classList.toggle('on', m==='newhigh' && newHighWeekOnly);
