@@ -2,34 +2,37 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { browserRouteEnv } from './browser-route-env.mjs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 test('share URL preserves build-year and weekly-new-high state', () => {
   const start = html.indexOf('function buildShareURL(');
   const end = html.indexOf('async function initFromURL(', start);
-  const ctx = vm.createContext({ URLSearchParams, location:{ pathname:'/index.html' } });
+  const ctx = vm.createContext({ URLSearchParams, ...browserRouteEnv('https://aptsum.kr/index.html'), isIndividualListing:()=>false, isListingMode:()=>false });
   vm.runInContext(html.slice(start, end), ctx);
   const url = ctx.buildShareURL({
     mode:'newhigh', mN:'36', fM:'0', by:'under10', nh7:true, newHighPrice:[12.5,25],
     cmp:[], lawd:'41135', q:'', regionSel:[], pym:[], rp:'', pbp:'', pb:''
   });
   const params = new URL('https://example.test'+url).searchParams;
+  assert.equal(new URL('https://example.test'+url).pathname, '/high-alert');
   assert.equal(params.get('by'), 'under10');
-  assert.equal(params.get('nh7'), '1');
+  assert.equal(params.has('nh7'), false);
   assert.equal(params.get('nhp'), '12.5~25');
 });
 
 test('region share URL keeps a selected five-year period and replaces a legacy three-month period', () => {
   const start = html.indexOf('function buildShareURL(');
   const end = html.indexOf('async function initFromURL(', start);
-  const ctx = vm.createContext({ URLSearchParams, location:{ pathname:'/index.html' } });
+  const ctx = vm.createContext({ URLSearchParams, ...browserRouteEnv('https://aptsum.kr/index.html'), isIndividualListing:()=>false, isListingMode:()=>false });
   const monthsStart = html.indexOf('function analysisMonthsForMode(');
   vm.runInContext(html.slice(monthsStart, html.indexOf('function saveQueriedSliders(', monthsStart)), ctx);
   vm.runInContext(html.slice(start, end), ctx);
   const inputs = {mode:'region',mN:'3',fM:'0',cmp:[],lawd:'41173',q:'',regionSel:[],pym:['23-27'],rp:'',pbp:'',pb:''};
   const region = new URL('https://example.test'+ctx.buildShareURL(inputs)).searchParams;
-  assert.equal(region.get('p'),'36');
+  assert.equal(region.get('p'),null);
+  assert.equal(new URL('https://example.test'+ctx.buildShareURL(inputs)).pathname,'/rank');
   assert.equal(region.get('pym'),'23-27');
   inputs.mN='60';
   const fiveYears = new URL('https://example.test'+ctx.buildShareURL(inputs)).searchParams;

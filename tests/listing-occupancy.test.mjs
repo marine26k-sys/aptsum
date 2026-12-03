@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
+import {browserRouteEnv} from './browser-route-env.mjs';
 import {cleanItem, dailyHistoryIndex, snapshotForHistory, listingItemsForFloor} from '../netlify/functions/listings.mjs';
 const stats=readFileSync(new URL('../stats.html',import.meta.url),'utf8');
 const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -42,7 +43,7 @@ test('sanitization preserves occupancy and treats old summaries as available',()
 });
 test('share link keeps tenant selection and omits the default',()=>{
  const start=index.indexOf('function buildShareURL('),end=index.indexOf('async function initFromURL(',start);
- const ctx=vm.createContext({URLSearchParams,location:{pathname:'/'},isListingMode:()=>true});vm.runInContext(index.slice(start,end),ctx);
+ const ctx=vm.createContext({URLSearchParams,...browserRouteEnv(),isIndividualListing:()=>false,isListingMode:()=>true,lsActive:()=>false,lsRateActive:()=>false,lsAskLimits:()=>({min:0,max:50})});vm.runInContext(index.slice(start,end),ctx);
  const inp={mode:'listinggap',mN:'36',fM:'0',lawd:'11680',occupancy:'tenant'};
  assert.equal(new URL('https://example.com'+ctx.buildShareURL(inp)).searchParams.get('occupancy'),'tenant');
  assert.equal(new URL('https://example.com'+ctx.buildShareURL({...inp,occupancy:'available'})).searchParams.has('occupancy'),false);
@@ -72,7 +73,7 @@ test('presale upload keeps no-peak offers separate and excludes low floors',()=>
 });
 test('presale share selection is limited to budget and normalization rejects other tabs',()=>{
  const start=index.indexOf('function buildShareURL('),end=index.indexOf('async function initFromURL(',start);
- const ctx=vm.createContext({URLSearchParams,location:{pathname:'/'},isListingMode:()=>true});
+ const ctx=vm.createContext({URLSearchParams,...browserRouteEnv(),isIndividualListing:()=>false,isListingMode:()=>true,lsActive:()=>false,lsRateActive:()=>false,lsAskLimits:()=>({min:0,max:50})});
  vm.runInContext(index.slice(start,end),ctx);
  const inp={mode:'listingbudget',mN:'12',fM:'0',lawd:'11680',occupancy:'presale'};
  assert.equal(new URL('https://example.com'+ctx.buildShareURL(inp)).searchParams.get('occupancy'),'presale');

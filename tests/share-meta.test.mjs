@@ -9,8 +9,8 @@ const previewEnv = { CONTEXT: 'deploy-preview', DEPLOY_PRIME_URL: 'https://deplo
 
 test('preview sharing metadata uses the preview image and page before JavaScript runs', () => {
   const output = prepareShareMeta(html, previewEnv);
-  assert.ok(output.includes('<meta property="og:image" content="https://deploy-preview-159--aptsum.netlify.app/assets/og-share-v3.png">'));
-  assert.ok(output.includes('<meta name="twitter:image" content="https://deploy-preview-159--aptsum.netlify.app/assets/og-share-v3.png">'));
+  assert.ok(output.includes('<meta property="og:image" content="https://deploy-preview-159--aptsum.netlify.app/assets/og-share-v4.png">'));
+  assert.ok(output.includes('<meta name="twitter:image" content="https://deploy-preview-159--aptsum.netlify.app/assets/og-share-v4.png">'));
   assert.ok(output.includes('<meta property="og:url" content="https://deploy-preview-159--aptsum.netlify.app/">'));
   assert.ok(output.includes('<link rel="canonical" href="https://deploy-preview-159--aptsum.netlify.app/">'));
   assert.equal(prepareShareMeta(output, previewEnv), output);
@@ -30,7 +30,7 @@ test('production and local builds keep production sharing URLs even after a prev
   const preview = prepareShareMeta(html, previewEnv);
   for (const env of [{}, { CONTEXT: 'production', DEPLOY_PRIME_URL: previewEnv.DEPLOY_PRIME_URL }]) {
     const output = prepareShareMeta(preview, env);
-    assert.ok(output.includes('<meta property="og:image" content="https://aptsum.kr/assets/og-share-v3.png">'));
+    assert.ok(output.includes('<meta property="og:image" content="https://aptsum.kr/assets/og-share-v4.png">'));
     assert.ok(output.includes('<meta property="og:url" content="https://aptsum.kr/">'));
     assert.ok(!output.includes('<link rel="canonical" href="https://deploy-preview-'));
   }

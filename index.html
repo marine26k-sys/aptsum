@@ -28,6 +28,7 @@
 <meta name="twitter:image" content="https://aptsum.kr/assets/og-share-v4.png">
 
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/apartment-stats-nav.css">
 <script src="/assets/tab-routes.js"></script>
 <script>if(new URLSearchParams(location.search).get("_regionPicker")==="1")document.documentElement.classList.add("native-region-document");</script>
 <script>
@@ -46,6 +47,18 @@ try {
   html.analysis-view-loading .brand-description{visibility:hidden}
   html.analysis-menu #searchBox,html.analysis-menu #result,html.analysis-menu #favRegions,html.analysis-menu #favs,html.analysis-menu #favDashBtn{display:none!important}
   html:not(.complex-analysis) #recentComplexes,html:not(.complex-analysis) #favs,html:not(.complex-analysis) #favDashBtn{display:none!important}
+  .complex-mode-nav{display:none}
+  html.complex-mode .complex-mode-nav{display:flex}
+  .analysis-mode-nav{display:none}
+  html.region-ranking-mode .analysis-mode-nav,html.undervalue-mode .analysis-mode-nav{display:flex}
+  .analysis-mode-nav [role=tablist]{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
+  .analysis-mode-nav [role=tab]{flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;cursor:pointer}
+  .analysis-mode-nav [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
+  .newhigh-mode-nav{display:none}
+  html.newhigh-mode .newhigh-mode-nav{display:flex}
+  .newhigh-mode-nav [role=tablist]{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
+  .newhigh-mode-nav [role=tab]{flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;cursor:pointer}
+  .newhigh-mode-nav [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
   html.analysis-page #mainUtilityBar,html.analysis-page .channels-links{display:none!important}
   html.analysis-page #contactCard,html.analysis-page .tabs,html.analysis-page .ad-banner,html.analysis-page .coupang-ad{display:none}
   .analysis-back{display:none;position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#fff;text-decoration:none;width:36px;height:36px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(255,255,255,.12);align-items:center;justify-content:center}
@@ -750,9 +763,9 @@ try {
       let resolveReady;
       const ready = new Promise(resolve => { resolveReady = resolve; });
       document.addEventListener('DOMContentLoaded', function(){
-      // 네이버 실매물 기준 탭(tabLPL·tabLBG·tabLUR)은 2026.09부터 누구나 강남구만 무료 체험으로 조회할 수 있어 항상 노출 —
+      // 네이버 실매물 기준 탭(tabLPL·tabLBG·tabLUR)은 2026.09부터 누구나 설정된 한 지역을 무료 체험으로 조회할 수 있어 항상 노출 —
       // 여기(인증 시에만 노출·해지 시 숨김) 목록에서 뺐다. 지역 제한은 listingTrialBlocked()와 서버(/api/listings)가 건다.
-      const subTabs = ['tabSub', 'tabV', 'tabGap', 'tabJLTR', 'tabP', 'tabNL', 'tabNH', 'tabNH7', 'tabPBR', 'tabLFAV'].map(id => document.getElementById(id)).filter(Boolean);
+      const subTabs = ['tabSub', 'tabV', 'tabGap', 'tabJLTR', 'tabP', 'tabNL', 'tabPBR', 'tabLFAV'].map(id => document.getElementById(id)).filter(Boolean);
       const subDividers = ['tabSubDivider'].map(id => document.getElementById(id)).filter(Boolean);
       if (!subTabs.length) { resolveReady(false); return; }
 
@@ -777,7 +790,7 @@ try {
         verified = false; master = false;
         if(typeof syncListingSearchTrialBadge==='function')syncListingSearchTrialBadge(true);
         if(typeof updateListingComplexSearchHelp==='function')updateListingComplexSearchHelp(true);
-        else {const help=document.getElementById('listingNameSearchHelp');if(help)help.textContent='무료 체험 · 강남구 단지를 검색할 수 있습니다. 전 지역 검색은 실매물 이용권이 필요합니다.';}
+        else {const help=document.getElementById('listingNameSearchHelp');if(help)help.textContent=`무료 체험 · ${currentListingTrialLabel()} 단지를 검색할 수 있습니다. 전 지역 검색은 실매물 이용권이 필요합니다.`;}
         if (applyCta) applyCta.style.display = '';
         if(issueGroup) issueGroup.style.display='';
         subTabs.forEach(t => { t.style.display = 'none'; t.classList.remove('on'); });
@@ -951,49 +964,31 @@ try {
     </button>
   </header>
 
+  <nav class="apartment-stats-nav complex-mode-nav" aria-label="단지 분석 메뉴">
+    <a href="/complex" data-track-tab="tabC" data-complex-mode="complex">단지 분석</a>
+    <a href="/compare" data-track-tab="tabCmp" data-complex-mode="compare">단지 비교</a>
+  </nav>
+  <nav class="apartment-stats-nav analysis-mode-nav" id="analysisModeNav" aria-label="분석 종류 선택">
+    <div id="regionRankPicker" role="tablist" aria-label="랭킹 종류 선택">
+      <button id="regionRankComplexBtn" type="button" role="tab" data-track-tab="tabRComplex" aria-selected="true" onclick="setRegionRankView('complex')">단지 랭킹</button>
+      <button id="regionRankPriceBtn" type="button" role="tab" data-track-tab="tabRPrice" aria-selected="false" onclick="setRegionRankView('pyprice')">평당가 랭킹</button>
+    </div>
+    <div id="undervaluePicker" role="tablist" aria-label="저평가 종류 선택">
+      <button id="uvYearBtn" type="button" role="tab" data-track-tab="tabUVAnnual" aria-selected="false" onclick="chooseUndervalueMode('longpeak')">연간</button>
+      <button id="uvShortBtn" type="button" role="tab" data-track-tab="tabUVShort" aria-selected="false" onclick="chooseUndervalueMode('shortval')">단기</button>
+      <button id="uvInversionBtn" type="button" role="tab" data-track-tab="tabUVInversion" aria-selected="false" onclick="chooseUndervalueMode('inversion')">평형 비교</button>
+    </div>
+  </nav>
+  <nav class="apartment-stats-nav newhigh-mode-nav" aria-label="신고가 보기 선택">
+    <div id="newHighModePicker" role="tablist" aria-label="신고가 보기 선택">
+      <button id="newHighRecentBtn" type="button" role="tab" data-track-tab="tabNH" aria-selected="true" onclick="chooseNewHighView(false)">신고가 (1개월 이내)</button>
+      <button id="newHighAlertBtn" type="button" role="tab" data-track-tab="tabNH7" aria-selected="false" onclick="chooseNewHighView(true)">신고가 (7일 이내)</button>
+    </div>
+  </nav>
+
   <div class="tabs">
-    <!-- 그룹 구분선(2026.09 운영자 요청) — 아래 "네이버 실매물 기준"과 짝을 이루도록 맨 위 공개 탭 묶음에도 데이터 출처를 표시 -->
-    <div class="tab-divider source-divider" id="tabRtmsDivider"><span>국토부 실거래 분석</span></div>
-    <script>
-      (() => {
-        const title = document.querySelector('#tabRtmsDivider span');
-        let taps = 0;
-        let lastTap = 0;
-        title.addEventListener('click', () => {
-          const now = Date.now();
-          taps = now - lastTap > 1500 ? 1 : taps + 1;
-          lastTap = now;
-          if (taps === 3) window.location.assign('/stats');
-        });
-      })();
-    </script>
-    <!-- 국토부 실거래 탭 유형별 묶음(2026.09 운영자 요청) — 처음 온 사람이 "무엇을 알고 싶은지"로 탭을 고를 수 있게 소제목을 단다.
-         탭 기능·id는 유지하고 위치만 묶음별로 정리했다. -->
-    <div class="tab-grp">
-      <div class="tab-grp-name">실거래</div>
-      <div class="tab-grp-tabs">
-          <a class="tab" id="tabC" href="/complex"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>단지 분석</a>
-          <a class="tab" id="tabCmp" href="/compare"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="18" rx="1.5"/><rect x="14" y="3" width="7" height="18" rx="1.5"/></svg>단지 비교</a>
-          <a class="tab" id="tabR" href="/rank"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.3-7-11.5A7 7 0 0 1 19 9.5C19 14.7 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>단지 랭킹</a>
-      </div>
-    </div>
-    <div class="tab-grp">
-      <div class="tab-grp-name">분석</div>
-      <div class="tab-grp-tabs">
-          <a class="tab" id="tabRegionalChange" href="/apt-stats"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>아파트 통계</a>
-          <a class="tab" id="tabUV" href="/long-value"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 9 12l3 3 7-8"/><path d="M15 7h4v4"/></svg>저평가</a>
-          <a class="tab" id="tabLTR" href="/sale-change"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>기간 변동률</a>
-      </div>
-    </div>
-    <div class="tab-grp">
-      <div class="tab-grp-name">입지</div>
-      <div class="tab-grp-tabs">
-          <a class="tab" id="tabTM" href="/tier" style="text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></svg>급지 분석</a>
-          <a class="tab" id="tabSL" href="/transit" style="text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="2.2"/><circle cx="16" cy="17" r="2.2"/><rect x="4" y="4" width="16" height="12" rx="2.5"/><line x1="4" y1="10" x2="20" y2="10"/></svg>교통 호재</a>
-      </div>
-    </div>
-    <!-- 네이버 실매물 기준 그룹(2026.09, 운영자 요청 — 같은 달 비공개 탭 묶음보다 위로 이동) — 운영자가 stats.html에서 올린 네이버 매물 엑셀 요약(/api/listings)만
-         쓰는 탭들을 비공개 탭 안에서 따로 묶는다. 구분선은 비공개 탭 인증 후 다른 비공개 탭과 함께 노출. -->
+    <!-- 네이버 실매물 분석 그룹 — 운영자 요청에 따라 실매물 탭 전체를 국토부 실거래 분석보다 앞에 배치한다.
+         네이버 매물 엑셀 요약(/api/listings)을 쓰는 실매물·분석 탭과 이용 신청을 한 묶음으로 둔다. -->
     <div class="tab-divider source-divider" id="tabListingDivider" style="margin-top:0"><span>네이버 실매물 분석</span></div>
     <div class="tab-grp">
       <div class="tab-grp-name">실매물</div>
@@ -1015,6 +1010,46 @@ try {
       <div class="tab-grp-name">발급</div>
       <div class="tab-grp-tabs"><a class="tab apply-cta" id="tabApply" style="display:none" href="./apply.html"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg><span>전 지역 이용 신청 + 개인 맞춤 단지 선별</span></a></div>
     </div>
+    <!-- 국토부 실거래 분석 그룹의 데이터 출처 구분선 -->
+    <div class="tab-divider source-divider" id="tabRtmsDivider"><span>국토부 실거래 분석</span></div>
+    <script>
+      (() => {
+        const title = document.querySelector('#tabRtmsDivider span');
+        let taps = 0;
+        let lastTap = 0;
+        title.addEventListener('click', () => {
+          const now = Date.now();
+          taps = now - lastTap > 1500 ? 1 : taps + 1;
+          lastTap = now;
+          if (taps === 3) window.location.assign('/stats');
+        });
+      })();
+    </script>
+    <!-- 국토부 실거래 탭 유형별 묶음(2026.09 운영자 요청) — 처음 온 사람이 "무엇을 알고 싶은지"로 탭을 고를 수 있게 소제목을 단다.
+         탭 기능·id는 유지하고 위치만 묶음별로 정리했다. -->
+    <div class="tab-grp">
+      <div class="tab-grp-name">실거래</div>
+      <div class="tab-grp-tabs">
+          <a class="tab" id="tabC" href="/complex"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>단지 분석</a>
+          <a class="tab" id="tabR" href="/rank"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.3-7-11.5A7 7 0 0 1 19 9.5C19 14.7 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>단지 랭킹</a>
+          <a class="tab" id="tabNH" href="/high"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>신고가</a>
+      </div>
+    </div>
+    <div class="tab-grp">
+      <div class="tab-grp-name">분석</div>
+      <div class="tab-grp-tabs">
+          <a class="tab" id="tabRegionalChange" href="/apt-stats"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>아파트 통계</a>
+          <a class="tab" id="tabUV" href="/long-value"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 9 12l3 3 7-8"/><path d="M15 7h4v4"/></svg>저평가</a>
+          <a class="tab" id="tabLTR" href="/sale-change"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>기간 변동률</a>
+      </div>
+    </div>
+    <div class="tab-grp">
+      <div class="tab-grp-name">입지</div>
+      <div class="tab-grp-tabs">
+          <a class="tab" id="tabTM" href="/tier" style="text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.2"/><rect x="14" y="3" width="7" height="7" rx="1.2"/><rect x="3" y="14" width="7" height="7" rx="1.2"/><rect x="14" y="14" width="7" height="7" rx="1.2"/></svg>급지 분석</a>
+          <a class="tab" id="tabSL" href="/transit" style="text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="2.2"/><circle cx="16" cy="17" r="2.2"/><rect x="4" y="4" width="16" height="12" rx="2.5"/><line x1="4" y1="10" x2="20" y2="10"/></svg>교통 호재</a>
+      </div>
+    </div>
     <div class="tab-divider source-divider" id="tabCheongyakDivider"><span onclick="tapCheongyakRefresh()">청약홈 &amp; LH 분양</span></div>
     <div class="tab-grp">
       <div class="tab-grp-name">분양</div>
@@ -1034,9 +1069,7 @@ try {
     <a class="tab subscriber" id="tabV" style="display:none" href="/volume"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="20" x2="4" y2="12"/><line x1="12" y1="20" x2="12" y2="5"/><line x1="20" y1="20" x2="20" y2="15"/></svg>거래량 랭킹</a>
     <a class="tab subscriber" id="tabGap" style="display:none" href="/ratio"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5 5 19"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>전세가율</a>
     <a class="tab subscriber" id="tabJLTR" style="display:none" href="/rent-change"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>전세 변동률</a>
-    <a class="tab subscriber" id="tabNH" style="display:none" href="/high"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>신고가</a>
     <a class="tab subscriber" id="tabNL" style="display:none" href="/drop"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 9.5A2.5 2.5 0 0 1 11 12c0 1.38-.5 2-1 3-1.072 2.143-.224 4.054 2 6 .5-2.5 2-4.9 4-6.5 2-1.6 3-3.5 3-5.5a7 7 0 1 0-14 0c0 1.153.433 2.294 1 3a2.5 2.5 0 0 1 2.5-2.5z"/></svg>하락 거래</a>
-    <a class="tab subscriber" id="tabNH7" style="display:none" href="/high-alert"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>신고가 속보 (7일)</a>
     <a class="tab subscriber" id="tabPBR" style="display:none" href="/band-change"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/><circle cx="6" cy="6" r="3"/></svg>금액대별 변동률</a>
     <a class="tab subscriber" id="tabLFAV" style="display:none" href="/favorites">관심 단지</a>
     <!-- 비공개 탭 원스톱 신청(2026.09) — 인증 안 된 사람에게만 보인다(인증되면 aptsumSubscriberGate가 숨김) -->
@@ -1090,22 +1123,13 @@ try {
   </div>
 
   <div class="search-box" id="searchBox">
-    <div id="listingSearchTrial" hidden style="text-align:right;margin:0 0 8px"><span style="display:inline-block;padding:3px 9px;border-radius:10px;background:#39FF14;color:#0B3D02;font-size:11px;font-weight:800">강남구 무료체험</span></div>
+    <div id="listingSearchTrial" hidden style="text-align:right;margin:0 0 8px"><span id="listingSearchTrialText" style="display:inline-block;padding:3px 9px;border-radius:10px;background:#39FF14;color:#0B3D02;font-size:11px;font-weight:800">강남구 무료체험</span></div>
     <div class="row2" id="singleRow">
       <select id="lawd" style="flex:1;min-width:0"></select>
       <button type="button" class="rgpick" id="rgPick" onclick="openRegionPicker()"><span id="rgPickTxt">지역 선택</span><b>▼</b></button>
       <button id="regionFavBtn" onclick="toggleFavRegion()" title="이 지역 즐겨찾기" style="flex:0 0 auto;width:38px;background:#fff;border:1.5px solid var(--line);border-radius:12px;color:#D97706;font-size:15px;cursor:pointer">☆</button>
     </div>
     <div id="regionChips" style="display:none"></div>
-    <div id="regionRankPicker" role="tablist" aria-label="랭킹 종류 선택" style="display:none;gap:6px;margin:4px 0 6px">
-      <button id="regionRankComplexBtn" type="button" role="tab" onclick="setRegionRankView('complex')" style="flex:1;padding:8px;border:1px solid var(--teal);border-radius:10px;background:var(--teal);color:#fff;font:inherit;font-weight:800">단지 랭킹</button>
-      <button id="regionRankPriceBtn" type="button" role="tab" onclick="setRegionRankView('pyprice')" style="flex:1;padding:8px;border:1px solid var(--teal);border-radius:10px;background:#fff;color:var(--teal-dark);font:inherit;font-weight:800">평당가 랭킹</button>
-    </div>
-    <div id="undervaluePicker" role="tablist" aria-label="저평가 기간 선택" style="display:none;gap:6px;margin:4px 0 6px">
-      <button id="uvYearBtn" type="button" role="tab" onclick="chooseUndervalueMode('longpeak')" style="flex:1;padding:8px;border:1px solid var(--teal);border-radius:10px;background:var(--teal);color:#fff;font:inherit;font-weight:800">연간</button>
-      <button id="uvShortBtn" type="button" role="tab" onclick="chooseUndervalueMode('shortval')" style="flex:1;padding:8px;border:1px solid var(--teal);border-radius:10px;background:#fff;color:var(--teal-dark);font:inherit;font-weight:800">단기</button>
-      <button id="uvInversionBtn" type="button" role="tab" onclick="chooseUndervalueMode('inversion')" style="flex:1;padding:8px;border:1px solid var(--teal);border-radius:10px;background:#fff;color:var(--teal-dark);font:inherit;font-weight:800">평형 비교</button>
-    </div>
     <input class="q" id="q" type="text" placeholder="단지명 검색 (예: 동아 / 성수동 동아)" aria-label="단지명 검색" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();search()}" style="width:100%" autocomplete="off">
     <div id="complexSearchHelp" class="complex-search-help" role="note"><div class="search-help-step"><span class="search-help-number">1</span><span><b class="search-help-copy">단지명만</b> 입력해 검색</span></div><div class="search-help-step"><span class="search-help-number">2</span><span>결과가 없으면 <b class="search-help-copy">지역명 + 단지명</b>으로 검색</span></div><div class="search-help-step"><span class="search-help-number">3</span><span class="search-help-example"><code>동아</code><span>→</span><code>성수동 동아</code></span></div><div class="search-help-scope">서울 · 경기 · 인천 · 부산 검색 가능</div></div>
     <div id="cmpRows" style="display:none"></div>
@@ -1499,18 +1523,31 @@ try{
     molitUndervaluePriceState.touched=!!saved.touched;
   }
 }catch{}
-// "신고가 속보 (7일)" 탭용 플래그(2026.09 신설, 구독 전용) — 별도 mode를 새로 만들지 않고 기존 'newhigh'
+// "신고가 속보 (7일)" 보기용 플래그 — 별도 mode를 새로 만들지 않고 기존 'newhigh'
 // 파이프라인(국토부 신고기한이 최대 30일이라 30일 창으로 수집)을 그대로 재사용하되, 결과 중 실제 계약일이
 // 최근 7일 이내인 것만(fresh7) 걸러 보여준다. 30일 창을 7일로 좁혀서 다시 수집하면 아직 신고 안 된
 // 신고가를 놓치므로(analyzeNewHigh 주석 참고) 수집 로직은 안 건드리고 표시 단계에서만 필터링.
 let newHighWeekOnly = false;
-function openNewHigh7(){
-  if (!aptsumSubscriberGate.hasMasterAccess()) {
-    showError(MASTER_REQUIRED_MSG);
-    return;
-  }
-  newHighWeekOnly = true;
-  setMode('newhigh');
+function syncNewHighModePicker(){
+  const isNewHigh=mode==='newhigh';
+  document.documentElement.classList.toggle('newhigh-mode',isNewHigh);
+  const recent=document.getElementById('newHighRecentBtn'),alert=document.getElementById('newHighAlertBtn');
+  if(recent)recent.setAttribute('aria-selected',String(isNewHigh&&!newHighWeekOnly));
+  if(alert)alert.setAttribute('aria-selected',String(isNewHigh&&newHighWeekOnly));
+}
+function chooseNewHighView(weekOnly){
+  const next=!!weekOnly;
+  if(mode==='newhigh'&&newHighWeekOnly===next)return;
+  newHighWeekOnly=next;
+  if(!setMode('newhigh',true))return;
+  syncNewHighModePicker();
+  try{
+    const url=new URL(location.href);
+    url.pathname=next?'/high-alert':'/high';
+    url.searchParams.delete('m');url.searchParams.delete('nh7');
+    history.replaceState(history.state,'',url.pathname+url.search+url.hash);
+  }catch{}
+  if(regionSel.length||sel.value)search({silentScroll:true});
 }
 // 지역랭킹→단지분석처럼 이전 검색이 끝나기 전에(await 도중) 새 검색이 시작되면,
 // 먼저 시작된 검색이 나중에 끝나면서 최신 결과를 덮어써 "엉뚱한 표"가 뜨는 경합 문제 방지용 토큰.
@@ -1589,7 +1626,7 @@ function captureViewInputs(){
     pb: document.getElementById('priceBandN').value,
     pbb: document.getElementById('priceBandBasis').value,
     newHighPrice: mode==='newhigh' ? newHighPriceRange() : null,
-    nh7: newHighWeekOnly, // "신고가 속보 (7일)" 탭 여부(2026.09 신설, 구독 전용) — newhigh와 같은 mode를 공유하므로 뒤로가기 복원 시 따로 저장해야 함
+    nh7: newHighWeekOnly, // "신고가 속보 (7일)" 보기 여부 — newhigh와 같은 mode를 공유하므로 뒤로가기 복원 시 따로 저장
     cmp: [...document.querySelectorAll('.cmp-row')].map(r=>({lawd:r.querySelector('select').value, name:r.querySelector('input').value})),
     cmpAreas:mode==='compare'&&typeof lastData!=='undefined'?captureCompareAreas(lastData):{},
     regionSel: regionSel.slice() // 지역 랭킹·저평가·신고가의 칩(복수 지역) 선택 상태 — sel.value만으론 복수 선택이 안 잡힘(2026.07 발견)
@@ -1733,12 +1770,6 @@ async function initFromURL(){
     // 무료체험 진입은 강남구 결과부터 바로 보여준다. 구독 인증 상태에서는 기존처럼
     // 방문자가 직접 지역을 고르고 조회하도록 지역 선택과 자동 조회를 건드리지 않는다.
     const individualListing = isIndividualListing();
-    const autoStartIndividualTrial = requestedMode==='listingbudget'
-      && individualListing
-      && isListingTrial()
-      && !p.get('r')
-      && !p.get('rs')
-      && !p.get('lnq');
     const autoStartGangnamTrial = ['listingbudget','listingurgent','listingtrend','longpeaklisting','listinggap'].includes(requestedMode)
       && isListingTrial()
       && !individualListing
@@ -1749,14 +1780,10 @@ async function initFromURL(){
       resetQueriedSliderDefaults(requestedMode);
       listingBudgetSel='all';
     }
-    if(autoStartGangnamTrial||autoStartIndividualTrial){
+    if(autoStartGangnamTrial){
       regionSel=[];
       sel.value=LISTING_TRIAL_LAWD;
       addRegion(LISTING_TRIAL_LAWD);
-    }
-    if(autoStartIndividualTrial){
-      document.getElementById('listingNameQuery').value='개포자이프레지던스';
-      listingNameAutoSelectExact=true;
     }
     if(typeof syncRegionPickBtn === 'function') syncRegionPickBtn(); // sel.value 직접 변경은 change 이벤트가 안 나서 화면 라벨을 따로 갱신해야 함
     if(p.get('pym') || hasSharedQuery){ pyBandMultiSel = (p.get('pym')||'').split(',').filter(Boolean); renderPyBandMultiBtn(); } // 2026.08 — 평형 다중 선택 있는 탭 전부(region/volume/updown/gap/newhigh/newlow/pyprice) 공통 복원
@@ -1775,7 +1802,7 @@ async function initFromURL(){
         qInput.dataset.pickedApt=sharedName.replace(/\s*\[[^\]]+\]\s*$/,'');
       }
     }
-    if(autoStartGangnamTrial||autoStartIndividualTrial){
+    if(autoStartGangnamTrial){
       search({silentScroll:true,scrollToListingResult:true,skipSavedListingFilters:cleanBudgetTrial});
     } else if(requestedMode==='listingfavorites'||hasSharedQuery){
       if(requestedMode==='complex'){ if(p.get('q')) search(); }
@@ -2078,6 +2105,7 @@ function favRegionGo(code){
 function restoreMainMenu(){
   searchToken++;lastData=null;
   document.documentElement.classList.remove('complex-analysis');
+  document.documentElement.classList.remove('newhigh-mode');
   document.documentElement.classList.remove('analysis-page');document.documentElement.classList.add('analysis-menu');
   document.querySelectorAll('.tabs .tab.on').forEach(el=>el.classList.remove('on'));
   document.querySelector('.brand-description').textContent='실거래 · 실매물 · 아파트 분석';
@@ -2125,8 +2153,7 @@ function restoreView(vi){
     const urlParams = new URLSearchParams(location.search);
     const requestedMode = modeFromURL();
     const hasSharedQuery = ['r','rs','q','c','lnq'].some(key=>Boolean(urlParams.get(key)?.trim()));
-    const individualTrialEntry=requestedMode==='listingbudget'&&isIndividualListing()&&!urlParams.has('lnq');
-    const autoTrialEntry=(['listingbudget','listingurgent','listingtrend','longpeaklisting','listinggap'].includes(requestedMode)&&!isIndividualListing())||individualTrialEntry;
+    const autoTrialEntry=['listingbudget','listingurgent','listingtrend','longpeaklisting','listinggap'].includes(requestedMode)&&!isIndividualListing();
     if(autoTrialEntry&&isListingTrial()&&!urlParams.has('r')&&!urlParams.has('rs')&&!urlParams.has('lnq')){
       // 뒤로가기 한 번이면 자동 조회 전의 무료체험 조건 화면으로 돌아가고,
       // 다음 뒤로가기에서 아파트썸 첫 화면으로 나간다.
@@ -2138,11 +2165,6 @@ function restoreView(vi){
         regionSel=[];
         sel.value=LISTING_TRIAL_LAWD;
         addRegion(LISTING_TRIAL_LAWD);
-        if(individualTrialEntry){
-          document.getElementById('listingNameQuery').value='개포자이프레지던스';
-          listingNameSelected=null;listingNameRestoreKey='';listingNameChoices=[];listingNameAutoSelectExact=false;
-          document.getElementById('listingNameCandidates').replaceChildren();
-        }
         lastData=null;
         const result=document.getElementById('result');result.replaceChildren();result.classList.remove('on');
         document.getElementById('error').classList.remove('on');
@@ -2638,6 +2660,7 @@ function applyNativeRegionReturn(){
 }
 async function initializeAptsumPage(){
   try {
+    if(isListingMode(modeFromURL()))await loadListingTrialRegion();
     if(nativeRegionDocument){
       const context=readNativeRegion(NATIVE_REGION_CONTEXT);
       if(!context){const url=new URL(location.href);url.searchParams.delete('_regionPicker');location.replace(url.href);return;}
@@ -2725,8 +2748,8 @@ sel.addEventListener('change', ()=>{
 // 평형 다중 선택 마지막 값 기억 — 지역 랭킹만 기억(다른 탭들의 선택은 그 탭 안에서만 적용, 매번 "전체 평형"로
 // 시작). 2026.08 이전엔 단일 select라 문자열 하나("32-36")로 저장했는데, 이제 다중 선택이라 배열로 저장
 // — 예전 버전이 남긴 순수 문자열 값도 JSON.parse 실패 시 그 문자열 하나짜리 배열로 취급해 계속 읽는다.
-// 마지막 조회 슬라이더 조건을 탭별로 저장한다. 신고가와 신고가 속보는 별도로 기억한다.
-function queriedSliderKey(m){return 'apc:queriedSliders:'+m+(m==='newhigh'&&newHighWeekOnly?':week':'');}
+// 마지막 조회 슬라이더 조건을 탭별로 저장한다. 신고가와 신고가 속보는 같은 탭 조건을 공유한다.
+function queriedSliderKey(m){return 'apc:queriedSliders:'+m;}
 function getQueriedSliderPref(m){
   try{
     const v=JSON.parse(localStorage.getItem(queriedSliderKey(m))||'null');
@@ -3035,15 +3058,32 @@ function pyBandMultiFilter(items){
 
 // 게이트
 function needsSubscriberSession(m){
-  return ['subway','volume','gap','jeonselongtermrise','peak','listingfavorites','newhigh'].includes(m)||m==='newlow'||m==='longpeakdong'||m==='pricebandrise';
+  return ['subway','volume','gap','jeonselongtermrise','peak','listingfavorites'].includes(m)||m==='newlow'||m==='longpeakdong'||m==='pricebandrise';
 }
 // ═══ 네이버 실매물 기준 탭 무료 체험 (2026.09 운영자 요청) ═══
 // 비공개 탭 인증이 없어도 강남구 하나만은 조회할 수 있게 열어 둔다(서버 /api/listings도 같은 지역만 허용).
-const LISTING_TRIAL_LAWD = '11680';
+let LISTING_TRIAL_LAWD = '11680';
+let LISTING_TRIAL_LABEL = '강남구';
+function currentListingTrialLabel(){return LISTING_TRIAL_LABEL||regionNameByLawd(LISTING_TRIAL_LAWD);}
+function syncListingTrialLabels(){
+  const label=`${currentListingTrialLabel()} 무료체험`;
+  for(const id of ['listingSearchTrialText','listingNameTrialBadge']){const el=document.getElementById(id);if(el)el.textContent=label;}
+  updateListingComplexSearchHelp();
+}
+async function loadListingTrialRegion(){
+  try{
+    const res=await fetch('/api/listings?trialRegion=1',{cache:'no-store',credentials:'same-origin'});
+    if(!res.ok)return;
+    const data=await res.json(),lawd=String(data.lawd||'');
+    if(!REGIONS.some(([,items])=>items.some(([,code])=>code===lawd)))return;
+    LISTING_TRIAL_LAWD=lawd;LISTING_TRIAL_LABEL=data.name||regionNameByLawd(lawd);
+    syncListingTrialLabels();
+  }catch(e){}
+}
 function isListingMode(m){ return m==='listingfavorites'||m==='longpeaklisting'||m==='listingbudget'||m==='listingurgent'||(m==='listingtrend'||m==='listingrise')||m==='listinggap'||m==='listingaskmap'; }
 function isListingTrial(){ return !aptsumSubscriberGate.isVerified(); }
 function listingComplexSearchHelpHTML(trial=false){
-  const scope=trial?'무료 체험 검색 가능 지역: 강남구':'서울 · 경기 · 인천 · 부산 검색 가능';
+  const scope=trial?`단지명은 전체 검색 가능 · 호가 무료체험 지역: ${currentListingTrialLabel()}`:'서울 · 경기 · 인천 · 부산 검색 가능';
   return `<div class="search-help-step"><span class="search-help-number">1</span><span><b class="search-help-copy">단지명만</b> 입력해 검색</span></div><div class="search-help-step"><span class="search-help-number">2</span><span>결과가 없으면 <b class="search-help-copy">지역명 + 단지명</b>으로 검색</span></div><div class="search-help-step"><span class="search-help-number">3</span><span class="search-help-example"><code>동아</code><span>→</span><code>성수동 동아</code></span></div><div class="search-help-scope">${scope}</div>`;
 }
 function updateListingComplexSearchHelp(trial=isListingTrial()){
@@ -3053,11 +3093,13 @@ function updateListingComplexSearchHelp(trial=isListingTrial()){
 function syncListingSearchTrialBadge(trial){
   const box=document.getElementById('searchBox'),badge=document.getElementById('listingSearchTrial');
   if(!box||!badge)return;
+  const trialText=document.getElementById('listingSearchTrialText');if(trialText)trialText.textContent=`${currentListingTrialLabel()} 무료체험`;
+  const individualBadge=document.getElementById('listingNameTrialBadge');if(individualBadge)individualBadge.textContent=`${currentListingTrialLabel()} 무료체험`;
   const m=box.dataset.mode,individual=box.dataset.individual==='true';
   badge.hidden=!trial||!isListingMode(m)||m==='listingfavorites'||individual;
-  const individualBadge=document.getElementById('listingNameTrialBadge');if(individualBadge)individualBadge.hidden=!trial;
+  if(individualBadge)individualBadge.hidden=!trial;
 }
-// 무료 체험 사용자가 강남구 외 지역(복수 지역·전체 포함)을 고른 경우 true
+// 무료 체험 사용자가 설정 지역 외(복수 지역·전체 포함)를 고른 경우 true
 function listingTrialBlocked(lawd){
   if(!isListingTrial()) return false;
   const codes = regionSel.length ? regionSel.map(r=>r.lawd) : [lawd];
@@ -3067,7 +3109,7 @@ function listingTrialBlocked(lawd){
 function listingTrialBadgeHTML(){
   return isListingTrial() ? `<div class="listing-trial-badges"><a class="listing-trial-apply" href="./apply.html" aria-label="다른 지역 30일 이용 신청, 4,900원"><span class="listing-trial-copy"><b>다른 지역 이용 신청</b><small>30일 이용 · <strong>4,900원</strong></small></span><span class="listing-trial-action" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v17l4.5-4.2 2.7 6.2 2.4-1.1-2.8-6.1H19L5 3z" fill="currentColor"/></svg>클릭</span></a></div>` : '';
 }
-const LISTING_TRIAL_MSG = `무료 체험은 <b>강남구</b>만 조회할 수 있습니다. 전 지역 조회는 비공개 탭 인증 후 이용해 주세요. ${SUBSCRIBER_APPLY_LINK}`;
+function listingTrialMessage(){return `무료 체험은 <b>${currentListingTrialLabel()}</b>만 조회할 수 있습니다. 전 지역 조회는 비공개 탭 인증 후 이용해 주세요. ${SUBSCRIBER_APPLY_LINK}`;}
 function setMode(m, fromRestore){
   searchToken++;
   const modeError=document.getElementById('error');
@@ -3083,7 +3125,7 @@ function setMode(m, fromRestore){
     saveRegionSel();
   }
   if (isListingMode(m) && !fromRestore && isListingTrial()) {
-    // 무료 체험 사용자는 강남구로 맞춰 둔다(다른 지역을 골라 두었어도 바로 조회되도록)
+    // 무료 체험 사용자는 설정된 지역으로 맞춰 둔다(다른 지역을 골라 두었어도 바로 조회되도록)
     regionSel = []; try{ saveRegionSel(); renderRegionChips(); }catch(e){}
     if([...sel.options].some(o=>o.value===LISTING_TRIAL_LAWD)) sel.value = LISTING_TRIAL_LAWD;
   }
@@ -3098,6 +3140,7 @@ function setMode(m, fromRestore){
   closeExpandedComplexMap();
   const floatingHead=document.getElementById('cmpSummaryFloatingHead');if(floatingHead)floatingHead.hidden=true;
   mode = m;
+  syncNewHighModePicker();
   // 단지 검색 목록은 약 3MB라 입력 후 처음 요청하면 로딩 문구가 오래 보인다.
   // 단지분석/비교 화면에 들어올 때 미리 받아, 사용자가 입력할 때는 검색만 하도록 한다.
   if(m==='complex'||m==='compare')setTimeout(()=>{if(mode===m)loadComplexSearchIndex().catch(()=>{});},0);
@@ -3109,18 +3152,24 @@ function setMode(m, fromRestore){
   document.getElementById('complexSearchHelp').style.display=m==='complex'?'flex':'none';
   document.getElementById('compareSearchHelp').style.display=m==='compare'?'flex':'none';
   document.documentElement.classList.toggle('complex-analysis',m==='complex');
+  document.documentElement.classList.toggle('complex-mode',m==='complex'||m==='compare');
+  document.documentElement.classList.toggle('region-ranking-mode',m==='region');
+  document.documentElement.classList.toggle('undervalue-mode',['shortval','longpeak','inversion'].includes(m));
+  document.querySelectorAll('.complex-mode-nav [data-complex-mode]').forEach(link=>{
+    if(link.dataset.complexMode===m)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  });
   for(const id of ['adArea','staticAdArea'])document.getElementById(id).replaceChildren();
   document.documentElement.classList.remove('analysis-menu');document.documentElement.classList.add('analysis-page');
   const currentTab=[...document.querySelectorAll('.tabs a.tab[href]')].find(a=>{try{const u=new URL(a.href);return modeFromURL(a.href)===(m==='listingrise'?'listingtrend':m)&&(m!=='listingbudget'||isIndividualListing(a.href)===isIndividualListing())&&(m!=='newhigh'||window.APTSUM_TAB_ROUTES.isNewHighWeekURL(a.href)===newHighWeekOnly);}catch{return false;}});
-  document.querySelector('.brand-description').textContent=currentTab?.textContent.trim()||'실거래 · 실매물 · 아파트 분석';
+  document.querySelector('.brand-description').textContent=m==='compare'?'단지 비교':m==='newhigh'?(newHighWeekOnly?'신고가 속보':'신고가'):currentTab?.textContent.trim()||'실거래 · 실매물 · 아파트 분석';
   if(['shortval','longpeak','inversion'].includes(m)) document.querySelector('.brand-description').textContent='저평가';
+  syncAnalysisModeHeader();
 
   document.getElementById('searchBox').style.display = '';
   document.getElementById('tabC').classList.toggle('on', m==='complex');
-  document.getElementById('tabCmp').classList.toggle('on', m==='compare');
   document.getElementById('tabR').classList.toggle('on', m==='region');
-  document.getElementById('tabNH').classList.toggle('on', m==='newhigh' && !newHighWeekOnly);
-  document.getElementById('tabNH7').classList.toggle('on', m==='newhigh' && newHighWeekOnly);
+  document.getElementById('tabNH').classList.toggle('on', m==='newhigh');
   document.getElementById('tabNL').classList.toggle('on', m==='newlow');
   document.getElementById('tabLTR').classList.toggle('on', m==='longtermrise');
   document.getElementById('tabJLTR').classList.toggle('on', m==='jeonselongtermrise');
@@ -3316,18 +3365,11 @@ async function listingApiError(response,fallback='요청을 처리하지 못했�
   return new Error(`${fallback} (HTTP ${response.status})`);
 }
 
-async function searchListingComplexNames(query,myToken,{occupancy='available',floorScope='mid',trial=false}={}){
-  const response=await fetch(`/api/listings?search=${encodeURIComponent(query)}&occupancy=${encodeURIComponent(occupancy)}&floorScope=${encodeURIComponent(floorScope)}${trial?'&trial=1':''}`,{credentials:'same-origin',cache:'no-store'});
-  if(response.status===401)throw Object.assign(new Error('전국 단지 호가 검색은 실매물 이용권이 필요합니다.'),{auth:true});
-  if(!response.ok)throw await listingApiError(response,'단지 호가 검색에 실패했습니다.');
-  const data=await response.json();if(myToken!==searchToken)return [];
-  if(data.floorMissing?.length)throw new Error('저층 포함 자료가 없어 엑셀 재업로드가 필요합니다. ('+data.floorMissing.join(', ')+')');
-  const grouped=new Map();
-  for(const x of data.items||[]){
-    const key=`${x.lawd}|${x.nid}|${x.umd||''}`;
-    if(!grouped.has(key))grouped.set(key,{key,lawd:x.lawd,region:x.gu,apt:x.apt,umd:x.umd||''});
-  }
-  return [...grouped.values()].sort((a,b)=>a.apt.localeCompare(b.apt,'ko')||a.region.localeCompare(b.region,'ko')||a.umd.localeCompare(b.umd,'ko'));
+async function searchListingComplexNames(query,myToken){
+  const {hits}=await complexSearchTargets(query,[],true,document.getElementById('listingNameQuery'));
+  if(myToken!==searchToken)return [];
+  return hits.map(hit=>({key:complexCandidateIdentityKey(hit),lawd:hit.lawd,region:hit.region||regionNameByLawd(hit.lawd),name:hit.region||regionNameByLawd(hit.lawd),apt:hit.name,umd:hit.umd||'',names:hit.names||[]}))
+    .sort((a,b)=>a.apt.localeCompare(b.apt,'ko')||a.region.localeCompare(b.region,'ko')||a.umd.localeCompare(b.umd,'ko'));
 }
 
 
@@ -5440,7 +5482,7 @@ async function acShow(input){
   if(input.matches('#listingNameQuery')){
     try{
       if(q.length<2){ac.innerHTML='<div class="ac-msg">단지명을 두 글자 이상 입력해 주세요.</div>';return;}
-      const result=await searchListingComplexNames(input.value.trim(),searchToken,{occupancy:listingOccupancy(),floorScope:listingFloor(),trial:isListingTrial()});
+      const result=await searchListingComplexNames(input.value.trim(),searchToken);
       if(acInput!==input || input.value.trim().replace(/\s/g,'')!==q)return;
       listingNameChoices=result;ac.replaceChildren();
       if(!result.length){ac.innerHTML='<div class="ac-msg">일치하는 단지를 찾지 못했습니다</div>';return;}
@@ -5679,10 +5721,9 @@ function quick(n, guName, pickedLawd, pickedDong){
     }catch(e){ pendingReturnView = null; }
   }
   setMode('complex');
-  if(guName){
-    const opt = [...sel.options].find(o=>o.textContent===guName);
-    if(opt){ sel.value = opt.value; regionSel=[{lawd:opt.value,name:opt.textContent}];saveRegionSel();renderRegionChips(); if(typeof syncRegionPickBtn === 'function') syncRegionPickBtn(); } // sel.value 직접 변경은 change 이벤트가 안 나서 화면 라벨을 따로 갱신해야 함
-  }
+  const regionOption = (pickedLawd ? [...sel.options].find(o=>o.value===String(pickedLawd)) : null)
+    || (guName ? [...sel.options].find(o=>o.textContent===guName) : null);
+  if(regionOption){ sel.value = regionOption.value; regionSel=[{lawd:regionOption.value,name:regionOption.textContent}];saveRegionSel();renderRegionChips(); if(typeof syncRegionPickBtn === 'function') syncRegionPickBtn(); } // sel.value 직접 변경은 change 이벤트가 안 나서 화면 라벨을 따로 갱신해야 함
   const input=document.getElementById('q');
   input.value=n;
   // 랭킹 행은 실거래 데이터에 등록된 정확한 단지·법정동 코드를 이미 알고 있다.
@@ -6192,7 +6233,7 @@ async function runSearch(opts){
   document.getElementById('error').classList.remove('on');
   const r = document.getElementById('result'); r.classList.remove('on'); r.innerHTML='';
   // 저평가 실매물 (입주가능, 중층 이상): 실거래 조회 없이 운영자가 올린 실매물 요약(/api/listings)만으로 계산 — 아래 파이프라인을 타지 않는다
-  if(isListingMode(mode) && !listingNameActive() && listingTrialBlocked(lawd)){ showError(LISTING_TRIAL_MSG); return; }
+  if(isListingMode(mode) && !listingNameActive() && listingTrialBlocked(lawd)){ showError(listingTrialMessage()); return; }
   if(mode!=='compare' && mode!=='complex' && !listingNameActive()){
     const queriedRegions = regionSel.length ? regionSel.slice() : (lawd ? [{lawd,name:regionNameByLawd(lawd)}] : []);
     saveRecentRegionSearch(queriedRegions);
@@ -8607,6 +8648,14 @@ function appendMolitMore(d){
 }
 
 let regionRankView = 'complex';
+function syncAnalysisModeHeader(){
+  const title=document.querySelector('.brand-description');
+  if(!title)return;
+  if(mode==='region')title.textContent=regionRankView==='pyprice'?'평당가 랭킹':'단지 랭킹';
+  else if(mode==='shortval')title.textContent='단기 저평가';
+  else if(mode==='longpeak')title.textContent='연간 저평가';
+  else if(mode==='inversion')title.textContent='평형 비교';
+}
 function syncRegionRankPicker(){
   const box=document.getElementById('regionRankPicker');
   if(!box)return;
@@ -8621,6 +8670,7 @@ function setRegionRankView(view){
   if(view!=='complex'&&view!=='pyprice')return;
   regionRankView=view;
   syncRegionRankPicker();
+  syncAnalysisModeHeader();
   syncAnalysisFilterGroup();
   const url=new URL(location.href);
   if(modeFromURL(url.href)==='region'){
@@ -8659,10 +8709,6 @@ function renderRegion(d){
         <span class="val" style="color:var(--teal)">${(x.pricePerPy/10000).toFixed(2)}억<span style="font-size:11px;font-weight:400">/공급평</span><small><b style="color:var(--teal)">${x.amt.toFixed(1)}억</b> · ${esc(x.date)}</small></span>
       </div>${rkSep(i,pyPrice.length)}`).join('')
     : '<div class="rng" style="padding:6px 0">조건에 맞는 평당가 데이터가 없습니다</div>';
-  const rankTabs = `<div class="chips" role="tablist" aria-label="단지 랭킹 종류" style="margin-bottom:10px">
-    <button type="button" role="tab" aria-selected="${regionRankView==='complex'}" onclick="setRegionRankView('complex')" style="flex:1;padding:9px;border:1px solid var(--teal);border-radius:10px;background:${regionRankView==='complex'?'var(--teal)':'#fff'};color:${regionRankView==='complex'?'#fff':'var(--teal-dark)'};font:inherit;font-weight:800">단지 랭킹</button>
-    <button type="button" role="tab" aria-selected="${regionRankView==='pyprice'}" onclick="setRegionRankView('pyprice')" style="flex:1;padding:9px;border:1px solid var(--teal);border-radius:10px;background:${regionRankView==='pyprice'?'var(--teal)':'#fff'};color:${regionRankView==='pyprice'?'#fff':'var(--teal-dark)'};font:inherit;font-weight:800">평당가 랭킹</button>
-  </div>`;
   const complexSection = `<div class="sec"><h3>기간 최고가 거래</h3>${rows(d.highDeals, x=>`
         <span class="nm"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span>${x.isNew?'<span class="nh" style="background:#00828A">신규</span>':''}</span><small><b style="color:var(--teal-dark)">${esc(x.py)}${x.area?` (전용 ${Math.floor(x.area)})`:''}</b> · ${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.build?` · ${buildAgeLabel(x.build)}`:''}${x.hh?` · ${x.hh.hhcnt.toLocaleString()}세대`:''}${x.floor?` · ${esc(x.floor)}층`:''}${x.kind?`<span class="extag" style="color:#00565C;background:#E0F2F3;border-color:#B9E4E6">${esc(x.kind)}</span>`:''}</small></span>
         <span class="val" style="color:var(--teal)">${x.amt.toFixed(1)}억<small>${esc(x.date)}</small></span>`)}</div>`;
@@ -8675,7 +8721,6 @@ function renderRegion(d){
       <div class="meta">${esc(d.period)} (${d.years})${d.pyBand? ` · <b style="color:#7FD4D9">${esc(d.pyBand)}</b>`:''}${d.buildYear? ` · <b style="color:#7FD4D9">${esc(d.buildYear)}</b>`:''}${d.floorMin? ` · <b style="color:#7FD4D9">${d.floorMin}층 이상</b>`:''}</div>
       ${d.failedRegions && d.failedRegions.length? `<div class="meta" style="color:#FCA5A5">조회 실패: ${d.failedRegions.map(esc).join(', ')}</div>`:''}
     </div>
-    ${rankTabs}
     ${regionRankView==='pyprice'?priceSection:complexSection}
 
   </div>
@@ -8778,7 +8823,7 @@ function renderNewHigh(d){
       <h3>신고가 갱신 단지</h3>
       ${hint('매매·분양권·입주권 포함', weekOnly ? '표본 3건↑ · 동일가 제외' : '표본 3건↑ · <span class="nh">N</span> = 최근 7일 계약')}
       ${rows(list, x=>`
-        <span class="nm"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}'${x.gu?`,'${esc(x.gu)}'`:''})">${esc(aptLabel(x))}</span>${(!weekOnly && x.fresh7)?'<span class="nh" title="최근 7일 이내 계약">N</span>':''}</span><small><b style="color:var(--teal-dark)">${esc(x.py)}${x.area?` (전용 ${Math.floor(x.area)})`:''}</b> · ${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.build?` · ${buildAgeLabel(x.build)}`:''}${x.hh?` · ${x.hh.hhcnt.toLocaleString()}세대`:''}${x.floor?` · ${esc(x.floor)}층`:''}${x.kind?`<span class="extag" style="color:#00565C;background:#E0F2F3;border-color:#B9E4E6">${esc(x.kind)}</span>`:''}</small></span>
+        <span class="nm"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span>${(!weekOnly && x.fresh7)?'<span class="nh" title="최근 7일 이내 계약">N</span>':''}</span><small><b style="color:var(--teal-dark)">${esc(x.py)}${x.area?` (전용 ${Math.floor(x.area)})`:''}</b> · ${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.build?` · ${buildAgeLabel(x.build)}`:''}${x.hh?` · ${x.hh.hhcnt.toLocaleString()}세대`:''}${x.floor?` · ${esc(x.floor)}층`:''}${x.kind?`<span class="extag" style="color:#00565C;background:#E0F2F3;border-color:#B9E4E6">${esc(x.kind)}</span>`:''}</small></span>
         <span class="val" style="color:var(--teal)">${x.amt.toFixed(1)}억<small>${x.prevMax? (x.gapAmt>0 ? `<b style="color:var(--red)">▲${x.gapAmt.toFixed(1)}억 (${x.gapPct}%)</b> · ` : `동일가 재현 · `) : ''}${esc(x.date)}</small></span>`)}
     </div>
 
@@ -9384,7 +9429,7 @@ function listingOccupancyApply(){
   if(typeof syncListingGapInvestmentFilter==='function')syncListingGapInvestmentFilter();
   if(typeof mode!=='undefined'&&mode==='listingbudget'&&!isIndividualListing()&&previousData?.mode==='listingbudget')listingGapInvestmentSetMax(previousData.gapRows||previousData.rows||[]);
 }
-function enforceListingTrialLawd(lawd){if(isListingTrial()&&lawd!==LISTING_TRIAL_LAWD)throw Object.assign(new Error('무료 체험은 강남구만 조회할 수 있습니다.'),{auth:true});}
+function enforceListingTrialLawd(lawd){if(isListingTrial()&&lawd!==LISTING_TRIAL_LAWD)throw Object.assign(new Error(`무료 체험은 ${currentListingTrialLabel()}만 조회할 수 있습니다.`),{auth:true});}
 async function fetchListings(lawd,complex=null){
   enforceListingTrialLawd(lawd);
   const occupancy=listingOccupancy(), key=`${lawd}:${occupancy}:${listingFloor()}`;
@@ -9475,7 +9520,7 @@ async function searchListingGap(myToken, lawd, silentScroll){
     pushView(); saveLastRegionPref(lawd);
   }catch(err){
     if(err.auth) aptsumSubscriberGate.recheck();
-    if(myToken===searchToken) showError(err.auth ? (isListingTrial() ? LISTING_TRIAL_MSG : SUBSCRIBER_ENDED_MSG) : '오류: '+esc(err.message));
+    if(myToken===searchToken) showError(err.auth ? (isListingTrial() ? listingTrialMessage() : SUBSCRIBER_ENDED_MSG) : '오류: '+esc(err.message));
   }finally{
     if(myToken===searchToken){ document.getElementById('loading').classList.remove('on'); document.getElementById('btn').disabled=false; }
   }
@@ -9629,7 +9674,7 @@ async function searchListingTrend(myToken,lawd,silentScroll){
     if(!silentScroll)window.scrollTo(0,0);pushView();saveLastRegionPref(lawd);
   }catch(err){
     if(err.auth)aptsumSubscriberGate.recheck();
-    if(myToken===searchToken)showError(err.auth?(isListingTrial()?LISTING_TRIAL_MSG:SUBSCRIBER_ENDED_MSG):'오류: '+esc(err.message));
+    if(myToken===searchToken)showError(err.auth?(isListingTrial()?listingTrialMessage():SUBSCRIBER_ENDED_MSG):'오류: '+esc(err.message));
   }finally{if(myToken===searchToken){document.getElementById('loading').classList.remove('on');document.getElementById('btn').disabled=false;}}
 }
 
@@ -9717,7 +9762,7 @@ async function searchListingUndervalue(myToken, lawd){
     saveLastRegionPref(lawd);
   }catch(err){
     if(err.auth) aptsumSubscriberGate.recheck();
-    if(myToken===searchToken) showError(err.auth ? (isListingTrial() ? LISTING_TRIAL_MSG : SUBSCRIBER_ENDED_MSG) : '오류: ' + esc(err.message));
+    if(myToken===searchToken) showError(err.auth ? (isListingTrial() ? listingTrialMessage() : SUBSCRIBER_ENDED_MSG) : '오류: ' + esc(err.message));
   }finally{
     if(myToken===searchToken){
       document.getElementById('loading').classList.remove('on');
@@ -10082,19 +10127,19 @@ function renderListingRecentComplexes(){
   rows.forEach(x=>{const button=document.createElement('button');button.type='button';button.className='chip';button.textContent=complexDisplayName(x.lawd,x.apt,x.umd||x.region.split(' ').at(-1))+' · '+x.region;button.style.cssText='max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere';button.onclick=()=>openListingRecentComplex(x);chips.append(button);});box.append(chips);
 }
 function openListingRecentComplex(entry){
-  if(isListingTrial()&&entry.lawd!==LISTING_TRIAL_LAWD){showError(LISTING_TRIAL_MSG);return;}
+  if(isListingTrial()&&entry.lawd!==LISTING_TRIAL_LAWD){showError(listingTrialMessage());return;}
   const input=document.getElementById('listingNameQuery');input.value=entry.apt;
   listingNameSelected=null;listingNameChoices=[];listingNameRestoreKey=entry.key;
   document.getElementById('listingNameCandidates').replaceChildren();clearTimeout(acTimer);acHide();listingOccupancyApply();
   search({silentScroll:true,scrollToListingResult:true});
 }
-let listingNameSelected=null,listingNameRestoreKey='',listingNameChoices=[],listingNameAutoSelectExact=false;
+let listingNameSelected=null,listingNameRestoreKey='',listingNameChoices=[];
 function isIndividualListing(value=location.href){return window.APTSUM_TAB_ROUTES.isIndividualURL(value);}
 function openListingNameSearch(focusInput=true){document.getElementById('listingIndividualSearch').style.display='';if(focusInput)document.getElementById('listingNameQuery').focus();}
 function clearListingNameSearch(){document.getElementById('listingNameQuery').value='';listingNameChanged();}
 function listingNameActive(){return ['listingbudget','listingtrend','listingrise'].includes(mode)&&document.getElementById('listingNameQuery').value.trim().length>0;}
 function listingNameChanged(){
-  listingNameSelected=null;listingNameRestoreKey='';listingNameChoices=[];listingNameAutoSelectExact=false;
+  listingNameSelected=null;listingNameRestoreKey='';listingNameChoices=[];
   document.getElementById('listingNameCandidates').replaceChildren();
   clearTimeout(acTimer);
   const input=document.getElementById('listingNameQuery');
@@ -10119,30 +10164,35 @@ function chooseListingName(index){
 async function resolveListingName(myToken){
   const query=document.getElementById('listingNameQuery').value.trim();
   if(query.length<2){showError('단지명을 2자 이상 입력해 주세요.');return null;}
-  const selected=listingNameSelected;
+  let selected=listingNameSelected;
+  if(!selected){
+    listingNameChoices=await searchListingComplexNames(query,myToken);
+    if(myToken!==searchToken)return null;
+    const normalize=value=>String(value||'').normalize('NFKC').replace(/[\s\-_·]/g,'').toLowerCase();
+    const exact=listingNameChoices.filter(item=>[item.apt,...(item.names||[])].some(name=>normalize(name)===normalize(query)));
+    if(listingNameRestoreKey){const [lawd,,umd]=listingNameRestoreKey.split('|');const restored=listingNameChoices.filter(item=>item.lawd===lawd&&item.umd===umd);if(restored.length===1)selected=restored[0];}
+    if(!selected&&exact.length===1)selected=exact[0];
+    if(!selected){
+      const box=document.getElementById('listingNameCandidates');box.replaceChildren();
+      const info=document.createElement('div');info.className='rng';info.textContent=listingNameChoices.length?(isListingTrial()?`단지를 선택해 주세요. ${currentListingTrialLabel()} 외 지역은 조회 시 실매물 이용권이 필요합니다.`:'단지를 선택해 주세요.'):'일치하는 단지를 찾지 못했습니다. 단지명을 확인해 주세요.';info.style.cssText='margin:12px 0 8px;padding:10px 12px;border-radius:10px;background:var(--teal-light-soft);color:var(--teal-dark);font-weight:800;line-height:1.5';box.append(info);
+      listingNameChoices.slice(0,30).forEach((item,index)=>{const button=document.createElement('button');button.type='button';const label=document.createElement('span');label.textContent=`${item.apt} · ${item.region} ${item.umd}`;label.style.cssText='min-width:0;overflow-wrap:anywhere';const action=document.createElement('span');action.textContent='선택 ›';action.style.cssText='flex:none;font-size:12px;font-weight:800;color:var(--teal)';button.append(label,action);button.setAttribute('aria-label',`${item.apt} ${item.region} ${item.umd} 선택`);button.setAttribute('aria-pressed','false');button.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:14px;margin-top:8px;border:1.5px solid var(--teal-light);border-radius:12px;background:#fff;color:var(--navy);cursor:pointer';button.onclick=()=>chooseListingName(index);box.append(button);});
+      return null;
+    }
+    listingNameSelected=selected;
+  }
+  if(isListingTrial()&&selected.lawd!==LISTING_TRIAL_LAWD)return selected;
   const response=await fetch(`/api/listings?search=${encodeURIComponent(query)}&occupancy=${listingOccupancy()}&floorScope=${listingFloor()}${isListingTrial()?'&trial=1':''}`,{credentials:'same-origin',cache:'no-store',signal:searchAbortController?.signal});
   if(response.status===401)throw Object.assign(new Error('전 지역 단지 검색은 실매물 이용권이 필요합니다.'),{auth:true});
   if(!response.ok)throw await listingApiError(response);
   const data=await response.json();if(myToken!==searchToken)return null;
   if(data.floorMissing?.length){showError('저층 포함 자료가 없어 엑셀 재업로드가 필요합니다. ('+esc(data.floorMissing.join(', '))+')');return null;}
-  const grouped=new Map();
-  for(const x of data.items||[]){if(isListingTrial()&&x.lawd!==LISTING_TRIAL_LAWD)continue;const key=`${x.lawd}|${x.nid}|${x.umd||''}`;if(!grouped.has(key))grouped.set(key,{key,lawd:x.lawd,nid:x.nid,name:x.gu,apt:x.apt,umd:x.umd||'',items:[],asOf:x.asOf});grouped.get(key).items.push(x);}
-  listingNameChoices=[...grouped.values()].sort((a,b)=>a.apt.localeCompare(b.apt,'ko')||a.name.localeCompare(b.name,'ko')||a.umd.localeCompare(b.umd,'ko'));
-  const key=selected?.key||listingNameRestoreKey;listingNameRestoreKey='';
-  listingNameSelected=listingNameChoices.find(x=>x.key===key)||null;
-  const autoSelectExact=listingNameAutoSelectExact;listingNameAutoSelectExact=false;
-  if(!listingNameSelected&&autoSelectExact){
-    const normalizeName=value=>String(value||'').normalize('NFKC').replace(/[\s\-_·]/g,'').replace(/아파트$/,'').toLowerCase();
-    const exact=listingNameChoices.filter(x=>normalizeName(x.apt)===normalizeName(query));
-    if(exact.length===1)listingNameSelected=exact[0];
-  }
-  // 최근 단지·링크 복원 등 이미 단지 식별자가 지정된 조회는 일반 자동완성 후보 목록을 노출하지 않는다.
-  // 같은 이름의 다른 지역/동 단지가 섞여 보여 선택 대상이 바뀐 것처럼 보이는 혼란도 막는다.
-  if(listingNameSelected){document.getElementById('listingNameCandidates').replaceChildren();return listingNameSelected;}
-  const box=document.getElementById('listingNameCandidates');box.replaceChildren();
-  const info=document.createElement('div');info.className='rng';info.textContent=listingNameChoices.length?(data.trial?'무료 체험 · 강남구 — 단지를 선택한 다음 조회 버튼을 눌러 결과를 확인하세요.':'단지를 선택한 다음 조회 버튼을 눌러 결과를 확인하세요.'):(data.trial?'강남구 체험 검색 결과가 없습니다. 다른 지역은 실매물 이용권이 필요합니다.':'검색 결과가 없습니다.');info.style.cssText='margin:12px 0 8px;padding:10px 12px;border-radius:10px;background:var(--teal-light-soft);color:var(--teal-dark);font-weight:800;line-height:1.5';box.append(info);
-  if(data.failedRegions?.length){const warning=document.createElement('div');warning.className='rng';warning.textContent='조회 실패 지역: '+data.failedRegions.join(', ');box.append(warning);}
-  listingNameChoices.forEach((x,i)=>{const button=document.createElement('button');button.type='button';const label=document.createElement('span');label.textContent=`${x.apt} · ${x.name} ${x.umd}`;label.style.cssText='min-width:0;overflow-wrap:anywhere';const action=document.createElement('span');action.textContent='선택 ›';action.style.cssText='flex:none;font-size:12px;font-weight:800;color:var(--teal)';button.append(label,action);button.setAttribute('aria-label',`${x.apt} ${x.name} ${x.umd} 선택`);button.setAttribute('aria-pressed','false');button.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:14px;margin-top:8px;border:1.5px solid var(--teal-light);border-radius:12px;background:#fff;color:var(--navy);cursor:pointer';button.onclick=()=>chooseListingName(i);box.append(button);});
+  const normalize=value=>String(value||'').normalize('NFKC').replace(/[\s\-_·]/g,'').toLowerCase();
+  const selectedNames=new Set([selected.apt,...(selected.names||[])].map(normalize));
+  const resolved=(data.items||[]).find(item=>item.lawd===selected.lawd&&(item.umd||'')===(selected.umd||'')&&selectedNames.has(normalize(item.apt)));
+  if(!resolved){const box=document.getElementById('listingNameCandidates');box.replaceChildren();const info=document.createElement('div');info.className='rng';info.textContent=`${selected.region||selected.name} ${selected.apt}의 현재 호가 자료가 없습니다.`;box.append(info);return null;}
+  listingNameRestoreKey='';
+  listingNameSelected={...selected,key:`${resolved.lawd}|${resolved.nid}|${resolved.umd||''}`,nid:resolved.nid,items:[resolved]};
+  document.getElementById('listingNameCandidates').replaceChildren();
   return listingNameSelected;
 }
 async function searchListingTab(myToken, lawd, tabMode, silentScroll){
@@ -10155,7 +10205,7 @@ async function searchListingTab(myToken, lawd, tabMode, silentScroll){
   document.getElementById('loading').classList.add('on');
   document.getElementById('btn').disabled = true;
   try{
-    if(nameSearch){const selected=await resolveListingName(myToken);if(!selected){openListingNameSearch(false);return;}targets=[selected];}
+    if(nameSearch){const selected=await resolveListingName(myToken);if(!selected){openListingNameSearch(false);return;}if(isListingTrial()&&selected.lawd!==LISTING_TRIAL_LAWD){showError(`무료체험 지역은 <b>${esc(currentListingTrialLabel())}</b>입니다. <b>${esc(selected.region||selected.name)} ${esc(selected.apt)}</b> 조회는 실매물 이용권이 필요합니다. ${SUBSCRIBER_APPLY_LINK}`);return;}targets=[selected];}
     await Promise.all([...new Set(targets.map(t=>t.lawd).filter(Boolean))].map(ensureNaverNames));
     const failed = [], all = [], uncomparable=[];
     const newOnly=false;
@@ -10252,7 +10302,7 @@ async function searchListingTab(myToken, lawd, tabMode, silentScroll){
     saveLastRegionPref(lawd);
   }catch(err){
     if(err.auth) aptsumSubscriberGate.recheck();
-    if(myToken===searchToken) showError(err.auth ? (nameSearch?'전 지역 단지 검색은 실매물 이용권이 필요합니다. '+SUBSCRIBER_APPLY_LINK:(isListingTrial() ? LISTING_TRIAL_MSG : SUBSCRIBER_ENDED_MSG)) : '오류: ' + esc(err.message));
+    if(myToken===searchToken) showError(err.auth ? (nameSearch?'전 지역 단지 검색은 실매물 이용권이 필요합니다. '+SUBSCRIBER_APPLY_LINK:(isListingTrial() ? listingTrialMessage() : SUBSCRIBER_ENDED_MSG)) : '오류: ' + esc(err.message));
   }finally{
     if(myToken===searchToken){
       document.getElementById('loading').classList.remove('on');

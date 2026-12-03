@@ -11,7 +11,7 @@ import { LISTING_USAGE_WARN_PER_HOUR, LISTING_UNIQUE_REGION_WARN_PER_HOUR, listL
 // 실거래 최고가 + 입주가능·중층 이상 최저 호가)한 결과만 이 함수로 보내고, 여기서 지역(lawd)별로 Netlify Blobs에 저장한다.
 // 원본 엑셀·요약 데이터 모두 GitHub(=정적 배포 루트)에 올리지 않기 위한 구조다.
 //
-//   GET  ?lawd=<코드>   구독자(또는 관리자) 세션 필요 — 그 지역 요약 {asOf, items}. nid+umd를 주면 해당 단지만 반환. 단 TRIAL_LAWDS(강남구)는 누구나
+//   GET  ?lawd=<코드>   구독자(또는 관리자) 세션 필요 — 그 지역 요약 {asOf, items}. nid+umd를 주면 해당 단지만 반환. 단 설정된 무료체험 지역은 누구나
 //   GET  ?lawd=<코드>&history=1   같은 지역 인증 규칙으로 최근 2주의 최저 호가 이력 조회
 //   GET  ?meta=1        관리자 세션 필요 — 마지막 업로드 정보
 //   GET  ?usage=1       관리자 세션 필요 — 최근 24시간 구독자별 API 조회량·이상 사용 현황
@@ -30,9 +30,23 @@ export const config = {
 };
 
 const LAWDS = new Set(ALL_LAWDS);
-const TRIAL_LAWDS = new Set(["11680"]); // 인증 없이 무료 체험으로 열어 두는 지역(강남구) — index.html의 LISTING_TRIAL_LAWD와 같게 유지
+const DEFAULT_TRIAL_LAWD = "11680";
+const TRIAL_REGION_KEY = "config:trial-region";
 const GU_TO_LAWD = new Map();
 for (const [si, list] of REGIONS) for (const [gu, code] of list) GU_TO_LAWD.set(`${si}|${gu}`, code);
+
+function trialRegionInfo(lawd) {
+  for (const [province, regions] of REGIONS) {
+    const match = regions.find(([, code]) => code === lawd);
+    if (match) return { lawd, province, name: match[0], label: `${province} ${match[0]}` };
+  }
+  return trialRegionInfo(DEFAULT_TRIAL_LAWD);
+}
+
+async function currentTrialLawd(store) {
+  const config = await store.get(TRIAL_REGION_KEY, { type: "json", consistency: "strong" });
+  return LAWDS.has(String(config?.lawd || "")) ? String(config.lawd) : DEFAULT_TRIAL_LAWD;
+}
 
 function json(body, status = 200) {
   return Response.json(body, {
@@ -236,6 +250,14 @@ export default async (request) => {
 
   if (request.method === "GET") {
     const q = new URL(request.url).searchParams;
+    if (q.get("trialRegion") === "1") {
+      return json(trialRegionInfo(await currentTrialLawd(store)));
+    }
+    if (q.get("trialRegionAdmin") === "1") {
+      if (!isAdmin) return json({ error: "stats_auth_required" }, 401);
+      const lawd = await currentTrialLawd(store);
+      return json({ ...trialRegionInfo(lawd), regions: REGIONS.flatMap(([province, regions]) => regions.map(([name, code]) => ({ province, name, lawd: code }))) });
+    }
     if (q.get("askMapVersion") === "1") {
       const meta = await store.get("meta", { type: "json", consistency: "strong" });
       const active = Array.isArray(meta?.lawds) ? meta.lawds : (await store.list({prefix:"lawd:"})).blobs.map(blob=>blob.key.slice(5));
@@ -260,6 +282,7 @@ export default async (request) => {
     if(!["mid","all"].includes(floorScope))return json({error:"invalid_floor_scope"},400);
     if(q.has("search")) {
       const trial=q.get("trial")==="1";
+      const trialLawd = trial ? await currentTrialLawd(store) : "";
       const session=await getSubscriberSession(request,secret);
       if(!trial&&!isAdmin&&!hasListingsAccess(session))return json({error:"subscriber_required"},401);
       const query=str(q.get("search"),80).normalize("NFKC").trim();
@@ -268,7 +291,7 @@ export default async (request) => {
       if(!["available","tenant","presale"].includes(occupancy))return json({error:"invalid_occupancy"},400);
       await checkListingUsage(session, "search", "search");
       const matches=new Map(),failed=[],floorMissing=[];
-      const entries=REGIONS.flatMap(([si,list])=>list.map(([gu,lawd])=>({gu:`${si} ${gu}`,lawd}))).filter(t=>!trial||TRIAL_LAWDS.has(t.lawd));
+      const entries=REGIONS.flatMap(([si,list])=>list.map(([gu,lawd])=>({gu:`${si} ${gu}`,lawd}))).filter(t=>!trial||t.lawd===trialLawd);
       for(let start=0;start<entries.length;start+=10)await Promise.all(entries.slice(start,start+10).map(async t=>{
         try{
           const data=await store.get(`lawd:${t.lawd}`,{type:"json",consistency:"strong"});
@@ -296,9 +319,10 @@ export default async (request) => {
     if(q.get("askMap")==="1"){
       return json(await loadCurrentAskMap(store, lawd));
     }
-    // 무료 체험(2026.09 운영자 요청): 강남구는 인증 없이도 조회 가능 — 나머지 지역은 구독자·관리자만
+    // 무료 체험 지역은 한 곳만 인증 없이 조회 가능 — 나머지는 구독자·관리자만
+    const trialLawd = await currentTrialLawd(store);
     const session=await getSubscriberSession(request,secret);
-    if (!TRIAL_LAWDS.has(lawd) && !isAdmin && !hasListingsAccess(session)) return json({ error: "subscriber_required" }, 401);
+    if (lawd!==trialLawd && !isAdmin && !hasListingsAccess(session)) return json({ error: "subscriber_required" }, 401);
     const occupancy = q.get("occupancy") || "available";
     if (!["available", "tenant", "presale"].includes(occupancy)) return json({error:"invalid_occupancy"},400);
     await checkListingUsage(session, lawd, new URL(request.url).searchParams.get("history") === "1" ? "history" : "current");
@@ -331,6 +355,13 @@ export default async (request) => {
 
   let body;
   try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
+  if (body?.action === "setTrialRegion") {
+    const lawd = str(body.lawd, 20);
+    if (!LAWDS.has(lawd)) return json({ error: "invalid_trial_region" }, 400);
+    const config = { lawd, updatedAt: new Date().toISOString() };
+    await store.setJSON(TRIAL_REGION_KEY, config);
+    return json({ ok: true, ...trialRegionInfo(lawd), updatedAt: config.updatedAt });
+  }
   const uploadId = str(body?.uploadId, 40), asOf = str(body?.asOf, 10);
   if (!uploadId) return json({ error: "invalid_upload" }, 400);
 

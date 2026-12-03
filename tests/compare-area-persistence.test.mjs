@@ -1,9 +1,9 @@
-import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
+import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';import {browserRouteEnv} from './browser-route-env.mjs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const complex=(lawd,name='가상단지',umd='가상동')=>({lawd,name,umd,pys:[{area:59,py:'25평',n:2},{area:84,py:'34평',n:10}]});
 const data={mode:'compare',complexes:[complex('11111'),complex('22222')]};
 function page(storage=new Map(),href='https://example.test/?m=compare'){
- const url=new URL(href),c=vm.createContext({URL,URLSearchParams,location:{href:url.href,search:url.search,pathname:url.pathname},lastData:data,document:{getElementById:()=>null},mode:'compare',viewStack:[{inputs:{mode:'compare'}}],draws:0,drawCompare(){c.draws++;},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}});
+ const url=new URL(href),c=vm.createContext({URL,URLSearchParams,window:browserRouteEnv(href).window,location:{href:url.href,search:url.search,pathname:url.pathname},isIndividualListing:()=>false,isListingMode:()=>false,lastData:data,document:{getElementById:()=>null},mode:'compare',viewStack:[{inputs:{mode:'compare'}}],draws:0,drawCompare(){c.draws++;},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)}});
  c.history={state:{vi:0},replaceState(state,_title,path){const u=new URL(path,c.location.href);c.location={href:u.href,search:u.search,pathname:u.pathname};}};
  vm.runInContext(html.slice(html.indexOf('let cmpPyMap ='),html.indexOf('let curMultiChart =')),c);
  vm.runInContext(html.slice(html.indexOf('function selectCmpPyFor('),html.indexOf('function renderCompare(')),c);

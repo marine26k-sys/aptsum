@@ -17,7 +17,7 @@ test('개별 단지는 이전 최저 호가 날짜와 최신 날짜 및 그 차�
 });
 
 test('호가 변동 실거래는 년월을 앞에 가격 뒤에 거래층을 표시한다',()=>{
- const c=vm.createContext({esc:String,peakYmLabel:ym=>ym==='202609'?'26.09':'',listingNameHTML:()=> '가상 단지',listingInfoHTML:()=>'',listingTrendPrecision:()=>1,listingTrendPriceDigits:()=>1,listingTrendDate:x=>x,listingTrendHistoryHTML:()=>'',listingTrendPeakChangeHTML:()=>''});
+ const c=vm.createContext({esc:String,peakYmLabel:ym=>ym==='202609'?'26.09':'',listingNameHTML:()=> '가상 단지',listingInfoHTML:()=>'',listingSubwayHTML:()=>'',listingTrendPrecision:()=>1,listingTrendPriceDigits:()=>1,listingTrendDate:x=>x,listingTrendHistoryHTML:()=>'',listingTrendPeakChangeHTML:()=>''});
  vm.runInContext(html.slice(html.indexOf('function listingTrendRowHTML('),html.indexOf('function listingGapPriceHTML(')),c);
  const item={apt:'가상 단지',peak:40,prevAsk:36,ask:35,drop:1,latestSale:{price:34.5,date:'20260915',floor:12},points:[{date:'10/18',ask:36},{date:'10/19',ask:35}]};
  const row=c.listingTrendRowHTML(item,0,false,'down',true);
