@@ -9836,6 +9836,9 @@ let listingManualFacets=new Set();
 function listingBudgetBandOf(ask){
   return LISTING_BUDGET_BANDS.find(b => ask >= b.lo && ask < b.hi) || null;
 }
+function listingBudgetBandByValue(value){
+  return LISTING_BUDGET_BANDS.find(b=>b.v===value) || (value==='20-30'?{v:'20-30',l:'20~30억',lo:20,hi:30}:null);
+}
 
 // ═══ 실매물 탭 연식·세대수 슬라이더 (2026.09 운영자 요청) ═══
 // 연식은 화면 표기와 같은 "년차"(준공한 해 = 1년차) 기준 최소~최대 범위. 최대값 40은 "40년차 이상 전부",
@@ -10774,7 +10777,10 @@ function renderListingBudget(d,limit=100){
   const presale=listingOccupancy()==='presale';
   const counts = {};
   for(const x of d.rows){ const b = listingBudgetBandOf(x.ask); if(b) counts[b.v] = (counts[b.v]||0) + 1; }
+  const legacyBand=listingBudgetSel==='20-30'?listingBudgetBandByValue(listingBudgetSel):null;
+  if(legacyBand)counts[legacyBand.v]=d.rows.filter(x=>x.ask>=legacyBand.lo&&x.ask<legacyBand.hi).length;
   const bands = LISTING_BUDGET_BANDS.filter(b => counts[b.v]);
+  if(legacyBand&&counts[legacyBand.v])bands.push(legacyBand);
   const allSelected=listingBudgetSel==='all';
   if(allSelected)d.allBudgetOption=true;
   if(!allSelected&&(!listingBudgetSel||!counts[listingBudgetSel])){
@@ -10786,7 +10792,7 @@ function renderListingBudget(d,limit=100){
   const gapValues=typeof listingGapInvestmentValues==='function'?listingGapInvestmentValues():{min:1,max:0};
   const showGapBands=gapMode&&!listingGapInvestmentBand&&gapValues.min===0&&gapValues.max===Infinity;
   const hideBands=presale||d.nameSearch||d.askRangeSelected||gapMode;
-  const cur = hideBands||allSelected ? null : LISTING_BUDGET_BANDS.find(b=>b.v===listingBudgetSel);
+  const cur = hideBands||allSelected ? null : listingBudgetBandByValue(listingBudgetSel);
   const gapRows=d.gapRows||[];
   const all = (cur ? d.rows.filter(x => x.ask >= cur.lo && x.ask < cur.hi) : d.rows.slice()).sort((a,b)=> a.ask - b.ask || b.peak - a.peak);
   listingBudgetVisibleCount=Math.min(all.length,limit);

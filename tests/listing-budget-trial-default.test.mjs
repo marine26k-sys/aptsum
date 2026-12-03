@@ -38,7 +38,7 @@ test('only a bare public budget tab starts at all prices without overwriting sav
   assert.equal(subscriber.cleaned,undefined);
   assert.equal(subscriber.listingBudgetSel,'30-');
   assert.equal(subscriber.searched,undefined);
-  for(const band of ['20-21','all']){
+  for(const band of ['20-21','20-30','all']){
     const share=entry('?m=listingbudget&r=11680&lb='+band,true);
     await share.initFromURL();
     assert.equal(share.listingBudgetSel,band);
