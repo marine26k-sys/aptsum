@@ -1038,7 +1038,7 @@ try {
     <div class="tab-grp">
       <div class="tab-grp-name">분석</div>
       <div class="tab-grp-tabs">
-          <a class="tab" id="tabRegionalChange" href="/apt-stats"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>아파트 통계</a>
+          <a class="tab" id="tabRegionalChange" href="/naver-index"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>아파트 통계</a>
           <a class="tab" id="tabUV" href="/long-value"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 9 12l3 3 7-8"/><path d="M15 7h4v4"/></svg>저평가</a>
           <a class="tab" id="tabLTR" href="/sale-change"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>기간 변동률</a>
       </div>
@@ -9804,7 +9804,6 @@ function renderListingUndervalue(d){
     ${listingHeaderHTML(d, '저평가 실매물', '최근 3년 최고가', '현재 최저 실매물', headerTitle)}
     <div class="sec">
       <div class="rng" style="margin-bottom:4px;color:var(--teal-dark)">3년 최고가가 비슷한 비교군보다 현재 호가가 5~15% 낮은 단지</div>
-      ${hint(`호가 기준 · ${LISTING_MIN_HH}세대↑ · ${listingOccupancyLabel()} · 저층 매물 제외`)}
       ${listingLinkLegend()}
       ${body}
     </div>
@@ -9826,7 +9825,8 @@ const URGENT_MIN_ASK = 4; // 네이버 급매 최소 호가(억) — 4억 미만
 const LISTING_BUDGET_BANDS = [
   { v:'0-3', l:'3억 미만', lo:0, hi:3 },
   ...Array.from({length:17}, (_,i)=>({ v:`${i+3}-${i+4}`, l:`${i+3}억대`, lo:i+3, hi:i+4 })), // 3억대~19억대(1억 단위, 2026.09 운영자 요청으로 14억대→19억대 확장)
-  { v:'20-30', l:'20~30억', lo:20, hi:30 },
+  ...Array.from({length:6}, (_,i)=>({ v:`${i+20}-${i+21}`, l:`${i+20}억대`, lo:i+20, hi:i+21 })), // 20억대~25억대까지 1억 단위
+  { v:'26-30', l:'26~30억', lo:26, hi:30 },
   { v:'30-', l:'30억 이상', lo:30, hi:Infinity },
 ];
 let listingBudgetSel = null; // 'all'은 전체 금액대, null은 기본 중앙값 금액대
@@ -9835,6 +9835,9 @@ let listingManualFacets=new Set();
 
 function listingBudgetBandOf(ask){
   return LISTING_BUDGET_BANDS.find(b => ask >= b.lo && ask < b.hi) || null;
+}
+function listingBudgetBandByValue(value){
+  return LISTING_BUDGET_BANDS.find(b=>b.v===value) || (value==='20-30'?{v:'20-30',l:'20~30억',lo:20,hi:30}:null);
 }
 
 // ═══ 실매물 탭 연식·세대수 슬라이더 (2026.09 운영자 요청) ═══
@@ -10407,7 +10410,6 @@ function renderListingAskMap(d){
     ${listingHeaderHTML(d,'호가 통계',null,null)}
     ${listingAskMapHTML(d)}
     <div class="sec">
-      ${hint('지역 변동률은 실거래 기준, 이 탭은 중층 이상 최저매물 호가의 주간 평균을 직전 주간 평균과 비교한 변동률입니다. 선택한 시·도의 전체 구·시·군을 표시합니다.')}
       ${listingLinkLegend()}
     </div>
   </div>
@@ -10664,7 +10666,6 @@ function renderListingGap(d){
     }).join('');
   const html=`<div class="card">${listingHeaderHTML(d,'평형 갭',null,null)}<div class="sec">
     <div class="rng" style="margin-bottom:5px;color:var(--teal-dark)">${esc(d.filterLabel||'선택한 두 평형대')}의 같은 단지 최저 호가 비교</div>
-    ${hint(`${listingOccupancyLabel()} · 중층 이상 · ${LISTING_MIN_HH}세대↑ · 전용 59·84·109·134㎡에 가까운 매물 우선 · 호가 차이 적은 순`)}
     ${d.rows.some(x=>x.small.url||x.large.url)?listingLinkLegend(true):''}
     
     ${body}</div></div><div class="src-note">평형대별 대표 전용면적(59/84/109/134㎡)에 가까운 매물을 비교하며, 차이가 같으면 낮은 호가를 선택합니다. 큰 평형 호가가 낮으면 음수로 표시합니다. 실거래가·세금·거래비용은 포함하지 않습니다. 출처: 네이버 부동산</div>`;
@@ -10712,7 +10713,6 @@ function renderListingTrend(source){
     ${listingHeaderHTML(d, `최저 호가 변동 · ${word}`, null, null)}
     <div class="sec">
       <div class="rng" style="margin-bottom:5px;color:var(--teal-dark)">${state.days===15?'최근 2주':`최근 ${state.days}일`} 이전 가격 구간의 최저 호가 대비 최신 호가가 ${all?'변화를 비교하는':rising?'올라간':'내려간'} 단지·평형</div>
-      ${hint(`${listingOccupancyLabel()} · 중층 이상 · ${LISTING_MIN_HH}세대↑ · ${esc(d.askLabel||'전체')} · ${d.belowPeak?'전고점 이하만 · ':''}${d.trendContinuous ? `연속 ${word}만 · ` : ''}${all?'변동':word} 금액 큰 순${d.nameQuery?' · 단지명: '+esc(d.nameQuery):''}`)}
       <div class="ls-filters" style="margin:10px 0;padding:9px 12px"><div class="ls-hd"><span>호가 변동 확인일</span><b id="listingTrendDaysLabel">${state.days===15?'전체':`최근 ${state.days}일 이내`}</b></div><div class="ls-control"><input type="range" min="1" max="15" step="1" value="${state.days}" aria-label="호가 변동 확인 기간" aria-valuetext="${state.days===15?'전체':`최근 ${state.days}일 이내`}" oninput="document.getElementById('listingTrendDaysLabel').textContent=this.value==='15'?'전체':'최근 '+this.value+'일 이내';this.setAttribute('aria-valuetext',document.getElementById('listingTrendDaysLabel').textContent)" onchange="listingTrendDaysApply(this.value)"></div><div class="ls-hd"><span>1일</span><span>전체</span></div><div class="rng" style="margin-top:4px">기준일부터 선택한 일수 전까지 비교 · 14일 이력 내</div></div>
       ${listingLinkLegend()}
       ${listingTrendGraphLegend(state.days===15)}
@@ -10743,7 +10743,6 @@ function renderListingUrgent(d){
     ${listingHeaderHTML(d, '급매 선별', '최근 3년 최고가', '현재 급매 호가')}
     <div class="sec">
       <div class="rng" style="margin-bottom:4px">급매 = 네이버 부동산 매물에 '급매' 문구가 있는 매물</div>
-      ${hint(`호가 ${URGENT_MIN_ASK}억↑ · ${(d.hhMin||LISTING_MIN_HH).toLocaleString()}세대↑ · 평형별 최저가 매물만`)}
       ${listingLinkLegend()}
       ${body}
     </div>
@@ -10778,7 +10777,10 @@ function renderListingBudget(d,limit=100){
   const presale=listingOccupancy()==='presale';
   const counts = {};
   for(const x of d.rows){ const b = listingBudgetBandOf(x.ask); if(b) counts[b.v] = (counts[b.v]||0) + 1; }
+  const legacyBand=listingBudgetSel==='20-30'?listingBudgetBandByValue(listingBudgetSel):null;
+  if(legacyBand)counts[legacyBand.v]=d.rows.filter(x=>x.ask>=legacyBand.lo&&x.ask<legacyBand.hi).length;
   const bands = LISTING_BUDGET_BANDS.filter(b => counts[b.v]);
+  if(legacyBand&&counts[legacyBand.v])bands.push(legacyBand);
   const allSelected=listingBudgetSel==='all';
   if(allSelected)d.allBudgetOption=true;
   if(!allSelected&&(!listingBudgetSel||!counts[listingBudgetSel])){
@@ -10790,7 +10792,7 @@ function renderListingBudget(d,limit=100){
   const gapValues=typeof listingGapInvestmentValues==='function'?listingGapInvestmentValues():{min:1,max:0};
   const showGapBands=gapMode&&!listingGapInvestmentBand&&gapValues.min===0&&gapValues.max===Infinity;
   const hideBands=presale||d.nameSearch||d.askRangeSelected||gapMode;
-  const cur = hideBands||allSelected ? null : LISTING_BUDGET_BANDS.find(b=>b.v===listingBudgetSel);
+  const cur = hideBands||allSelected ? null : listingBudgetBandByValue(listingBudgetSel);
   const gapRows=d.gapRows||[];
   const all = (cur ? d.rows.filter(x => x.ask >= cur.lo && x.ask < cur.hi) : d.rows.slice()).sort((a,b)=> a.ask - b.ask || b.peak - a.peak);
   listingBudgetVisibleCount=Math.min(all.length,limit);
@@ -10822,7 +10824,6 @@ function renderListingBudget(d,limit=100){
       ${d.uncomparable?.length ? `<div class="rng">이전 기록이 없어 비교 제외: ${esc(d.uncomparable.join(', '))}</div>` : ''}
       ${showGapBands ? '<div id="listingGapInvestmentResultBands" style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px"></div>' : ''}
       ${hideBands ? '' : `<div style="display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px">${chips}</div>`}
-      ${hint(`호가 기준 · ${(d.hhMin||LISTING_BUDGET_MIN_HH).toLocaleString()}세대↑${d.filterLabel?` · ${esc(d.filterLabel)}`:''} · 평형별 최저가 매물만`)}
       ${listingLinkLegend()}
       ${d.individual?listingTrendGraphLegend(true):''}
       ${hasHistoryGraphs?'<div style="display:flex;justify-content:flex-end;margin:0 0 8px"><button id="listingTrendHistoryAll" type="button" aria-expanded="false" onclick="toggleAllListingTrendHistory()" style="padding:6px 11px;border:1px solid var(--teal-light);border-radius:9px;background:#fff;color:var(--teal-dark);font:inherit;font-size:11px;font-weight:800;cursor:pointer">그래프 전체 펼치기</button></div>':''}

@@ -44,6 +44,7 @@
 
   .page-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--slate-bg)}
   .page-row:last-child{border-bottom:none}
+  .subscriber-code-card{display:block;margin:10px 0;padding:12px;border:2px solid #A8DDE0;border-radius:12px;background:#fff}
   .page-dot{flex:none;width:9px;height:9px;border-radius:3px;background:var(--teal)}
   .page-main{flex:1;min-width:0}
   .page-name{font-size:12.5px;font-weight:700;color:var(--ink)}
@@ -344,7 +345,7 @@ function subRow(s, usage, usageError=""){
   const warn = s.devices >= 4 ? ` <b style="color:#d95d5d">· 공유 의심</b>` : "";
   const btn = (act, label, color="var(--sub)") => `<button data-act="${act}" data-id="${esc(s.id)}" style="padding:4px 6px;border:1.5px solid var(--line);border-radius:6px;background:#fff;color:${color};font:inherit;font-size:10.5px;font-weight:700;cursor:pointer">${label}</button>`;
   return `
-    <div class="page-row" style="display:block">
+    <div class="subscriber-code-card">
       <div style="display:flex;align-items:center;gap:8px">
         <b style="font-size:13px;color:var(--ink)">${esc(s.name)}</b>
         <span style="font-size:10.5px;font-weight:800;color:${state[1]}">${state[0]}</span>
@@ -385,7 +386,7 @@ async function loadSubscribers(msg = ""){
       : `<div style="padding:8px 0">아직 발급한 코드가 없습니다.</div>`;
     const otherUsage=usageItems.filter(x=>x.accountId==="shared"||!knownIds.has(x.accountId)).map(x=>{
       const name=x.accountId==="shared"?"공용 코드":"삭제된 구독자";
-      return `<div class="page-row" style="display:block"><b style="font-size:13px;color:var(--ink)">${name}</b><div style="font-size:10.5px;color:var(--sub)">계정 ID ${esc(x.accountId)}</div>${subscriberUsageHtml(x)}</div>`;
+      return `<div class="subscriber-code-card"><b style="font-size:13px;color:var(--ink)">${name}</b><div style="font-size:10.5px;color:var(--sub)">계정 ID ${esc(x.accountId)}</div>${subscriberUsageHtml(x)}</div>`;
     }).join("");
     box.innerHTML = `<div style="padding:8px 10px;margin-bottom:8px;border-radius:8px;background:#DDF2F2;color:var(--teal-dark);font-weight:800">현재 발급 ${counts.total}개 · 사용 중 ${counts.active}개 · 만료 ${counts.expired}개 · 해지 ${counts.revoked}개</div><div style="font-size:10px;margin-bottom:8px">최근 24시간 계정별 API 호출 횟수와 지역별 내역을 각 코드 아래에 표시합니다. 시간당 120회 또는 12개 지역부터는 관리자 확인 표시만 하며 자동 차단·해지는 하지 않습니다. 삭제한 코드는 발급 개수에서 제외됩니다.</div>` + subscriberRows + otherUsage
       + `<div style="font-size:10px;color:var(--sub);margin-top:8px;line-height:1.6">`
