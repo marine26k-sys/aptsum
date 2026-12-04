@@ -11,6 +11,12 @@ import {
 // 운영자가 stats.html에서 발급한 구독자별 개인 코드(shared/subscribers.mjs).
 export const config = {
   path: "/api/subscriber",
+  // Blobs의 5회 실패 기록은 동시 요청에서 경쟁할 수 있으므로 로그인 시도 폭주를 IP 단위로 추가 제한한다.
+  rateLimit: {
+    windowLimit: 60,
+    windowSize: 60,
+    aggregateBy: ["ip"],
+  },
 };
 
 function response(body, { status = 200, headers = {} } = {}) {
