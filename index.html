@@ -10435,13 +10435,16 @@ function listingHeaderHTML(d, badge, vsPrev, vsRecent, title, badgeClass){
     const start=Math.round(range.q0);
     if(askSelected&&start>=1&&Math.abs(range.q0-start)<1e-8&&Math.abs(range.q1-(start+0.9))<1e-8)headerPriceBand=`${start}억대`;
   }
-  const headerTitle=title||(headerPriceBand&&!d.individual?`${shortRegionLabel(d.scopeLabel||'')} ${headerPriceBand}`:null);
+  const pyRange=String(d.pyBand||'').match(/^(\d+)~(\d+)평$/);
+  const headerPyeongBand=!d.individual&&['listingtrend','listingrise'].includes(d.mode)&&pyRange
+    && Number(pyRange[1])%10===0&&Number(pyRange[2])===Number(pyRange[1])+9?`${pyRange[1]}평대`:null;
+  const headerTitle=title||(headerPyeongBand?`${shortRegionLabel(d.scopeLabel||'')} ${headerPyeongBand}`:null)||(headerPriceBand&&!d.individual?`${shortRegionLabel(d.scopeLabel||'')} ${headerPriceBand}`:null);
   const built=d.individual?(d.rows||[]).find(x=>x.built)?.built:null;
   const hh=d.individual?(d.rows||[]).find(x=>x.hh)?.hh:null;
   const subwayRow=d.individual?(d.rows||[]).find(x=>x.subwayMinutes!==undefined&&x.subwayMinutes!==null):null;
   const gv=typeof listingGapInvestmentValues==='function'?listingGapInvestmentValues():null;
   const gapLabel=manual.has('gap')&&gv&&!(gv.min===0&&gv.max===Infinity)?`갭 ${gv.min.toFixed(1)}~${gv.max===Infinity?listingGapInvestmentMaxCap.toFixed(1):gv.max.toFixed(1)}억`:null;
-  const filters=[askLabel,d.pyBand,d.filterLabel,gapLabel].filter(Boolean).map(text=>`<span style="color:#7FD4D9;font-weight:700;white-space:nowrap">${esc(text)}</span>`);
+  const filters=[askLabel,headerPyeongBand?null:d.pyBand,d.filterLabel,gapLabel].filter(Boolean).map(text=>`<span style="color:#7FD4D9;font-weight:700;white-space:nowrap">${esc(text)}</span>`);
   const separator='<span aria-hidden="true" style="color:rgba(255,255,255,.55)">·</span>';
   if(d.individual&&typeof requestAnimationFrame==='function'){
     requestAnimationFrame(fitListingComplexMeta);
