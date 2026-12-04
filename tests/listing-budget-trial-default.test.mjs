@@ -26,7 +26,7 @@ function entry(search,trial){
   vm.runInContext(init,ctx);
   return ctx;
 }
-test('only a bare public budget tab starts at all prices without overwriting saved filters',async()=>{
+test('a bare budget tab starts at all prices for subscribers and trial users, while shared bands persist',async()=>{
   const guest=entry('?m=listingbudget',true);
   await guest.initFromURL();
   assert.equal(guest.cleaned,true);
@@ -36,7 +36,7 @@ test('only a bare public budget tab starts at all prices without overwriting sav
   const subscriber=entry('?m=listingbudget',false);
   await subscriber.initFromURL();
   assert.equal(subscriber.cleaned,undefined);
-  assert.equal(subscriber.listingBudgetSel,'30-');
+  assert.equal(subscriber.listingBudgetSel,'all');
   assert.equal(subscriber.searched,undefined);
   for(const band of ['20-21','20-30','all']){
     const share=entry('?m=listingbudget&r=11680&lb='+band,true);
