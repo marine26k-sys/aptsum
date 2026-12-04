@@ -10444,7 +10444,10 @@ function listingHeaderHTML(d, badge, vsPrev, vsRecent, title, badgeClass){
   const pyDecade=pyRange?Math.floor(pyLow/10):null;
   const headerPyeongBand=!d.individual&&pyLow>=10&&Math.floor(pyHigh/10)===pyDecade?`${pyDecade*10}평대`:null;
   const headerBands=[headerPriceBand,headerPyeongBand].filter(Boolean).join(' ');
-  const headerTitle=title||(!d.individual&&headerBands?`${shortRegionLabel(d.scopeLabel||'')} ${headerBands}`:null);
+  const explicitTitle=String(title||'').trim();
+  const headerTitle=explicitTitle
+    ?headerPyeongBand&&!explicitTitle.includes(headerPyeongBand)?`${explicitTitle} ${headerPyeongBand}`:explicitTitle
+    :(!d.individual&&headerBands?`${shortRegionLabel(d.scopeLabel||'')} ${headerBands}`:null);
   const built=d.individual?(d.rows||[]).find(x=>x.built)?.built:null;
   const hh=d.individual?(d.rows||[]).find(x=>x.hh)?.hh:null;
   const subwayRow=d.individual?(d.rows||[]).find(x=>x.subwayMinutes!==undefined&&x.subwayMinutes!==null):null;
