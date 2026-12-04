@@ -5,7 +5,7 @@ const norm = s => String(s || '').replace(/\s/g,'');
 const kbIdentity = s => String(s || '').normalize('NFKC').replace(/[\s·ㆍ()\[\]{}.,_-]/g,'').toLocaleLowerCase('ko-KR');
 const caches = new Map();
 const CACHE_TTL_MS = 300_000;
-const MAX_CACHE_ENTRIES = 16;
+const MAX_CACHE_ENTRIES = 8;
 // 개정 네이버 매칭표의 supply_pyeong_rule: floor(supply_area * 0.3025).
 export function supplyAreaToPy(supplyArea) {
   return Math.floor(supplyArea * 0.3025);
