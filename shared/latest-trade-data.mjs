@@ -3,7 +3,7 @@ const REPO='marine26k-sys/aptsum';const revisions=new Map();
 const monthSnapshots=new Map();
 const MONTH_CACHE_MS=300000;
 const EMPTY_MONTH_CACHE_MS=60000;
-const MAX_MONTH_CACHE_ENTRIES=120;
+const MAX_MONTH_CACHE_ENTRIES=24;
 function rememberMonth(key,data,ttl){
  monthSnapshots.delete(key);
  monthSnapshots.set(key,{data,expires:Date.now()+ttl});
