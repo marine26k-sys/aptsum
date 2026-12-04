@@ -1775,7 +1775,13 @@ async function initFromURL(){
       && !individualListing
       && !p.get('r')
       && !p.get('rs');
-    const cleanBudgetTrial=autoStartGangnamTrial&&requestedMode==='listingbudget'&&[...p.keys()].every(key=>key==='m');
+    // 금액대별 탭을 새로 열면 구독 코드도 기본은 전체 금액대다.
+    // 명시적인 공유 링크(lb=...)와 개별 단지 화면은 사용자가 고른 조건을 유지한다.
+    const cleanBudgetEntry=requestedMode==='listingbudget'
+      && !individualListing
+      && [...p.keys()].every(key=>key==='m');
+    if(cleanBudgetEntry)listingBudgetSel='all';
+    const cleanBudgetTrial=autoStartGangnamTrial&&cleanBudgetEntry;
     if(cleanBudgetTrial){
       resetQueriedSliderDefaults(requestedMode);
       listingBudgetSel='all';
