@@ -47,7 +47,7 @@ test('recent comparison complexes persist up to five distinct entries with selec
  restored.rememberRecentCompareComplexes({mode:'compare',complexes:[complex('11111')]});
  assert.equal(restored.getRecentCompareComplexes().filter(x=>x.lawd==='11111').length,1);
 });
-test('recent complex fills an empty compare row and restores area without overwriting four filled rows',()=>{
+test('recent complex fills an empty compare row and respects the five-complex limit',()=>{
  const c=page(),rows=[];
  const makeRow=(name='')=>{const input={value:name,dataset:{},focus(){}},select={value:''};return{input,select,querySelector:q=>q==='input'?input:select};};
  rows.push(makeRow('다른 단지'),makeRow());
@@ -55,6 +55,6 @@ test('recent complex fills an empty compare row and restores area without overwr
  const recent={...data.complexes[0],area:59};c.addRecentCompareComplex(recent);
  assert.equal(rows[0].input.value,'다른 단지');assert.equal(rows[1].input.value,'가상단지 [가상동]');assert.equal(rows[1].select.value,'11111');
  assert.equal(c.savedCmpAreas()[c.cmpAreaKey(recent)],59);c.addRecentCompareComplex(recent);assert.equal(rows.length,2);
- rows.push(makeRow('세번째'),makeRow('네번째'));c.addRecentCompareComplex({...recent,name:'새 단지'});
- assert.match(c.error,/최대 4개/);assert.equal(rows.length,4);assert.equal(rows[3].input.value,'네번째');
+ rows.push(makeRow('세번째'),makeRow('네번째'),makeRow('다섯번째'));c.addRecentCompareComplex({...recent,name:'새 단지'});
+ assert.match(c.error,/최대 5개/);assert.equal(rows.length,5);assert.equal(rows[4].input.value,'다섯번째');
 });

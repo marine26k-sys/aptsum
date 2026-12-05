@@ -1752,7 +1752,7 @@ async function initFromURL(){
     listingGapSet(small,large);
   }
   if(m==='compare'){
-    const items = parseCmpShareItems(p.get('c'));
+    const items = parseCmpShareItems(p.get('c')).slice(0,5);
     document.getElementById('cmpRows').innerHTML='';
     items.forEach(c=>{ addCmpRow(); const rows=document.querySelectorAll('.cmp-row'); const r=rows[rows.length-1],input=r.querySelector('input'); setCmpRowLawd(r, c.lawd); input.value=c.name;input.dataset.pickedLawd=c.lawd;input.dataset.pickedName=c.name; });
     while(document.querySelectorAll('.cmp-row').length<2)addCmpRow();
@@ -2244,7 +2244,7 @@ function restoreView(vi){
   if(typeof syncRegionPickBtn === 'function') syncRegionPickBtn();
   if(inp.mode==='compare'){
     document.getElementById('cmpRows').innerHTML='';
-    inp.cmp.forEach(c=>{ addCmpRow(); const rows=document.querySelectorAll('.cmp-row'); const r=rows[rows.length-1],input=r.querySelector('input'); setCmpRowLawd(r, c.lawd); input.value=c.name;input.dataset.pickedLawd=c.lawd;input.dataset.pickedName=c.name; });
+    (inp.cmp||[]).slice(0,5).forEach(c=>{ addCmpRow(); const rows=document.querySelectorAll('.cmp-row'); const r=rows[rows.length-1],input=r.querySelector('input'); setCmpRowLawd(r, c.lawd); input.value=c.name;input.dataset.pickedLawd=c.lawd;input.dataset.pickedName=c.name; });
   }
   document.getElementById('listingNameQuery').value=inp.listingNameQuery||'';
   listingNameSelected=null;listingNameRestoreKey=inp.listingNameKey||'';
@@ -2640,7 +2640,7 @@ function applyNativeRegionInputs(inp){
   pyBandMultiSel=(inp.pym||[]).slice();renderPyBandMultiBtn();
   if(inp.mode==='compare'){
     document.getElementById('cmpRows').innerHTML='';
-    for(const c of inp.cmp||[]){addCmpRow();const rows=document.querySelectorAll('.cmp-row'),row=rows[rows.length-1],input=row.querySelector('input');setCmpRowLawd(row,c.lawd);input.value=c.name;input.dataset.pickedLawd=c.lawd;input.dataset.pickedName=c.name;}
+    for(const c of (inp.cmp||[]).slice(0,5)){addCmpRow();const rows=document.querySelectorAll('.cmp-row'),row=rows[rows.length-1],input=row.querySelector('input');setCmpRowLawd(row,c.lawd);input.value=c.name;input.dataset.pickedLawd=c.lawd;input.dataset.pickedName=c.name;}
   }
   syncRegionPickBtn();return true;
 }
@@ -3330,15 +3330,21 @@ function regionSelectHTML(){
 }
 function addCmpRow(){
   const rows = document.querySelectorAll('.cmp-row');
-  if(rows.length >= 5) return;
+  if(rows.length >= 5){syncCmpAddButton();return;}
   const div = document.createElement('div');
   div.className = 'cmp-row';
   // 조회 범위는 전국 자동완성 후보로 정하고, 기존 공유 링크 복원을 위해 지역 코드는 hidden select에 보관한다.
   div.innerHTML = `<select style="display:none">${regionSelectHTML()}</select>
     <input type="text" placeholder="단지명 검색 (예: 동아 / 성수동 동아)" aria-label="단지명 검색" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();search()}" autocomplete="off">
-    <button class="rm" onclick="this.parentNode.remove()">×</button>`;
+    <button class="rm" onclick="this.parentNode.remove();syncCmpAddButton()">×</button>`;
   setCmpRowLawd(div, '');
   document.getElementById('cmpRows').appendChild(div);
+  syncCmpAddButton();
+}
+function syncCmpAddButton(){
+  const button=document.getElementById('addRow');if(!button)return;
+  button.disabled=document.querySelectorAll('.cmp-row').length>=5;
+  button.setAttribute?.('aria-disabled',String(button.disabled));
 }
 function renderCompareCandidates(input,hits){
   const row=input.closest('.cmp-row');if(!row)return;
