@@ -270,9 +270,12 @@ export async function handleFeedback(p, {
         previousPayments = history.filter(item => item && item.id !== app.id
           && normalizePhone(item.phone) === buyerPhone && ["paid", "refunded"].includes(item.status)).length;
       }
-      const paymentNumber = await recordPaymentNumber(
-        subStore, env.SUBSCRIBER_SESSION_SECRET, buyerPhone, mulNo || orderId || app.id, previousPayments,
-      );
+      let paymentNumber = null;
+      try {
+        paymentNumber = await recordPaymentNumber(
+          subStore, env.SUBSCRIBER_SESSION_SECRET, buyerPhone, mulNo || orderId || app.id, previousPayments,
+        );
+      } catch { /* Payment sequence is informative; it must not block a confirmed purchase. */ }
       const [y, m, d] = expiryDateAfter(cfg.days, now).split("-");
       const sub = await createSubscriber({
         name: `${app.unmatched ? "결제" : "신청"} ${phone.slice(-4) || mulNo}`,

@@ -37,9 +37,12 @@ export default async (request) => {
     const { blobs } = await store.list({ prefix: "sub:" });
     const subs = (await Promise.all(blobs.map((b) => store.get(b.key, { type: "json", consistency: "strong" })))).filter(Boolean);
     subs.sort((a, b) => b.createdAt - a.createdAt);
-    const applications = getStore("applications");
-    const { blobs: appBlobs } = await applications.list({ prefix: "app:" });
-    const appRows = (await Promise.all(appBlobs.map(({ key }) => applications.get(key, { type: "json", consistency: "strong" })))).filter(Boolean);
+    let appRows = [];
+    try {
+      const applications = getStore("applications");
+      const { blobs: appBlobs } = await applications.list({ prefix: "app:" });
+      appRows = (await Promise.all(appBlobs.map(({ key }) => applications.get(key, { type: "json", consistency: "strong" }).catch(() => null)))).filter(Boolean);
+    } catch { /* Payment history is optional for managing subscriber codes. */ }
     const sequences = paymentSequences(appRows);
     const appById = new Map(appRows.map(app => [app.id, app]));
     await Promise.all(subs.map(async sub => {
@@ -49,9 +52,11 @@ export default async (request) => {
       if (application?.subId !== sub.id || !number) return;
       sub.paymentNumber = number;
       const key = `sub:${sub.id}`;
-      const current = await store.getWithMetadata(key, { type: "json", consistency: "strong" });
-      if (!current || current.data.paymentNumber || current.data.orderId !== sub.orderId) return;
-      await store.setJSON(key, { ...current.data, paymentNumber: number }, { onlyIfMatch: current.etag });
+      try {
+        const current = await store.getWithMetadata(key, { type: "json", consistency: "strong" });
+        if (!current || current.data.paymentNumber || current.data.orderId !== sub.orderId) return;
+        await store.setJSON(key, { ...current.data, paymentNumber: number }, { onlyIfMatch: current.etag });
+      } catch { /* A missing backfill must not block the subscriber list. */ }
     }));
     const devices = await loadDevices();
     return json({ subscribers: subs.map((s) => view(s, devices.get(s.id))), sharedCodeEnabled: !!process.env.SUBSCRIBER_CODE });
