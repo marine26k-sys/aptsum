@@ -349,6 +349,7 @@ function subRow(s, usage, usageError=""){
       <div style="display:flex;align-items:center;gap:8px">
         <b style="font-size:13px;color:var(--ink)">${esc(s.name)}</b>
         <span style="font-size:10.5px;font-weight:800;color:${state[1]}">${state[0]}</span>
+        ${s.paymentNumber ? `<span aria-label="${s.paymentNumber}번째 결제" style="padding:1px 6px;border-radius:999px;background:#DDF2F2;color:var(--teal-dark);font-size:10.5px;font-weight:800">(${s.paymentNumber})</span>` : ""}
         <code style="margin-left:auto;font-size:13px;font-weight:800;letter-spacing:.5px;color:var(--navy)${s.revoked?";text-decoration:line-through;opacity:.5":""}">${esc(s.code)}</code>
       </div>
       <div style="font-size:11px;color:var(--sub);margin:3px 0 6px">
@@ -461,7 +462,7 @@ function appRow(a){
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <b style="font-size:12.5px;color:var(--ink)">${a.unmatched ? "신청서 없음" : esc(a.email)}</b>
         <span style="font-size:10.5px;font-weight:800;color:${st[1]}">${st[0]}</span>
-        ${a.paymentNumber ? `<span style="font-size:10.5px;font-weight:800;color:var(--teal-dark)">${a.paymentNumber}번째 결제</span>` : ""}
+        ${a.paymentNumber ? `<span aria-label="${a.paymentNumber}번째 결제" style="padding:1px 6px;border-radius:999px;background:#DDF2F2;color:var(--teal-dark);font-size:10.5px;font-weight:800">(${a.paymentNumber})</span>` : ""}
         ${a.code ? `<code style="margin-left:auto;font-size:12.5px;font-weight:800;color:var(--navy)">${esc(a.code)}</code>` : ""}
       </div>
       <div style="font-size:11px;color:var(--sub);margin:2px 0 4px">${appWhen(a.createdAt)} · ${esc(appPhone(a))} · ${appPriceBadge(a)} · ${appHasMail(a) ? "선별 메일 포함" : "실매물 이용권"}${a.expiresAt ? ` · 만료 ${fmtDay(a.expiresAt)}` : ""}</div>
@@ -482,7 +483,7 @@ function appLine(a){
         <span style="color:var(--sub)">${appWhen(a.createdAt)}</span>
         <b style="color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px">${a.unmatched ? "신청서 없음" : esc(a.email || "네이버 실매물 이용권")}</b>
         <span style="font-weight:800;color:${st[1]}">${st[0]}</span>
-        ${a.paymentNumber ? `<span style="font-weight:800;color:var(--teal-dark)">${a.paymentNumber}번째 결제</span>` : ""}
+        ${a.paymentNumber ? `<span aria-label="${a.paymentNumber}번째 결제" style="padding:1px 6px;border-radius:999px;background:#DDF2F2;color:var(--teal-dark);font-weight:800">(${a.paymentNumber})</span>` : ""}
         ${a.code ? `<code style="margin-left:auto;font-weight:800;color:var(--navy)">${esc(a.code)}</code>` : ""}
       </div>
       <div style="color:var(--sub)">${appPriceBadge(a)} · ${appHasMail(a) ? "선별 메일 포함" : "실매물 탭만"} · ${esc(appPhone(a))}${a.region ? ` · ${esc(a.region)} · ${esc(a.budget)}` : ""}</div>

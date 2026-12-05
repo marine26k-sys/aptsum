@@ -7,6 +7,7 @@
 //   POST {action:"delivered", id, delivered}  맞춤 선별 메일 보냄 표시(관리자)
 //   POST {action:"cancel", id}           결제 대기 신청서를 결제 취소로 정리(관리자)
 import { hasValidStatsSession, subscriberCookie } from "../../shared/sessions.mjs";
+import { paymentSequences } from "../../shared/payment-sequences.mjs";
 import { createLoginThrottle, tooManyAttempts } from "../../shared/login-throttle.mjs";
 import { getSubscriber, isActive, createPersonalSession, touchDevice } from "../../shared/subscribers.mjs";
 import {
@@ -28,22 +29,6 @@ function adminView(app, sub, paymentNumber = null) {
       : Number.isInteger(sub?.paymentNumber) && sub.paymentNumber > 0 ? sub.paymentNumber
       : Number.isInteger(paymentNumber) && paymentNumber > 0 ? paymentNumber : null,
   };
-}
-
-function paymentSequences(apps) {
-  const byPhone = new Map();
-  for (const app of apps) {
-    const phone = String(app.phone || "").replace(/\D/g, "");
-    if (!phone || !["paid", "refunded"].includes(app.status) || !Number.isFinite(Number(app.paidAt))) continue;
-    if (!byPhone.has(phone)) byPhone.set(phone, []);
-    byPhone.get(phone).push(app);
-  }
-  const numbers = new Map();
-  for (const history of byPhone.values()) {
-    history.sort((a, b) => Number(a.paidAt) - Number(b.paidAt) || Number(a.createdAt) - Number(b.createdAt) || a.id.localeCompare(b.id));
-    history.forEach((app, index) => numbers.set(app.id, index + 1));
-  }
-  return numbers;
 }
 
 export default async (request, context) => {
