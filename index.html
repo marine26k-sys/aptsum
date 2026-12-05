@@ -94,6 +94,7 @@ try {
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:'Noto Sans KR',sans-serif;background:var(--slate-bg);color:var(--ink);line-height:1.6;font-variant-numeric:tabular-nums;min-height:100vh;word-break:keep-all;overflow-wrap:break-word}
   .wrap{max-width:420px;margin:0 auto;padding:0 16px 60px;position:relative}
+  @media(min-width:900px){html.complex-mode:not(.complex-analysis) .wrap{max-width:1180px;padding-right:24px;padding-left:24px}html.complex-mode:not(.complex-analysis) #cmpLegend>span{width:calc(50% - 5px)!important}}
   header{padding:10px 54px 10px 18px;text-align:center;background:linear-gradient(120deg,#102D3F,#17394B);border:1px solid rgba(255,255,255,.12);border-radius:17px;margin:10px 0 14px;box-shadow:0 8px 22px rgba(15,43,61,.10);position:relative}
   .logo{display:inline-flex;align-items:center;gap:11px;color:#fff;text-align:left}
   .brand-mark{flex:none;width:27px;height:27px;color:#83D1D2}
@@ -8496,8 +8497,9 @@ function fitCompareSummaryTables(){
     const cols=table.querySelectorAll('col');
     const count=cols.length-1;
     if(!available||count<1)return;
-    const labelWidth=available<360?70:90;
-    const dataWidth=(available-labelWidth)/Math.min(2,count);
+    const labelWidth=available<360?70:available>=760?120:90;
+    const visibleCount=available>=760?count:Math.min(2,count);
+    const dataWidth=(available-labelWidth)/visibleCount;
     table.style.width=`${labelWidth+dataWidth*count}px`;
     cols[0].style.width=`${labelWidth}px`;
     [...cols].slice(1).forEach(col=>{col.style.width=`${dataWidth}px`;});
