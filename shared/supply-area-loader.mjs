@@ -4,6 +4,8 @@ import { excludeConfirmedPublicRental } from "./public-rental-exclusions.mjs";
 const norm = s => String(s || '').replace(/\s/g,'');
 const kbIdentity = s => String(s || '').normalize('NFKC').replace(/[\s·ㆍ()\[\]{}.,_-]/g,'').toLocaleLowerCase('ko-KR');
 const caches = new Map();
+const CACHE_TTL_MS = 300_000;
+const MAX_CACHE_ENTRIES = 8;
 // 개정 네이버 매칭표의 supply_pyeong_rule: floor(supply_area * 0.3025).
 export function supplyAreaToPy(supplyArea) {
   return Math.floor(supplyArea * 0.3025);
@@ -113,11 +115,36 @@ export function applyKBTypeSupplyPyeong(items, shard) {
 async function load(origin,lawd) {
   const key = `${origin}|${lawd}`;
   const cached = caches.get(key);
-  if(cached && cached.expires > Date.now())return cached.data;
-  const read=async path=>{try{const r=await fetch(`${origin}/data/${path}/${encodeURIComponent(lawd)}.json`,{cache:'no-store'});return r.ok?await r.json():null;}catch{return null;}};
-  const [hub,naver,kbTypes]=await Promise.all([/^\d{5}$/.test(lawd)?read('supply-area'):null,read('supply-area-naver'),read('complex-type-households')]);
-  const map=new Map(Object.entries(hub?.items||{}).map(([n,t])=>[norm(n),t]));
-  const data={map,naver,kbTypes};caches.set(key,{data,expires:Date.now()+60_000});return data;
+  if(cached?.pending)return cached.pending;
+  if(cached && cached.expires > Date.now()){
+    caches.delete(key);caches.set(key,cached);return cached.data;
+  }
+  const pending=(async()=>{
+    const read=async path=>{
+      try{
+        const response=await fetch(`${origin}/data/${path}/${encodeURIComponent(lawd)}.json`,{cache:'no-store'});
+        if(!response.ok)return {data:null,ttl:response.status===404?CACHE_TTL_MS:60_000};
+        return {data:await response.json(),ttl:CACHE_TTL_MS};
+      }catch{return {data:null,ttl:60_000};}
+    };
+    const [hubResult,naverResult,kbTypesResult]=await Promise.all([
+      /^\d{5}$/.test(lawd)?read('supply-area'):Promise.resolve({data:null,ttl:CACHE_TTL_MS}),
+      read('supply-area-naver'),
+      read('complex-type-households'),
+    ]);
+    const map=new Map(Object.entries(hubResult.data?.items||{}).map(([n,t])=>[norm(n),t]));
+    return {
+      data:{map,naver:naverResult.data,kbTypes:kbTypesResult.data},
+      ttl:Math.min(hubResult.ttl,naverResult.ttl,kbTypesResult.ttl),
+    };
+  })();
+  caches.set(key,{pending});
+  try{
+    const loaded=await pending;
+    caches.delete(key);caches.set(key,{data:loaded.data,expires:Date.now()+loaded.ttl});
+    while(caches.size>MAX_CACHE_ENTRIES)caches.delete(caches.keys().next().value);
+    return loaded.data;
+  }catch(error){caches.delete(key);throw error;}
 }
 export async function applySupplyAreaOverrides(items,lawd,origin) {
   items=excludeConfirmedPublicRental(items,lawd);

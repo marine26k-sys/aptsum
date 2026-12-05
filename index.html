@@ -94,6 +94,7 @@ try {
   *{margin:0;padding:0;box-sizing:border-box}
   body{font-family:'Noto Sans KR',sans-serif;background:var(--slate-bg);color:var(--ink);line-height:1.6;font-variant-numeric:tabular-nums;min-height:100vh;word-break:keep-all;overflow-wrap:break-word}
   .wrap{max-width:420px;margin:0 auto;padding:0 16px 60px;position:relative}
+  @media(min-width:900px){html.complex-mode:not(.complex-analysis) .wrap{max-width:1180px;padding-right:24px;padding-left:24px}html.complex-mode:not(.complex-analysis) #cmpLegend>span{flex:0 0 calc(50% - 5px)!important;width:calc(50% - 5px)!important}html.complex-mode:not(.complex-analysis) #cmpChart .chart-wrap{max-width:650px;margin:0 auto}}
   header{padding:10px 54px 10px 18px;text-align:center;background:linear-gradient(120deg,#102D3F,#17394B);border:1px solid rgba(255,255,255,.12);border-radius:17px;margin:10px 0 14px;box-shadow:0 8px 22px rgba(15,43,61,.10);position:relative}
   .logo{display:inline-flex;align-items:center;gap:11px;color:#fff;text-align:left}
   .brand-mark{flex:none;width:27px;height:27px;color:#83D1D2}
@@ -5508,7 +5509,7 @@ async function acShow(input){
   if(!cmpRow&&mode==='complex'){
     try{
       if(q.length<2){ac.innerHTML='<div class="ac-msg">단지명을 두 글자 이상 입력해 주세요.</div>';return;}
-      const {hits:result}=await complexSearchTargets(input.value.trim(),[],true,input);
+      const {hits:result}=await complexSearchTargets(input.value.trim(),[],true,input,true);
       if(acInput!==input || input.value.trim().replace(/\s/g,'')!==q)return;
       ac.replaceChildren();
       if(!result.length){ac.innerHTML='<div class="ac-msg">일치하는 단지를 찾지 못했습니다</div>';return;}
@@ -6123,7 +6124,7 @@ async function loadComplexSearchIndex(){
  }
  return complexSearchIndexPromise;
 }
-async function complexSearchTargets(name,targets,includePartial=false,input=null){
+async function complexSearchTargets(name,targets,includePartial=false,input=null,excludeRental=false){
  const index=await loadComplexSearchIndex();
  const searchTargets=targets?.length?targets:[...new Map(index.map(x=>[x.lawd,{lawd:x.lawd,name:x.region||regionNameByLawd(x.lawd)}])).values()];
  const searchText=String(name).replace(/\s*\[[^\]]+\]\s*$/,'').trim();
@@ -6131,7 +6132,16 @@ async function complexSearchTargets(name,targets,includePartial=false,input=null
  const picked=input|| (typeof document==='undefined'?null:document.getElementById('q'));
  const selectedLawd=!includePartial && typeof mode!=='undefined' && (mode==='complex'||mode==='compare') && picked?.dataset.pickedName===name ? picked.dataset.pickedLawd : null;
  const selectedDong=!includePartial?String(name).match(/\[([^\]]+)\]\s*$/)?.[1]:null;
- const rows=index.filter(x=>allowed.has(x.lawd)&&norm(x.name)!==norm(x.umd)&&(!selectedLawd||x.lawd===selectedLawd)&&(!selectedDong||norm(x.umd)===norm(selectedDong))),aptNames=x=>[x.name,...(x.names||[])].filter(Boolean),exact=rows.filter(x=>aptNames(x).some(n=>norm(n)===q));
+ const rows=index.filter(x=>allowed.has(x.lawd)&&norm(x.name)!==norm(x.umd)&&(!selectedLawd||x.lawd===selectedLawd)&&(!selectedDong||norm(x.umd)===norm(selectedDong)));
+ const isRentalName=value=>String(value||'').replace(/토지임대부/g,'').includes('임대');
+ const aptNames=x=>{
+  const names=[x.name,...(x.names||[])].filter(Boolean);
+  if(!excludeRental)return names;
+  // 단지 분석에서 임대 전용 단지와 그 별칭은 검색 후보에서 제외한다.
+  if(isRentalName(x.name))return [];
+  return names.filter(name=>!isRentalName(name));
+ };
+ const exact=rows.filter(x=>aptNames(x).some(n=>norm(n)===q));
  let hits=!includePartial&&exact.length?exact:rows.filter(x=>aptNames(x).some(n=>norm(n).includes(q)));
  // 붙여 쓴 검색어도 이름 안의 여러 연속 조각으로 나눠 찾는다.
  // 예: '평촌푸르지오' → '평촌' + '푸르지오', '중흥더센트럴' → '중흥' + '더센트럴'.
@@ -6283,7 +6293,7 @@ async function runSearch(opts){
     try{
       const qInput=document.getElementById('q');
       const query=qInput.dataset.pickedApt||name.replace(/\s*\[[^\]]+\]\s*$/,'');
-      const {hits:candidates}=await complexSearchTargets(qInput.value.trim(),[],false,qInput);
+      const {hits:candidates}=await complexSearchTargets(qInput.value.trim(),[],false,qInput,true);
       if(myToken!==searchToken)return;
       const savedKey=qInput.dataset.pickedKey||'';
       const selected=matchPickedComplexCandidate(candidates,query,qInput);
@@ -8496,8 +8506,9 @@ function fitCompareSummaryTables(){
     const cols=table.querySelectorAll('col');
     const count=cols.length-1;
     if(!available||count<1)return;
-    const labelWidth=available<360?70:90;
-    const dataWidth=(available-labelWidth)/Math.min(2,count);
+    const labelWidth=available<360?70:available>=760?120:90;
+    const visibleCount=available>=760?count:Math.min(2,count);
+    const dataWidth=(available-labelWidth)/visibleCount;
     table.style.width=`${labelWidth+dataWidth*count}px`;
     cols[0].style.width=`${labelWidth}px`;
     [...cols].slice(1).forEach(col=>{col.style.width=`${dataWidth}px`;});
