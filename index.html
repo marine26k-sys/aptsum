@@ -518,7 +518,7 @@ try {
   .analysis-select-slider input[type=range]{display:block;width:100%;margin:6px 0 2px;accent-color:var(--teal)}
   .analysis-filter-group{margin:8px 0 2px;padding:8px 12px 4px;border:1px solid var(--line);border-radius:12px;background:#fff}
   .analysis-filter-group.unified>.ls-filters{margin:0;padding:6px 0 8px;border:0;border-radius:0;background:transparent;box-shadow:none}
-  .analysis-filter-group.complex-period-only>.ls-filters:not(#monthsNSlider){display:none!important}
+  .analysis-filter-group.analysis-period-only>.ls-filters:not(#monthsNSlider){display:none!important}
   #listingGapInvestmentFilters .slider-form-control .ls-dual{width:100%}
   #listingGapFilters .ls-row label{display:grid;width:100%;min-width:0;box-sizing:border-box;grid-template-columns:80px minmax(0,1fr);align-items:center;gap:10px}
   #listingGapFilters .listing-gap-label{font-size:11px;line-height:1.35;font-weight:700;color:var(--sub)}
@@ -1130,7 +1130,7 @@ try {
     <input class="q" id="q" type="text" placeholder="단지명 검색 (예: 동아 / 성수동 동아)" aria-label="단지명 검색" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();search()}" style="width:100%" autocomplete="off">
     <div id="complexSearchHelp" class="complex-search-help" role="note"><div class="search-help-step"><span class="search-help-number">1</span><span><b class="search-help-copy">단지명만</b> 입력해 검색</span></div><div class="search-help-step"><span class="search-help-number">2</span><span>결과가 없으면 <b class="search-help-copy">지역명 + 단지명</b>으로 검색</span></div><div class="search-help-step"><span class="search-help-number">3</span><span class="search-help-example"><code>동아</code><span>→</span><code>성수동 동아</code></span></div><div class="search-help-scope">서울 · 경기 · 인천 · 부산 검색 가능</div></div>
     <div id="cmpRows" style="display:none"></div>
-    <button id="addRow" onclick="addCmpRow()" style="display:none;background:none;border:1.5px dashed var(--line);border-radius:12px;padding:7px;font-size:12px;font-weight:700;color:var(--sub);font-family:inherit;cursor:pointer">+ 단지 추가 (최대 4개)</button>
+    <button id="addRow" onclick="addCmpRow()" style="display:none;background:none;border:1.5px dashed var(--line);border-radius:12px;padding:7px;font-size:12px;font-weight:700;color:var(--sub);font-family:inherit;cursor:pointer">+ 단지 추가 (최대 5개)</button>
     <div id="compareSearchHelp" class="complex-search-help" role="note"><div class="search-help-step"><span class="search-help-number">1</span><span><b class="search-help-copy">단지명만</b> 입력해 검색</span></div><div class="search-help-step"><span class="search-help-number">2</span><span>결과가 없으면 <b class="search-help-copy">지역명 + 단지명</b>으로 검색</span></div><div class="search-help-step"><span class="search-help-number">3</span><span class="search-help-example"><code>동아</code><span>→</span><code>성수동 동아</code></span></div><div class="search-help-scope">서울 · 경기 · 인천 · 부산 검색 가능</div></div>
     <div id="recentCompareComplexes" hidden style="margin:5px 0 8px"></div>
       <div id="sliderFilterResetRow" style="display:none;justify-content:flex-end;gap:6px;margin:4px 0 6px"><button id="listingRegionReset" type="button" onclick="resetListingRegion()" style="border:1px solid var(--teal-light);border-radius:8px;background:#fff;color:var(--teal-dark);padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer">⌖ 지역 초기화</button><button id="listingFilterReset" type="button" onclick="resetAllSliderFilters()" style="border:1px solid var(--teal-light);border-radius:8px;background:var(--teal-light-soft);color:var(--teal-dark);padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer">↺ 필터 초기화</button></div>
@@ -2875,11 +2875,11 @@ function syncAnalysisSelectSliders(){
 }
 function syncAnalysisFilterGroup(){
   const group=document.getElementById('analysisFilterGroup');if(!group)return;
-  const complexPeriodOnly=mode==='complex';
+  const periodSliderOnly=mode==='complex'||mode==='compare';
   const unified=(mode==='region'&&regionRankView==='complex')||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='newhigh';
-  group.classList.toggle('complex-period-only',complexPeriodOnly);
-  group.classList.toggle('unified',unified||complexPeriodOnly);
-  group.style.display=unified||complexPeriodOnly?'':'none';
+  group.classList.toggle('analysis-period-only',periodSliderOnly);
+  group.classList.toggle('unified',unified||periodSliderOnly);
+  group.style.display=unified||periodSliderOnly?'':'none';
 }
 // Touch scrolling and a light tap must not change an age filter.
 function guardAgeSliderTouch(input,refresh){
@@ -3330,7 +3330,7 @@ function regionSelectHTML(){
 }
 function addCmpRow(){
   const rows = document.querySelectorAll('.cmp-row');
-  if(rows.length >= 4) return;
+  if(rows.length >= 5) return;
   const div = document.createElement('div');
   div.className = 'cmp-row';
   // 조회 범위는 전국 자동완성 후보로 정하고, 기존 공유 링크 복원을 위해 지역 코드는 hidden select에 보관한다.
@@ -8357,8 +8357,8 @@ function addRecentCompareComplex(x){
     const scope=r.querySelector('select').value;
     return r.querySelector('input').value.trim()===query&&(scope===x.lawd||(isAllScope(scope)&&lawdsOfScope(scope).some(t=>t.lawd===x.lawd)));
   })||rows.find(r=>!r.querySelector('input').value.trim());
-  if(!row&&rows.length<4){addCmpRow();rows=[...document.querySelectorAll('.cmp-row')];row=rows.at(-1);}
-  if(!row){showError('비교 단지는 최대 4개입니다. 기존 단지를 삭제한 뒤 추가해 주세요.');return;}
+  if(!row&&rows.length<5){addCmpRow();rows=[...document.querySelectorAll('.cmp-row')];row=rows.at(-1);}
+  if(!row){showError('비교 단지는 최대 5개입니다. 기존 단지를 삭제한 뒤 추가해 주세요.');return;}
   const input=row.querySelector('input');setCmpRowLawd(row,x.lawd);input.value=query;input.dataset.pickedLawd=x.lawd;input.dataset.pickedName=query;
   if(x.area){
     persistCmpArea(x,x.area);
