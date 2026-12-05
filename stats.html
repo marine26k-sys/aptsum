@@ -352,7 +352,7 @@ function subRow(s, usage, usageError=""){
         <code style="margin-left:auto;font-size:13px;font-weight:800;letter-spacing:.5px;color:var(--navy)${s.revoked?";text-decoration:line-through;opacity:.5":""}">${esc(s.code)}</code>
       </div>
       <div style="font-size:11px;color:var(--sub);margin:3px 0 6px">
-        만료 ${s.expiresAt ? fmtDay(s.expiresAt) : "무기한"} · 최근 30일 기기 ${s.devices}대${warn} · ${agoText(s.lastSeen)}
+        ${s.paymentNumber ? `결제 ${s.paymentNumber}번째` : s.paymentIssued ? "결제 순번 미기록" : "수동 발급"} · 만료 ${s.expiresAt ? fmtDay(s.expiresAt) : "무기한"} · 최근 30일 기기 ${s.devices}대${warn} · ${agoText(s.lastSeen)}
       </div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center">
         <input type="date" value="${toDateInput(s.expiresAt)}" data-exp="${esc(s.id)}" aria-label="${esc(s.name)} 만료일" style="width:112px;padding:3px 4px;border:1.5px solid var(--line);border-radius:6px;font:inherit;font-size:11px">
@@ -461,6 +461,7 @@ function appRow(a){
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <b style="font-size:12.5px;color:var(--ink)">${a.unmatched ? "신청서 없음" : esc(a.email)}</b>
         <span style="font-size:10.5px;font-weight:800;color:${st[1]}">${st[0]}</span>
+        ${a.paymentNumber ? `<span style="font-size:10.5px;font-weight:800;color:var(--teal-dark)">${a.paymentNumber}번째 결제</span>` : ""}
         ${a.code ? `<code style="margin-left:auto;font-size:12.5px;font-weight:800;color:var(--navy)">${esc(a.code)}</code>` : ""}
       </div>
       <div style="font-size:11px;color:var(--sub);margin:2px 0 4px">${appWhen(a.createdAt)} · ${esc(appPhone(a))} · ${appPriceBadge(a)} · ${appHasMail(a) ? "선별 메일 포함" : "실매물 이용권"}${a.expiresAt ? ` · 만료 ${fmtDay(a.expiresAt)}` : ""}</div>
@@ -481,6 +482,7 @@ function appLine(a){
         <span style="color:var(--sub)">${appWhen(a.createdAt)}</span>
         <b style="color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px">${a.unmatched ? "신청서 없음" : esc(a.email || "네이버 실매물 이용권")}</b>
         <span style="font-weight:800;color:${st[1]}">${st[0]}</span>
+        ${a.paymentNumber ? `<span style="font-weight:800;color:var(--teal-dark)">${a.paymentNumber}번째 결제</span>` : ""}
         ${a.code ? `<code style="margin-left:auto;font-weight:800;color:var(--navy)">${esc(a.code)}</code>` : ""}
       </div>
       <div style="color:var(--sub)">${appPriceBadge(a)} · ${appHasMail(a) ? "선별 메일 포함" : "실매물 탭만"} · ${esc(appPhone(a))}${a.region ? ` · ${esc(a.region)} · ${esc(a.budget)}` : ""}</div>

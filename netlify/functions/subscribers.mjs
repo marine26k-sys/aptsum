@@ -20,6 +20,8 @@ function view(sub, seen = []) {
   return {
     id: sub.id, name: sub.name, code: sub.code, createdAt: sub.createdAt, expiresAt: sub.expiresAt || null,
     revoked: !!sub.revoked, devices: seen.length, lastSeen: seen.length ? Math.max(...seen) : null,
+    paymentNumber: Number.isInteger(sub.paymentNumber) && sub.paymentNumber > 0 ? sub.paymentNumber : null,
+    paymentIssued: !!sub.orderId,
   };
 }
 

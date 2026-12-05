@@ -24,6 +24,7 @@ function adminView(app, sub) {
     region: app.region, budget: app.budget, size: app.size, movein: app.movein, condition: app.condition,
     phone: app.phone, email: app.email, paidAt: app.paidAt, delivered: !!app.delivered, unmatched: !!app.unmatched,
     code: sub?.code || null, expiresAt: sub?.expiresAt || null,
+    paymentNumber: Number.isInteger(sub?.paymentNumber) && sub.paymentNumber > 0 ? sub.paymentNumber : null,
   };
 }
 
