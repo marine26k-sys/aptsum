@@ -17,16 +17,30 @@ test('presale supply correction preserves raw exclusive areas when another KB ty
  assert.equal(deals.length,2);
  assert.ok(deals.every(t=>t.area===110.4045&&t.py===45&&t.d==='31'));
 });
-test('runtime refreshes changed supply mappings after one minute',async()=>{
+test('runtime refreshes changed supply mappings after the five-minute cache expires',async()=>{
  const priorFetch=globalThis.fetch,priorNow=Date.now;let now=1_000,supply=232;
  try{
   Date.now=()=>now;
   globalThis.fetch=async url=>url.includes('supply-area-naver')?Response.json([{...row,supplyArea:supply}]):Response.json({items:{}});
   const items=[{apt:'단지',area:194.98,py:77}];
   assert.equal((await applySupplyAreaOverrides(items,'41173','https://refresh-calibration.test'))[0].py,70);
-  supply=250;now+=61_000;
+  supply=250;now+=299_999;
+  assert.equal((await applySupplyAreaOverrides(items,'41173','https://refresh-calibration.test'))[0].py,70);
+  now+=2;
   assert.equal((await applySupplyAreaOverrides(items,'41173','https://refresh-calibration.test'))[0].py,75);
  }finally{globalThis.fetch=priorFetch;Date.now=priorNow;}
+});
+test('parallel first lookups all receive the supply mapping data',async()=>{
+ const priorFetch=globalThis.fetch;
+ try{
+  globalThis.fetch=async url=>{
+   await new Promise(resolve=>setTimeout(resolve,5));
+   return url.includes('supply-area-naver')?Response.json([{...row,supplyArea:232}]):Response.json({items:{}});
+  };
+  const items=[{apt:'단지',area:194.98,py:77}];
+  const results=await Promise.all(Array.from({length:4},()=>applySupplyAreaOverrides(items,'41173','https://parallel-calibration.test')));
+  assert.deepEqual(results.map(result=>result[0].py),[70,70,70,70]);
+ }finally{globalThis.fetch=priorFetch;}
 });
 test('Pyeongchon Xi Persnity KB type mapping covers presale decimal precision',()=>{
  const kb=JSON.parse(readFileSync(new URL('../data/complex-type-households/41173.json',import.meta.url)));
