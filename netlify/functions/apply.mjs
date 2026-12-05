@@ -7,6 +7,7 @@
 //   POST {action:"delivered", id, delivered}  맞춤 선별 메일 보냄 표시(관리자)
 //   POST {action:"cancel", id}           결제 대기 신청서를 결제 취소로 정리(관리자)
 import { hasValidStatsSession, subscriberCookie } from "../../shared/sessions.mjs";
+import { paymentSequences } from "../../shared/payment-sequences.mjs";
 import { createLoginThrottle, tooManyAttempts } from "../../shared/login-throttle.mjs";
 import { getSubscriber, isActive, createPersonalSession, touchDevice } from "../../shared/subscribers.mjs";
 import {
@@ -18,12 +19,15 @@ export const config = { path: "/api/apply" };
 const json = (body, { status = 200, headers = {} } = {}) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store", Vary: "Cookie", ...headers } });
 
-function adminView(app, sub) {
+function adminView(app, sub, paymentNumber = null) {
   return {
     id: app.id, createdAt: app.createdAt, status: app.status, price: app.price, product: app.product || "selection", includesMail: includesSelectionMail(app),
     region: app.region, budget: app.budget, size: app.size, movein: app.movein, condition: app.condition,
     phone: app.phone, email: app.email, paidAt: app.paidAt, delivered: !!app.delivered, unmatched: !!app.unmatched,
     code: sub?.code || null, expiresAt: sub?.expiresAt || null,
+    paymentNumber: Number.isInteger(app.paymentNumber) && app.paymentNumber > 0 ? app.paymentNumber
+      : Number.isInteger(sub?.paymentNumber) && sub.paymentNumber > 0 ? sub.paymentNumber
+      : Number.isInteger(paymentNumber) && paymentNumber > 0 ? paymentNumber : null,
   };
 }
 
@@ -53,6 +57,8 @@ export default async (request, context) => {
     if (!hasValidStatsSession(request, secret)) return json({ error: "stats_auth_required" }, { status: 401 });
     const { blobs } = await store.list({ prefix: "app:" });
     const apps = (await Promise.all(blobs.map((b) => store.get(b.key, { type: "json", consistency: "strong" })))).filter(Boolean);
+    // 기존 결제도 신청서 보관기간 안에 남아 있는 동일 번호 결제를 시간순으로 세어 표시한다.
+    const paymentNumbers = paymentSequences(apps);
     // 결제 안 하고 나간 신청서(7일 지난 pending)와, 보유 기간(이용 기간 + 1개월, 개인정보처리방침)이 지난 신청서는 지운다
     const now = Date.now();
     const stale = apps.filter((a) => now - a.createdAt > (a.status === "pending" ? 7 : cfg.days + 31) * 86400000);
@@ -67,7 +73,7 @@ export default async (request, context) => {
     }));
     const live = apps.filter((a) => !stale.includes(a)).sort((a, b) => b.createdAt - a.createdAt);
     const subs = await Promise.all(live.map((a) => (a.subId ? getSubscriber(a.subId) : null)));
-    return json({ applications: live.map((a, i) => adminView(a, subs[i])), paymentEnabled: cfg.paymentEnabled });
+    return json({ applications: live.map((a, i) => adminView(a, subs[i], paymentNumbers.get(a.id))), paymentEnabled: cfg.paymentEnabled });
   }
 
   if (request.method !== "POST") return json({ error: "method_not_allowed" }, { status: 405, headers: { Allow: "GET, POST" } });
