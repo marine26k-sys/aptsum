@@ -115,7 +115,10 @@ export function applyKBTypeSupplyPyeong(items, shard) {
 async function load(origin,lawd) {
   const key = `${origin}|${lawd}`;
   const cached = caches.get(key);
-  if(cached?.pending)return cached.pending;
+  // 여러 월 조회가 같은 보정표 로딩을 기다릴 때도 호출자에게는 보정표 데이터만 반환한다.
+  // pending 자체는 캐시 만료 시간과 데이터가 담긴 래퍼를 resolve하므로 그대로 돌려주면
+  // 병렬 호출들이 map/naver/kbTypes를 못 받아 해당 월 거래가 실패 처리된다.
+  if(cached?.pending)return cached.pending.then(loaded=>loaded.data);
   if(cached && cached.expires > Date.now()){
     caches.delete(key);caches.set(key,cached);return cached.data;
   }
