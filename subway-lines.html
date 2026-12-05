@@ -91,6 +91,7 @@
 <!-- Google AdSense(2026.09) — 사이트 연결·자동 광고용 코드. 광고 표시 여부·위치는 애드센스 관리 화면(광고 → 자동 광고)에서 켜고 끈다. -->
 
 <link rel="stylesheet" href="/assets/page-header.css">
+<script src="/assets/subscriber-session.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -174,6 +175,12 @@ function restoreState(){
 }
 
 async function load(){
+  const session = await aptsumSession.check();
+  const access = session.ok ? await session.json().catch(() => ({})) : {};
+  if(access.subscribed !== true || access.master !== true){
+    $("#app").innerHTML = `<div class="empty">비공개 탭입니다. 운영자 인증 후 이용할 수 있습니다.<br><a href="/" style="display:inline-block;margin-top:12px;color:var(--teal-dark)">메인 화면으로 이동</a></div>`;
+    return;
+  }
   try{
     // PR 원본 ref의 CDN 캐시가 이전 커밋을 돌려줄 수 있으므로 프리뷰는
     // 해당 배포에 포함된 데이터를 읽는다. 운영은 기존 GitHub 자동 갱신을 유지한다.
