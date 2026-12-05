@@ -28,6 +28,16 @@ export const TAB_IDS = [
   "tabApply", "tabBusiness", "tabMoveIn", "tabREBPrices", "tabREBWeeklyIndex",
 ];
 const TAB_SET = new Set(TAB_IDS);
+// 한 메뉴 아래 선택지가 있는 탭은 메뉴 단위 한 항목으로 센다.
+// 예: 단지 랭킹 진입과 기본 '단지' 선택은 같은 기능이므로 합산 중복하지 않는다.
+const TAB_CANONICAL = new Map([
+  ["tabRComplex", "tabR"], ["tabRPrice", "tabR"],
+  ["tabNH7", "tabNH"],
+  ["tabUVAnnual", "tabUV"], ["tabUVShort", "tabUV"], ["tabUVInversion", "tabUV"],
+  ["tabLASK", "tabRegionalChange"], ["tabREBWeeklyIndex", "tabRegionalChange"],
+  ["tabREBPrices", "tabRegionalChange"], ["tabMoveIn", "tabRegionalChange"],
+]);
+const canonicalTabId = (tab) => TAB_CANONICAL.get(tab) || tab;
 const MAX_RETRIES = 8;
 const KEEP_COUNT_DAYS = 60;
 
@@ -55,11 +65,12 @@ async function update(store, key, fn) {
 
 // 이번 요청에서 새로 센 탭만 돌려준다(같은 방문자가 이미 보낸 탭은 뺀다)
 export async function recordTabs(store, day, visitor, tabs) {
-  let fresh = tabs;
+  // 부모 메뉴와 그 하위 선택지를 같은 항목으로 정규화한 뒤 중복을 판정한다.
+  let fresh = [...new Set(tabs.map(canonicalTabId))];
   if (visitor) {
     await update(store, `seen:${day}`, (seen) => {
-      const had = new Set((seen[visitor] || "").split(",").filter(Boolean));
-      fresh = tabs.filter((t) => !had.has(t));
+      const had = new Set((seen[visitor] || "").split(",").filter(Boolean).map(canonicalTabId));
+      fresh = fresh.filter((t) => !had.has(t));
       if (!fresh.length) return false;
       seen[visitor] = [...had, ...fresh].join(",");
     });
@@ -94,9 +105,26 @@ export default async (req, context) => {
 
   const days = Array.from({ length: 30 }, (_, i) => ymd(now - i * 86400000)); // [오늘, 어제, ...]
   const counts = await Promise.all(days.map((d) => store.get(`count:${d}`, { type: "json", consistency: "strong" }).catch(() => null)));
+  const groups = [
+    ["tabR", ["tabR", "tabRComplex", "tabRPrice"]],
+    ["tabNH", ["tabNH", "tabNH7"]],
+    ["tabUV", ["tabUV", "tabUVAnnual", "tabUVShort", "tabUVInversion"]],
+    ["tabRegionalChange", ["tabRegionalChange", "tabLASK", "tabREBWeeklyIndex", "tabREBPrices", "tabMoveIn"]],
+  ];
+  const groupedIds = new Set(groups.flatMap(([, ids]) => ids));
   const sum = (n) => {
     const out = {};
-    for (const c of counts.slice(0, n)) for (const [t, v] of Object.entries(c || {})) out[t] = (out[t] || 0) + v;
+    for (const c of counts.slice(0, n)) {
+      for (const [parent, ids] of groups) {
+        // 이전 집계에는 부모/하위 ID가 각각 저장되어 중복될 수 있어 날짜별 최댓값으로 이어 붙인다.
+        // 새 집계는 POST 때 부모 ID 하나로 기록되므로 이후에는 정확한 메뉴 단위 수치가 쌓인다.
+        const value = Math.max(0, ...ids.map((id) => c?.[id] || 0));
+        if (value) out[parent] = (out[parent] || 0) + value;
+      }
+      for (const [t, v] of Object.entries(c || {})) {
+        if (!groupedIds.has(t)) out[t] = (out[t] || 0) + v;
+      }
+    }
     return out;
   };
   // 같은 기간 메인 페이지 방문자 수(/api/visits가 쌓는 장부) — 비율의 분모
