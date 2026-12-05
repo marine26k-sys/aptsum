@@ -3544,24 +3544,6 @@ async function fetchChunksLimited(chunks, fetchFn, lawd){
   }
   return results;
 }
-async function fetchAndCacheMonths(cache,chunks,fetchFn,lawd,now){
-  const token=searchToken;
-  const applyResults=settled=>{
-    const retry=[];
-    for(const {chunk,items} of settled){
-      applyMonthResults(cache,chunk,items,now);
-      const failed=items===null?chunk:chunk.filter(ym=>items.failedMonths?.includes(ym));
-      if(failed.length)retry.push(failed);
-    }
-    return retry;
-  };
-  const retry=applyResults(await fetchChunksLimited(chunks,fetchFn,lawd));
-  // 월별 API가 일시 오류로 반환한 달만 한 번 더 조회한다. 재실패한 달은
-  // 캐시에 기록하지 않아 다음 검색에서도 다시 시도할 수 있게 둔다.
-  if(retry.length&&token===searchToken&&!searchAbortController?.signal?.aborted){
-    applyResults(await fetchChunksLimited(retry,fetchFn,lawd));
-  }
-}
 
 async function ensureMonths(lawd, n){
   lsLoad(lawd);
@@ -3585,8 +3567,12 @@ async function ensureMonths(lawd, n){
     const chunks = [];
     if(freshMs.length) chunks.push(freshMs);
     for(let i=0;i<stableMs.length;i+=12) chunks.push(stableMs.slice(i,i+12));
-    // 실패한 달만 한 번 재시도하고, 재실패한 달은 캐시하지 않는다.
-    await fetchAndCacheMonths(cache,chunks,postFetch,lawd,now);
+    const settled = await fetchChunksLimited(chunks, postFetch, lawd);
+    // 실패한 청크(items===null)는 캐시하지 않고 그대로 남겨둬 다음 조회 때 다시 시도한다 —
+    // 성공한 달만 캐시해야 이 지역의 나머지 정상 데이터가 실패한 달 때문에 통째로 사라지지 않는다.
+    for(const {chunk, items} of settled){
+      applyMonthResults(cache, chunk, items, now);
+    }
     lsSave(lawd);
   }
   return yms.flatMap(ym => cache[ym] ? cache[ym].items : []);
@@ -3659,7 +3645,11 @@ async function ensureMonthsP(lawd, n){
     const chunks = [];
     if(freshMs.length) chunks.push(freshMs);
     for(let i=0;i<stableMs.length;i+=12) chunks.push(stableMs.slice(i,i+12));
-    await fetchAndCacheMonths(cache,chunks,postFetchP,lawd,now);
+    const settled = await fetchChunksLimited(chunks, postFetchP, lawd);
+    // 실패한 청크는 캐시하지 않고 남겨둬 다음 조회 때 재시도 (매매 캐시 ensureMonths와 동일한 정책)
+    for(const {chunk, items} of settled){
+      applyMonthResults(cache, chunk, items, now);
+    }
     lsSaveP(lawd);
   }
   return yms.flatMap(ym => cache[ym] ? cache[ym].items : []);
@@ -3733,7 +3723,11 @@ async function ensureMonthsJ(lawd, n){
     const chunks = [];
     if(freshMs.length) chunks.push(freshMs);
     for(let i=0;i<stableMs.length;i+=12) chunks.push(stableMs.slice(i,i+12));
-    await fetchAndCacheMonths(cache,chunks,postFetchJ,lawd,now);
+    const settled = await fetchChunksLimited(chunks, postFetchJ, lawd);
+    // 실패한 청크는 캐시하지 않고 남겨둬 다음 조회 때 재시도 (매매 캐시 ensureMonths와 동일한 정책)
+    for(const {chunk, items} of settled){
+      applyMonthResults(cache, chunk, items, now);
+    }
     lsSaveJ(lawd);
   }
   return yms.flatMap(ym => cache[ym] ? cache[ym].items : []);
