@@ -518,6 +518,7 @@ try {
   .analysis-select-slider input[type=range]{display:block;width:100%;margin:6px 0 2px;accent-color:var(--teal)}
   .analysis-filter-group{margin:8px 0 2px;padding:8px 12px 4px;border:1px solid var(--line);border-radius:12px;background:#fff}
   .analysis-filter-group.unified>.ls-filters{margin:0;padding:6px 0 8px;border:0;border-radius:0;background:transparent;box-shadow:none}
+  .analysis-filter-group.analysis-period-only>.ls-filters:not(#monthsNSlider){display:none!important}
   #listingGapInvestmentFilters .slider-form-control .ls-dual{width:100%}
   #listingGapFilters .ls-row label{display:grid;width:100%;min-width:0;box-sizing:border-box;grid-template-columns:80px minmax(0,1fr);align-items:center;gap:10px}
   #listingGapFilters .listing-gap-label{font-size:11px;line-height:1.35;font-weight:700;color:var(--sub)}
@@ -1129,9 +1130,9 @@ try {
     <input class="q" id="q" type="text" placeholder="단지명 검색 (예: 동아 / 성수동 동아)" aria-label="단지명 검색" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();search()}" style="width:100%" autocomplete="off">
     <div id="complexSearchHelp" class="complex-search-help" role="note"><div class="search-help-step"><span class="search-help-number">1</span><span><b class="search-help-copy">단지명만</b> 입력해 검색</span></div><div class="search-help-step"><span class="search-help-number">2</span><span>결과가 없으면 <b class="search-help-copy">지역명 + 단지명</b>으로 검색</span></div><div class="search-help-step"><span class="search-help-number">3</span><span class="search-help-example"><code>동아</code><span>→</span><code>성수동 동아</code></span></div><div class="search-help-scope">서울 · 경기 · 인천 · 부산 검색 가능</div></div>
     <div id="cmpRows" style="display:none"></div>
+    <button id="addRow" onclick="addCmpRow()" style="display:none;background:none;border:1.5px dashed var(--line);border-radius:12px;padding:7px;font-size:12px;font-weight:700;color:var(--sub);font-family:inherit;cursor:pointer">+ 단지 추가 (최대 5개)</button>
     <div id="compareSearchHelp" class="complex-search-help" role="note"><div class="search-help-step"><span class="search-help-number">1</span><span><b class="search-help-copy">단지명만</b> 입력해 검색</span></div><div class="search-help-step"><span class="search-help-number">2</span><span>결과가 없으면 <b class="search-help-copy">지역명 + 단지명</b>으로 검색</span></div><div class="search-help-step"><span class="search-help-number">3</span><span class="search-help-example"><code>동아</code><span>→</span><code>성수동 동아</code></span></div><div class="search-help-scope">서울 · 경기 · 인천 · 부산 검색 가능</div></div>
     <div id="recentCompareComplexes" hidden style="margin:5px 0 8px"></div>
-    <button id="addRow" onclick="addCmpRow()" style="display:none;background:none;border:1.5px dashed var(--line);border-radius:12px;padding:7px;font-size:12px;font-weight:700;color:var(--sub);font-family:inherit;cursor:pointer">+ 단지 추가 (최대 4개)</button>
       <div id="sliderFilterResetRow" style="display:none;justify-content:flex-end;gap:6px;margin:4px 0 6px"><button id="listingRegionReset" type="button" onclick="resetListingRegion()" style="border:1px solid var(--teal-light);border-radius:8px;background:#fff;color:var(--teal-dark);padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer">⌖ 지역 초기화</button><button id="listingFilterReset" type="button" onclick="resetAllSliderFilters()" style="border:1px solid var(--teal-light);border-radius:8px;background:var(--teal-light-soft);color:var(--teal-dark);padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer">↺ 필터 초기화</button></div>
     <div class="row2" id="subwayRow" style="display:none">
       <select id="subwayWalkMax" style="flex:1;min-width:0" onchange="if(sel.value)search()">
@@ -1751,7 +1752,7 @@ async function initFromURL(){
     listingGapSet(small,large);
   }
   if(m==='compare'){
-    const items = parseCmpShareItems(p.get('c'));
+    const items = parseCmpShareItems(p.get('c')).slice(0,5);
     document.getElementById('cmpRows').innerHTML='';
     items.forEach(c=>{ addCmpRow(); const rows=document.querySelectorAll('.cmp-row'); const r=rows[rows.length-1],input=r.querySelector('input'); setCmpRowLawd(r, c.lawd); input.value=c.name;input.dataset.pickedLawd=c.lawd;input.dataset.pickedName=c.name; });
     while(document.querySelectorAll('.cmp-row').length<2)addCmpRow();
@@ -2243,7 +2244,7 @@ function restoreView(vi){
   if(typeof syncRegionPickBtn === 'function') syncRegionPickBtn();
   if(inp.mode==='compare'){
     document.getElementById('cmpRows').innerHTML='';
-    inp.cmp.forEach(c=>{ addCmpRow(); const rows=document.querySelectorAll('.cmp-row'); const r=rows[rows.length-1],input=r.querySelector('input'); setCmpRowLawd(r, c.lawd); input.value=c.name;input.dataset.pickedLawd=c.lawd;input.dataset.pickedName=c.name; });
+    (inp.cmp||[]).slice(0,5).forEach(c=>{ addCmpRow(); const rows=document.querySelectorAll('.cmp-row'); const r=rows[rows.length-1],input=r.querySelector('input'); setCmpRowLawd(r, c.lawd); input.value=c.name;input.dataset.pickedLawd=c.lawd;input.dataset.pickedName=c.name; });
   }
   document.getElementById('listingNameQuery').value=inp.listingNameQuery||'';
   listingNameSelected=null;listingNameRestoreKey=inp.listingNameKey||'';
@@ -2639,7 +2640,7 @@ function applyNativeRegionInputs(inp){
   pyBandMultiSel=(inp.pym||[]).slice();renderPyBandMultiBtn();
   if(inp.mode==='compare'){
     document.getElementById('cmpRows').innerHTML='';
-    for(const c of inp.cmp||[]){addCmpRow();const rows=document.querySelectorAll('.cmp-row'),row=rows[rows.length-1],input=row.querySelector('input');setCmpRowLawd(row,c.lawd);input.value=c.name;input.dataset.pickedLawd=c.lawd;input.dataset.pickedName=c.name;}
+    for(const c of (inp.cmp||[]).slice(0,5)){addCmpRow();const rows=document.querySelectorAll('.cmp-row'),row=rows[rows.length-1],input=row.querySelector('input');setCmpRowLawd(row,c.lawd);input.value=c.name;input.dataset.pickedLawd=c.lawd;input.dataset.pickedName=c.name;}
   }
   syncRegionPickBtn();return true;
 }
@@ -2874,9 +2875,11 @@ function syncAnalysisSelectSliders(){
 }
 function syncAnalysisFilterGroup(){
   const group=document.getElementById('analysisFilterGroup');if(!group)return;
+  const periodSliderOnly=mode==='complex'||mode==='compare';
   const unified=(mode==='region'&&regionRankView==='complex')||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='newhigh';
-  group.classList.toggle('unified',unified);
-  group.style.display=unified?'':'none';
+  group.classList.toggle('analysis-period-only',periodSliderOnly);
+  group.classList.toggle('unified',unified||periodSliderOnly);
+  group.style.display=unified||periodSliderOnly?'':'none';
 }
 // Touch scrolling and a light tap must not change an age filter.
 function guardAgeSliderTouch(input,refresh){
@@ -2925,7 +2928,7 @@ function initializeAnalysisSelectSliders(){
   resetRow.after(...['listingOccupancyFilters','listingGapInvestmentFilters','analysisPyFilters','lsFilters','listingGapFilters'].map(id=>document.getElementById(id)));
   for(const [id,title] of [['monthsN','조회 기간'],['risePeriodN','비교 기간'],['priceBandPeriodN','비교 시점'],['floorMin','층수'],['subwayWalkMax','도보 시간'],['priceBandN','금액대'],['listingGapSmall','작은 평형'],['listingGapLarge','큰 평형']]){
     const select=document.getElementById(id),wrap=document.createElement('div');
-    wrap.className='ls-filters analysis-select-slider';wrap.style.display='none';
+    wrap.id=id+'Slider';wrap.className='ls-filters analysis-select-slider';wrap.style.display='none';
     wrap.innerHTML=`<div class="ls-hd"><span>${title}</span><b></b></div><div class="ls-control"><input type="range" min="0" step="1" aria-label="${title}"></div>`;
     select.after(wrap);
     const number=document.createElement('input');number.type='number';number.id=id+'Number';number.step='any';number.setAttribute('aria-label',title+' 직접 입력');
@@ -3327,15 +3330,21 @@ function regionSelectHTML(){
 }
 function addCmpRow(){
   const rows = document.querySelectorAll('.cmp-row');
-  if(rows.length >= 4) return;
+  if(rows.length >= 5){syncCmpAddButton();return;}
   const div = document.createElement('div');
   div.className = 'cmp-row';
   // 조회 범위는 전국 자동완성 후보로 정하고, 기존 공유 링크 복원을 위해 지역 코드는 hidden select에 보관한다.
   div.innerHTML = `<select style="display:none">${regionSelectHTML()}</select>
     <input type="text" placeholder="단지명 검색 (예: 동아 / 성수동 동아)" aria-label="단지명 검색" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();search()}" autocomplete="off">
-    <button class="rm" onclick="this.parentNode.remove()">×</button>`;
+    <button class="rm" onclick="this.parentNode.remove();syncCmpAddButton()">×</button>`;
   setCmpRowLawd(div, '');
   document.getElementById('cmpRows').appendChild(div);
+  syncCmpAddButton();
+}
+function syncCmpAddButton(){
+  const button=document.getElementById('addRow');if(!button)return;
+  button.disabled=document.querySelectorAll('.cmp-row').length>=5;
+  button.setAttribute?.('aria-disabled',String(button.disabled));
 }
 function renderCompareCandidates(input,hits){
   const row=input.closest('.cmp-row');if(!row)return;
@@ -7953,7 +7962,7 @@ async function loadCompareNearby(d,token=searchToken){
   const render=()=>{
     if(!box.isConnected||token!==searchToken)return;
     const rows=[['지하철','역 도보거리'],...levels.map(level=>[level,`${level==='초'?'초등학교':level==='중'?'중학교':'고등학교'} 거리`])];
-    box.innerHTML=`<table class="cmp-summary-table cmp-nearby-table"><colgroup><col>${d.complexes.map(()=>'<col>').join('')}</colgroup><thead><tr><th scope="col">비교 항목</th>${d.complexes.map((c,i)=>`<th scope="col"><span class="cmp-summary-heading"><span class="cmp-summary-dot" style="background:${CMP_COLORS[i%4]}"></span><span class="cmp-summary-name">${escCell(complexDisplayName(c.lawd,c.name,c.umd))}</span></span></th>`).join('')}</tr></thead><tbody>${rows.map(([level,label])=>`<tr><th scope="row">${label}</th>${d.complexes.map(c=>{const item=compareNearbyCache.get(`${c.lawd}|${c.name}|${c.umd||''}`)?.value;let value='확인 중…';if(item){if(level==='지하철'){const station=(item.stations||[]).filter(s=>Number.isFinite(s.walkDistance)&&s.walkDistance>0).sort((a,b)=>a.walkDistance-b.walkDistance)[0];value=station?`${escCell(station.name)}<br><b>도보 ${station.walkDistance.toLocaleString()}m${station.walkTime?` · 약 ${station.walkTime}분`:''}</b>`:item.stations?.length?'카카오 도보경로 확인 불가':'주변 역 자료 없음';}else{const school=item.schools?.[level];value=school?`${escCell(school.name)}${school.grade?` <small style="display:inline-flex;align-items:center;margin-left:3px;padding:0 5px;border-radius:999px;background:#dff3f2;color:var(--teal-dark);font-size:10px;font-weight:800;line-height:1.6;white-space:nowrap">학군 ${escCell(school.grade)}</small>`:''}<br><b>직선 ${Number(school.distance).toLocaleString()}m</b>`:'자료 없음';}}return `<td>${value}</td>`;}).join('')}</tr>`).join('')}</tbody></table>`;
+    box.innerHTML=`<table class="cmp-summary-table cmp-nearby-table"><colgroup><col>${d.complexes.map(()=>'<col>').join('')}</colgroup><thead><tr><th scope="col">비교 항목</th>${d.complexes.map((c,i)=>`<th scope="col"><span class="cmp-summary-heading"><span class="cmp-summary-dot" style="background:${CMP_COLORS[i%CMP_COLORS.length]}"></span><span class="cmp-summary-name">${escCell(complexDisplayName(c.lawd,c.name,c.umd))}</span></span></th>`).join('')}</tr></thead><tbody>${rows.map(([level,label])=>`<tr><th scope="row">${label}</th>${d.complexes.map(c=>{const item=compareNearbyCache.get(`${c.lawd}|${c.name}|${c.umd||''}`)?.value;let value='확인 중…';if(item){if(level==='지하철'){const station=(item.stations||[]).filter(s=>Number.isFinite(s.walkDistance)&&s.walkDistance>0).sort((a,b)=>a.walkDistance-b.walkDistance)[0];value=station?`${escCell(station.name)}<br><b>도보 ${station.walkDistance.toLocaleString()}m${station.walkTime?` · 약 ${station.walkTime}분`:''}</b>`:item.stations?.length?'카카오 도보경로 확인 불가':'주변 역 자료 없음';}else{const school=item.schools?.[level];value=school?`${escCell(school.name)}${school.grade?` <small style="display:inline-flex;align-items:center;margin-left:3px;padding:0 5px;border-radius:999px;background:#dff3f2;color:var(--teal-dark);font-size:10px;font-weight:800;line-height:1.6;white-space:nowrap">학군 ${escCell(school.grade)}</small>`:''}<br><b>직선 ${Number(school.distance).toLocaleString()}m</b>`:'자료 없음';}}return `<td>${value}</td>`;}).join('')}</tr>`).join('')}</tbody></table>`;
     fitCompareSummaryTables();
   };
   render();
@@ -8299,7 +8308,7 @@ function renderComplex(d){
 
 
 // ── 단지 비교 렌더링 ──
-const CMP_COLORS = ['#00828A','#DC2626','#0F2B3D','#D97706'];
+const CMP_COLORS = ['#00828A','#DC2626','#0F2B3D','#D97706','#7C3AED'];
 let cmpPyMap = {}; // cmpPyMap: 단지 인덱스 -> 선택 전용면적 정수
 
 function cmpAreaKey(c){return JSON.stringify([String(c.lawd||''),String(c.umd||''),String(c.name||'')]);}
@@ -8354,8 +8363,8 @@ function addRecentCompareComplex(x){
     const scope=r.querySelector('select').value;
     return r.querySelector('input').value.trim()===query&&(scope===x.lawd||(isAllScope(scope)&&lawdsOfScope(scope).some(t=>t.lawd===x.lawd)));
   })||rows.find(r=>!r.querySelector('input').value.trim());
-  if(!row&&rows.length<4){addCmpRow();rows=[...document.querySelectorAll('.cmp-row')];row=rows.at(-1);}
-  if(!row){showError('비교 단지는 최대 4개입니다. 기존 단지를 삭제한 뒤 추가해 주세요.');return;}
+  if(!row&&rows.length<5){addCmpRow();rows=[...document.querySelectorAll('.cmp-row')];row=rows.at(-1);}
+  if(!row){showError('비교 단지는 최대 5개입니다. 기존 단지를 삭제한 뒤 추가해 주세요.');return;}
   const input=row.querySelector('input');setCmpRowLawd(row,x.lawd);input.value=query;input.dataset.pickedLawd=x.lawd;input.dataset.pickedName=query;
   if(x.area){
     persistCmpArea(x,x.area);
@@ -8491,7 +8500,7 @@ function cmpSeries(d){
   return d.complexes.map((c,i)=>{
     const area = cmpPyMap[i];
     const p = c.pys.find(p=>p.area===area);
-    return { label:`${c.name}${p?' '+p.py+' (전용 '+p.area+')':''}`, color:CMP_COLORS[i%4], monthly: p? p.monthly : [] };
+    return { label:`${c.name}${p?' '+p.py+' (전용 '+p.area+')':''}`, color:CMP_COLORS[i%CMP_COLORS.length], monthly: p? p.monthly : [] };
   });
 }
 
@@ -8552,7 +8561,7 @@ function compareSummaryHTML(d){
   const date=t=>t?.ym?`${ymLabel(t.ym)}${Number(t.day)>0?'.'+String(t.day).padStart(2,'0'):''}`:'—';
   const deal=t=>t?`${money(t.price)} <span class="cmp-price-date">(${esc(date(t))})</span>${Number.isFinite(Number(t.floor))&&t.floor!==null&&t.floor!==undefined&&t.floor!==''?`<br><span style="color:var(--sub)">${esc(t.floor)}층</span>`:''}`:'—';
   const row=(label,fn,ym=null,className='')=>`<tr${className?` class="${className}"`:''}><th scope="row">${esc(label)}${ym?`<br><span class="cmp-price-date" style="font-weight:400">(${esc(ymLabel(ym))})</span>`:''}</th>${chosen.map(({c,p})=>`<td>${fn(c,p)}</td>`).join('')}</tr>`;
-  return `<table class="cmp-summary-table"><colgroup><col>${chosen.map(()=>'<col>').join('')}</colgroup><caption class="chart-note" style="text-align:left;padding:8px">단지별 선택 평형 기준 비교 · ${esc(d.period||'')}</caption><thead><tr><th scope="col">비교 항목</th>${d.complexes.map((c,i)=>`<th scope="col"><span class="cmp-summary-heading"><span class="cmp-summary-dot" style="background:${CMP_COLORS[i%4]}"></span><span class="cmp-summary-name">${esc(complexDisplayName(c.lawd,c.name,c.umd))}</span></span></th>`).join('')}</tr>${row('평수',(_c,p)=>p?`${esc(p.py)} (전용 ${esc(p.area)})`:'—',null,'cmp-size-row')}</thead><tbody>
+  return `<table class="cmp-summary-table"><colgroup><col>${chosen.map(()=>'<col>').join('')}</colgroup><caption class="chart-note" style="text-align:left;padding:8px">단지별 선택 평형 기준 비교 · ${esc(d.period||'')}</caption><thead><tr><th scope="col">비교 항목</th>${d.complexes.map((c,i)=>`<th scope="col"><span class="cmp-summary-heading"><span class="cmp-summary-dot" style="background:${CMP_COLORS[i%CMP_COLORS.length]}"></span><span class="cmp-summary-name">${esc(complexDisplayName(c.lawd,c.name,c.umd))}</span></span></th>`).join('')}</tr>${row('평수',(_c,p)=>p?`${esc(p.py)} (전용 ${esc(p.area)})`:'—',null,'cmp-size-row')}</thead><tbody>
     ${row('지역',c=>region(c))}
     ${row('준공·년차',c=>{const year=complexCompletionYear(c);return year?esc(complexBuildLabel(year)):esc(c.completionFallbackLabel||'—');})}
     ${row('세대수',c=>c.hh?.hhcnt>0?`${c.hh.hhcnt.toLocaleString()}세대`:'—')}
@@ -8578,9 +8587,9 @@ function drawCompare(d){
   document.getElementById('cmpLegend').innerHTML = d.complexes.map((c,i)=>{
     const opts = c.pys.slice().sort((a,b)=>a.area-b.area);
     const cur = cmpPyMap[i];
-    if(!opts.length) return `<span style="display:inline-flex;align-items:center;gap:5px;opacity:.4"><i style="background:${CMP_COLORS[i%4]}"></i>${esc(complexDisplayName(c.lawd,c.name,c.umd))} (거래 없음)</span>`;
+    if(!opts.length) return `<span style="display:inline-flex;align-items:center;gap:5px;opacity:.4"><i style="background:${CMP_COLORS[i%CMP_COLORS.length]}"></i>${esc(complexDisplayName(c.lawd,c.name,c.umd))} (거래 없음)</span>`;
     return `<span style="display:flex;align-items:center;flex-wrap:nowrap;gap:5px;width:100%;min-width:0">
-      <i style="background:${CMP_COLORS[i%4]};flex:none"></i><span class="cmp-legend-name" style="flex:1;min-width:0;white-space:nowrap">${esc(complexDisplayName(c.lawd,c.name,c.umd))}</span>
+      <i style="background:${CMP_COLORS[i%CMP_COLORS.length]};flex:none"></i><span class="cmp-legend-name" style="flex:1;min-width:0;white-space:nowrap">${esc(complexDisplayName(c.lawd,c.name,c.umd))}</span>
       <select onchange="selectCmpPyFor(${i}, this.value)" style="font-size:14px;font-weight:700;color:var(--navy);border:1.3px solid var(--line);border-radius:7px;padding:0 3px;background:#fff;width:128px;min-width:128px;max-width:100%;flex:none">
         ${opts.map(p=>`<option value="${p.area}"${p.area===cur?' selected':''}>${esc(p.py)} (전용 ${p.area})</option>`).join('')}
       </select>
