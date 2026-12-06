@@ -10,8 +10,10 @@ test('선별 메일 샘플 이름에 지역·금액대·평형대를 표시한�
 
 test('추천 안내·발송 안내·파일 항목을 분리된 안내 블록으로 보여준다',()=>{
  assert.equal((html.match(/class="sample-detail(?: sample-detail-fields)?"/g)||[]).length,3);
+ assert.equal((html.match(/aria-label="선별 메일 제공 항목"/g)||[]).length,1);
  for(const label of ['추천 표시','메일 발송','파일 내용'])assert.ok(html.includes(`<strong>${label}</strong>`));
  assert.match(html,/단지명 클릭 실매물 연동/);
+ assert.match(html,/white-space:normal;overflow-wrap:anywhere;word-break:keep-all/);
 });
 
 test('맞춤 선별 메일 제공 항목을 구분 문구 없이 일반 텍스트로 나열한다',()=>{
