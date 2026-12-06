@@ -7044,6 +7044,9 @@ function placeLabels(points, offsets, boxW, boxH, linePoints=[]){
 }
 
 function chartRangeDefaultStartIndex(monthCount){return Math.max(0,monthCount-13);}
+function chartMonthlyAverageDeals(trades,sizeKey,ym){
+  return trades.filter(t=>chartGroupMatches(t,sizeKey)&&String(t.date||'').startsWith(ym)&&!t.ex&&parseInt(t.floor,10)!==1).map(t=>t.amt);
+}
 function chartSVG(monthly, pyLabel, dataRef, priceLabel, sizeKey){
   dataRef = dataRef || lastData;
   priceLabel = priceLabel || '매매가';
@@ -7051,7 +7054,7 @@ function chartSVG(monthly, pyLabel, dataRef, priceLabel, sizeKey){
     let s = `<b>20${m.ym}</b> · 평균 <b>${m.avg.toFixed(1)}억</b> · 거래 ${m.n}건`;
     if(m.carriedFrom) s += `<br>거래 없음 · ${esc(m.carriedFrom)} 평균가 유지`;
     if(!m.carriedFrom && pyLabel && dataRef && dataRef.trades){
-      const deals = dataRef.trades.filter(t=>chartGroupMatches(t,sizeKey) && t.date.startsWith(m.ym) && !t.ex).map(t=>t.amt);
+      const deals = chartMonthlyAverageDeals(dataRef.trades,sizeKey,m.ym);
       if(deals.length>1) s += `<br>범위 ${Math.min(...deals).toFixed(1)}~${Math.max(...deals).toFixed(1)}억`;
       s += '<br><span style="opacity:.7">한 번 더 탭하면 개별 거래 보기</span>';
     }

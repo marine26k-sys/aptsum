@@ -27,11 +27,16 @@ test('chart month selectors calculate amount and rate and constrain endpoint ord
  assert.match(nodes.chartRangeResult.innerHTML,/24.03 → 24.04/);
 });
 test('chart period comparison defaults to the same month in the prior year',()=>{
- const ctx=vm.createContext({});
+ const ctx=vm.createContext({chartGroupMatches:(t,key)=>t.group===key});
  vm.runInContext(html.slice(html.indexOf('function chartRangeDefaultStartIndex('),html.indexOf('function chartSVG(')),ctx);
  assert.equal(ctx.chartRangeDefaultStartIndex(36),23); // 2026.12 end -> 2025.12 start
  assert.equal(ctx.chartRangeDefaultStartIndex(13),0);
  assert.match(html, /i===defaultRangeStart\?'selected':''/);
+ assert.deepEqual(Array.from(ctx.chartMonthlyAverageDeals([
+  {group:'g',date:'25.12.01',floor:1,amt:3.9},
+  {group:'g',date:'25.12.02',floor:7,amt:4.5},
+  {group:'g',date:'25.12.03',floor:10,amt:4.2,ex:'직거래'},
+ ],'g','25.12')),[4.5]);
 });
 test('price slider bounds adjust to region and include exact upper boundary',()=>{
  const nodes={lsAskMin:{min:0,max:50,value:0},lsAskMax:{min:0,max:50,value:49}};const ctx=vm.createContext({mode:'listingurgent',listingManualFacets:new Set(),document:{getElementById:id=>nodes[id]},lsHhBase:()=>300,lsSync(){},salePriceTenthFloor:value=>Math.floor(value*10+1e-8)/10,salePriceTenthCeil:value=>Math.ceil(value*10-1e-8)/10});
