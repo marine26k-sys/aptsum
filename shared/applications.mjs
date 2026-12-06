@@ -145,6 +145,28 @@ export function expiryDateAfter(days, now = Date.now()) {
   return new Date(now + 9 * 3600000 + days * 86400000).toISOString().slice(0, 10);
 }
 
+// Phone numbers identify a buyer for payment sequencing, but are never written to
+// this index. The payment event map makes PayApp retries idempotent.
+export async function recordPaymentNumber(store, secret, phone, paymentId, baseline = 0) {
+  const normalized = normalizePhone(phone);
+  if (!secret || !normalized || !paymentId) return null;
+  const customerKey = createHmac("sha256", secret).update(`payment-customer:${normalized}`).digest("base64url");
+  const eventKey = createHmac("sha256", secret).update(`payment-event:${paymentId}`).digest("base64url");
+  const key = `payment-count:${customerKey}`;
+  for (let attempt = 0; attempt < 64; attempt++) {
+    const prior = await store.getWithMetadata(key, { type: "json", consistency: "strong" });
+    const data = prior?.data || { count: Math.max(0, Number(baseline) || 0), events: {} };
+    if (data.events?.[eventKey]) return data.events[eventKey];
+    const number = (Number(data.count) || 0) + 1;
+    const next = { count: number, events: { ...(data.events || {}), [eventKey]: number } };
+    const result = prior
+      ? await store.setJSON(key, next, { onlyIfMatch: prior.etag })
+      : await store.setJSON(key, next, { onlyIfNew: true });
+    if (result.modified) return number;
+  }
+  throw new Error("payment_count_write_conflict");
+}
+
 async function getJSON(store, key) {
   return store.get(key, { type: "json", consistency: "strong" });
 }
@@ -240,13 +262,27 @@ export async function handleFeedback(p, {
         const claimed = await appStore.setJSON(`mul:${mulNo}`, { id: app.id }, { onlyIfNew: true });
         if (claimed && claimed.modified === false) return { ok: true, result: "already_issued" };
       }
+      const buyerPhone = phone || app.phone || "";
+      let previousPayments = 0;
+      if (buyerPhone) {
+        const { blobs } = await appStore.list({ prefix: "app:" });
+        const history = await Promise.all(blobs.map(({ key }) => getJSON(appStore, key).catch(() => null)));
+        previousPayments = history.filter(item => item && item.id !== app.id
+          && normalizePhone(item.phone) === buyerPhone && ["paid", "refunded"].includes(item.status)).length;
+      }
+      let paymentNumber = null;
+      try {
+        paymentNumber = await recordPaymentNumber(
+          subStore, env.SUBSCRIBER_SESSION_SECRET, buyerPhone, mulNo || orderId || app.id, previousPayments,
+        );
+      } catch { /* Payment sequence is informative; it must not block a confirmed purchase. */ }
       const [y, m, d] = expiryDateAfter(cfg.days, now).split("-");
       const sub = await createSubscriber({
         name: `${app.unmatched ? "결제" : "신청"} ${phone.slice(-4) || mulNo}`,
         expiresAt: Date.parse(`${y}-${m}-${d}T23:59:59+09:00`),
-        orderId: app.id, scope: "listings", product: product.id,
+        orderId: app.id, scope: "listings", product: product.id, paymentNumber,
       }, subStore);
-      Object.assign(app, { phone: phone || app.phone || "", status: "paid", subId: sub.id, paidAt: now, mulNo: mulNo || null });
+      Object.assign(app, { phone: buyerPhone, status: "paid", subId: sub.id, paidAt: now, mulNo: mulNo || null, paymentNumber });
       await appStore.setJSON(`app:${app.id}`, app);
       if (mulNo) await appStore.setJSON(`mul:${mulNo}`, { id: app.id });
       return { ok: true, result: app.unmatched ? "issued_unmatched" : "issued", subId: sub.id, appId: app.id };

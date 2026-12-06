@@ -42,6 +42,17 @@ test('complex chart seeds from pre-window history but keeps selected-window actu
  assert.deepEqual(JSON.parse(JSON.stringify(r.byPy[0].monthly)),[{ym:'26.08',avg:8,n:0,carriedFrom:'26.07'},{ym:'26.09',avg:12,n:1},{ym:'26.10',avg:12,n:0,carriedFrom:'26.09'}]);
 });
 
+test('complex monthly and quarterly average prices exclude first-floor deals but retain them in trades and highs',()=>{
+ const c=setup();c.floorBands=()=>null;
+ vm.runInContext(html.slice(html.indexOf('function analyzeComplex('),html.indexOf('function analyzeRegion(')),c);
+ const r=c.analyzeComplex([trade('202610',15,{floor:1}),trade('202610',10,{floor:7})],'가상단지',['202610'],undefined,'11111');
+ const p=r.byPy[0];
+ assert.equal(p.recentMonthAvg.v,10);assert.equal(p.recentMonthAvg.n,1);
+ assert.equal(p.monthly.at(-1).avg,10);assert.equal(p.monthly.at(-1).n,1);
+ assert.equal(p.quarters.at(-1).avg.v,10);assert.equal(p.quarters.at(-1).avg.n,1);
+ assert.equal(p.max,15);assert.equal(r.trades.length,2);assert.ok(r.trades.some(t=>t.floor===1));
+});
+
 test('twelve months ago compares October 2025 with October 2026 exactly',()=>{
  const c=setup(),result=c.analyzeLongTermRise([trade('202509',7),trade('202510',8),trade('202511',99),trade('202609',11),trade('202610',12)],c.calendarMonths(14),12);
  assert.equal(result.pastPeriod,'25.10');assert.equal(result.recentPeriod,'26.10 ~ 26.10');assert.equal(result.rows[0].pastAvg,8);assert.equal(result.rows[0].recentAvg,12);assert.equal(result.rows[0].changePct,50);

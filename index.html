@@ -4478,17 +4478,19 @@ function analyzeComplex(all, name, months, rawAll, lawd){
     const maxDate = maxTrade?`${maxTrade.ym.slice(2,4)}.${maxTrade.ym.slice(4)}.${String(maxTrade.d||'').padStart(2,'0')}`:null;
     const recent = arr[0];
     const priceHistory=markOutliers(historyHits.filter(sameGroup).map(t=>({...t})),priceHistoryMonths(historyHits,months));
+    // 단지 분석의 월별·기간별 평균 시세에서는 1층 거래를 제외한다. 거래 내역과 최고가에는 유지한다.
+    const monthlyAverageHistory=priceHistory.filter(t=>parseInt(t.floor,10)!==1);
     // Only-excluded groups (for example, areas represented solely by direct deals) must not
     // create an empty supply-area row in the summary. Keep older valid history if present.
     if(!arr.length&&!priceHistory.length)return null;
-    const quarters = last4Q.map(qk => ({ label: qLabelOf(qk), avg: periodAvg(priceHistory, qMap[qk]) }));
+    const quarters = last4Q.map(qk => ({ label: qLabelOf(qk), avg: periodAvg(monthlyAverageHistory, qMap[qk]) }));
     // 단기 추세는 1~4층(저층 할인 왜곡 방지) 제외한 별도 데이터로 계산 — 평형별 요약표의 분기 평균과는 무관 (2026.07 등락 랭킹·저평가 탭과 동일 기준으로 통일)
     const arrTrend = priceHistory.filter(t=>parseInt(t.floor,10)>=5);
     const avg3t = periodAvg(arrTrend,m3), pv3t = periodAvg(arrTrend,p3v);
     const trend = avg3t&&pv3t? {pct:Math.round((avg3t.v-pv3t.v)/pv3t.v*100), recentAvg:avg3t.v, prevAvg:pv3t.v} : null;
-    const historyMonths=[...new Set([...monthsAsc,...priceHistory.map(t=>t.ym)])].sort();
+    const historyMonths=[...new Set([...monthsAsc,...monthlyAverageHistory.map(t=>t.ym)])].sort();
     const monthly = fillMonthlyChartGaps(historyMonths.map(ym=>{
-      const mA = priceHistory.filter(t=>t.ym===ym);
+      const mA = monthlyAverageHistory.filter(t=>t.ym===ym);
       return mA.length? {ym:ymLabel(ym), avg:R1(avgA(mA)), n:mA.length} : null;
     }).filter(Boolean), historyMonths).filter(m=>monthsAsc.some(ym=>ymLabel(ym)===m.ym));
     const currentMonthPrice=monthly.at(-1);
@@ -7041,6 +7043,10 @@ function placeLabels(points, offsets, boxW, boxH, linePoints=[]){
   return points;
 }
 
+function chartRangeDefaultStartIndex(monthCount){return Math.max(0,monthCount-13);}
+function chartMonthlyAverageDeals(trades,sizeKey,ym){
+  return trades.filter(t=>chartGroupMatches(t,sizeKey)&&String(t.date||'').startsWith(ym)&&!t.ex&&parseInt(t.floor,10)!==1).map(t=>t.amt);
+}
 function chartSVG(monthly, pyLabel, dataRef, priceLabel, sizeKey){
   dataRef = dataRef || lastData;
   priceLabel = priceLabel || '매매가';
@@ -7048,7 +7054,7 @@ function chartSVG(monthly, pyLabel, dataRef, priceLabel, sizeKey){
     let s = `<b>20${m.ym}</b> · 평균 <b>${m.avg.toFixed(1)}억</b> · 거래 ${m.n}건`;
     if(m.carriedFrom) s += `<br>거래 없음 · ${esc(m.carriedFrom)} 평균가 유지`;
     if(!m.carriedFrom && pyLabel && dataRef && dataRef.trades){
-      const deals = dataRef.trades.filter(t=>chartGroupMatches(t,sizeKey) && t.date.startsWith(m.ym) && !t.ex).map(t=>t.amt);
+      const deals = chartMonthlyAverageDeals(dataRef.trades,sizeKey,m.ym);
       if(deals.length>1) s += `<br>범위 ${Math.min(...deals).toFixed(1)}~${Math.max(...deals).toFixed(1)}억`;
       s += '<br><span style="opacity:.7">한 번 더 탭하면 개별 거래 보기</span>';
     }
@@ -7056,6 +7062,7 @@ function chartSVG(monthly, pyLabel, dataRef, priceLabel, sizeKey){
   };
   if(!monthly || monthly.length < 2) return '<div class="rng" style="padding:8px 0">월별 데이터 부족 (표시 가능한 2개월 이상 필요)</div>';
   const W=340, H=170, P={t:14,r:12,b:24,l:38};
+  const defaultRangeStart=chartRangeDefaultStartIndex(monthly.length);
   const volH = 26; // 하단 거래량 막대 영역
   const xs = monthly.map((_,i)=> P.l + i*(W-P.l-P.r)/(monthly.length-1));
   const vals = monthly.map(m=>m.avg);
@@ -7136,7 +7143,7 @@ function chartSVG(monthly, pyLabel, dataRef, priceLabel, sizeKey){
   // 호버 인터랙션용 상태 등록 (이 차트가 현재 화면에 표시되는 인스턴스 — 매매/전세 서브탭은 항상 하나만 DOM에 존재)
   curChart = { monthly, xs, ys: monthly.map(m=>y(m.avg)), tipFor, W, top:P.t, bottom:H-P.b-volH, dataRef, pyLabel, sizeKey };
 
-  return `<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button id="chartRangeBtn" type="button" aria-pressed="false" onclick="toggleChartRange()" style="border:1px solid #00828A;border-radius:8px;padding:6px 10px;background:#fff;color:#005B61;font:inherit;font-size:11px;font-weight:700">기간 변동 비교</button></div><div id="chartRangeControls" hidden style="margin-bottom:8px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label style="font-size:12px;font-weight:700;color:#005B61">시작 월<select id="chartRangeStart" aria-label="비교 시작 월" onchange="updateChartRange('start')" style="display:block;width:100%;min-width:0;min-height:44px;margin-top:4px;border:1px solid #9ACDD1;border-radius:8px;padding:8px;background:#fff;color:#0F2B3D;font:inherit;font-size:14px">${monthly.map((m,i)=>`<option value="${i}" ${i===monthly.length-1?'disabled':''}>20${esc(m.ym)}</option>`).join('')}</select></label><label style="font-size:12px;font-weight:700;color:#005B61">끝 월<select id="chartRangeEnd" aria-label="비교 끝 월" onchange="updateChartRange('end')" style="display:block;width:100%;min-width:0;min-height:44px;margin-top:4px;border:1px solid #9ACDD1;border-radius:8px;padding:8px;background:#fff;color:#0F2B3D;font:inherit;font-size:14px">${monthly.map((m,i)=>`<option value="${i}" ${i===monthly.length-1?'selected':''} ${i===0?'disabled':''}>20${esc(m.ym)}</option>`).join('')}</select></label></div><div style="font-size:11px;color:#64748B;margin-top:5px">시작 월과 끝 월을 선택하세요. 그래프를 터치해도 비교 구간은 바뀌지 않습니다.</div></div><div id="chartRangeResult" role="status" style="font-size:12px;line-height:1.6;color:#52655E;margin-bottom:6px"></div><div class="chart-wrap" style="padding-top:8px"><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">
+  return `<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button id="chartRangeBtn" type="button" aria-pressed="false" onclick="toggleChartRange()" style="border:1px solid #00828A;border-radius:8px;padding:6px 10px;background:#fff;color:#005B61;font:inherit;font-size:11px;font-weight:700">기간 변동 비교</button></div><div id="chartRangeControls" hidden style="margin-bottom:8px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label style="font-size:12px;font-weight:700;color:#005B61">시작 월<select id="chartRangeStart" aria-label="비교 시작 월" onchange="updateChartRange('start')" style="display:block;width:100%;min-width:0;min-height:44px;margin-top:4px;border:1px solid #9ACDD1;border-radius:8px;padding:8px;background:#fff;color:#0F2B3D;font:inherit;font-size:14px">${monthly.map((m,i)=>`<option value="${i}" ${i===defaultRangeStart?'selected':''} ${i===monthly.length-1?'disabled':''}>20${esc(m.ym)}</option>`).join('')}</select></label><label style="font-size:12px;font-weight:700;color:#005B61">끝 월<select id="chartRangeEnd" aria-label="비교 끝 월" onchange="updateChartRange('end')" style="display:block;width:100%;min-width:0;min-height:44px;margin-top:4px;border:1px solid #9ACDD1;border-radius:8px;padding:8px;background:#fff;color:#0F2B3D;font:inherit;font-size:14px">${monthly.map((m,i)=>`<option value="${i}" ${i===monthly.length-1?'selected':''} ${i===0?'disabled':''}>20${esc(m.ym)}</option>`).join('')}</select></label></div><div style="font-size:11px;color:#64748B;margin-top:5px">시작 월과 끝 월을 선택하세요. 그래프를 터치해도 비교 구간은 바뀌지 않습니다.</div></div><div id="chartRangeResult" role="status" style="font-size:12px;line-height:1.6;color:#52655E;margin-bottom:6px"></div><div class="chart-wrap" style="padding-top:8px"><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">
     ${[0,.5,1].map(f=>{ const gy=P.t+f*(H-P.t-P.b); const gv=(hi-f*(hi-lo)).toFixed(1);
       return `<line x1="${P.l}" y1="${gy}" x2="${W-P.r}" y2="${gy}" stroke="#E2E8F0" stroke-width="1"/>
       <text x="${P.l-5}" y="${gy+3.5}" text-anchor="end" font-size="9" fill="#94A3B8">${gv}억</text>`; }).join('')}
