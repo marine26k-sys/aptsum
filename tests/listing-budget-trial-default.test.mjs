@@ -18,7 +18,7 @@ function entry(search,trial){
     listingBudgetSel:'30-',listingNameSelected:null,listingNameRestoreKey:'',
     listingTrendUploadId:'',listingFloorScope:'mid',newHighWeekOnly:false,regionSel:[],pyBandMultiSel:[],
     document:{getElementById(id){if(!elements.has(id))elements.set(id,{value:'',checked:false,dataset:{}});return elements.get(id);}},
-    sel:{value:''},LISTING_TRIAL_LAWD:'11680',addRegion(){},
+    sel:{value:''},LISTING_TRIAL_LAWD:'11680',LISTING_TRIAL_LAWDS:['11680'],listingTrialAllows:lawd=>lawd==='11680',selectListingTrialRegions(){ctx.sel.value='11680';},addRegion(){},
     resetQueriedSliderDefaults(){ctx.cleaned=true;},renderPyBandMultiBtn(){},
     analysisMonthsForMode:(_,v)=>v,normalizeListingOccupancy:()=> 'available',syncListingFloor(){},setBuildYearValue(){},lsSet(){},
     search(opts){ctx.searched=true;ctx.skipSave=opts?.skipSavedListingFilters;}

@@ -219,7 +219,7 @@ function render(d){
         <button type="submit" style="flex:none;padding:9px 12px;border:0;border-radius:8px;background:var(--teal);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer">저장</button>
       </form>
       <div id="trialRegionStatus" role="status" style="min-height:18px;margin-top:7px;font-size:11px;color:var(--teal-dark)"></div>
-      <div style="font-size:10px;color:var(--sub);margin-top:5px;line-height:1.6">선택한 한 지역은 누구나 실매물 무료체험으로 조회할 수 있습니다. 저장 후 새로 접속한 사용자부터 적용됩니다.</div>
+      <div style="font-size:10px;color:var(--sub);margin-top:5px;line-height:1.6">선택한 지역은 누구나 실매물 무료체험으로 조회할 수 있습니다. 구가 나뉜 시는 ‘시 전체’를 선택할 수 있습니다. 저장 후 새로 접속한 사용자부터 적용됩니다.</div>
     </div>
 
     <div class="card" id="listingCard">
@@ -675,7 +675,19 @@ async function initTrialRegionSettings(){
     select.replaceChildren();
     for(const province of [...new Set(data.regions.map(region=>region.province))]){
       const group=document.createElement("optgroup");group.label=province;
+      const cityGroups=new Map();
+      if(province==="경기")for(const region of data.regions.filter(item=>item.province===province)){
+        const split=region.name.indexOf(" ");if(split<1)continue;
+        const city=region.name.slice(0,split);if(!cityGroups.has(city))cityGroups.set(city,[]);cityGroups.get(city).push(region);
+      }
+      const insertedCities=new Set();
       for(const region of data.regions.filter(item=>item.province===province)){
+        if(province==="경기"){
+          const split=region.name.indexOf(" "),city=split>0?region.name.slice(0,split):"";
+          if(city&&cityGroups.get(city)?.length>1&&!insertedCities.has(city)){
+            const option=document.createElement("option");option.value=`CITYALL:${city}`;option.textContent=`${city}시 전체`;group.append(option);insertedCities.add(city);
+          }
+        }
         const option=document.createElement("option");option.value=region.lawd;option.textContent=region.name;group.append(option);
       }
       select.append(group);

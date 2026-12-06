@@ -31,21 +31,43 @@ export const config = {
 
 const LAWDS = new Set(ALL_LAWDS);
 const DEFAULT_TRIAL_LAWD = "11680";
+const TRIAL_CITY_PREFIX = "CITYALL:";
 const TRIAL_REGION_KEY = "config:trial-region";
 const GU_TO_LAWD = new Map();
 for (const [si, list] of REGIONS) for (const [gu, code] of list) GU_TO_LAWD.set(`${si}|${gu}`, code);
 
-function trialRegionInfo(lawd) {
-  for (const [province, regions] of REGIONS) {
-    const match = regions.find(([, code]) => code === lawd);
-    if (match) return { lawd, province, name: match[0], label: `${province} ${match[0]}` };
+function trialCityGroups() {
+  const 경기 = REGIONS.find(([province]) => province === "경기")?.[1] || [];
+  const groups = new Map();
+  for (const [name, lawd] of 경기) {
+    const split = name.indexOf(" ");
+    if (split < 1) continue;
+    const city = name.slice(0, split);
+    if (!groups.has(city)) groups.set(city, []);
+    groups.get(city).push(lawd);
   }
-  return trialRegionInfo(DEFAULT_TRIAL_LAWD);
+  return new Map([...groups].filter(([, lawds]) => lawds.length > 1));
 }
 
-async function currentTrialLawd(store) {
+function trialRegionInfo(value) {
+  const selected = String(value || "");
+  const city = selected.startsWith(TRIAL_CITY_PREFIX) ? selected.slice(TRIAL_CITY_PREFIX.length) : "";
+  const cityLawds = city ? trialCityGroups().get(city) : null;
+  const lawds = cityLawds?.length ? cityLawds : LAWDS.has(selected) ? [selected] : [];
+  if (!lawds.length) return null;
+  const entries = REGIONS.flatMap(([province, regions]) => regions
+    .filter(([, lawd]) => lawds.includes(lawd))
+    .map(([name]) => ({ province, name })));
+  const groupedCity = [...trialCityGroups()].find(([, codes]) => codes.length === lawds.length && codes.every(code => lawds.includes(code)))?.[0];
+  const name = groupedCity ? `${groupedCity}시 전체` : entries.length === 1 ? entries[0].name : `${entries.length}개 지역`;
+  const province = entries[0]?.province || "경기";
+  const selectedValue = groupedCity ? `${TRIAL_CITY_PREFIX}${groupedCity}` : lawds[0];
+  return { lawd: selectedValue, lawds, province, name, label: groupedCity ? name : `${province} ${name}` };
+}
+
+async function currentTrialRegion(store) {
   const config = await store.get(TRIAL_REGION_KEY, { type: "json", consistency: "strong" });
-  return LAWDS.has(String(config?.lawd || "")) ? String(config.lawd) : DEFAULT_TRIAL_LAWD;
+  return trialRegionInfo(config?.lawd) || trialRegionInfo(DEFAULT_TRIAL_LAWD);
 }
 
 function json(body, status = 200) {
@@ -251,12 +273,11 @@ export default async (request) => {
   if (request.method === "GET") {
     const q = new URL(request.url).searchParams;
     if (q.get("trialRegion") === "1") {
-      return json(trialRegionInfo(await currentTrialLawd(store)));
+      return json(await currentTrialRegion(store));
     }
     if (q.get("trialRegionAdmin") === "1") {
       if (!isAdmin) return json({ error: "stats_auth_required" }, 401);
-      const lawd = await currentTrialLawd(store);
-      return json({ ...trialRegionInfo(lawd), regions: REGIONS.flatMap(([province, regions]) => regions.map(([name, code]) => ({ province, name, lawd: code }))) });
+      return json({ ...await currentTrialRegion(store), regions: REGIONS.flatMap(([province, regions]) => regions.map(([name, code]) => ({ province, name, lawd: code }))) });
     }
     if (q.get("askMapVersion") === "1") {
       const meta = await store.get("meta", { type: "json", consistency: "strong" });
@@ -282,7 +303,7 @@ export default async (request) => {
     if(!["mid","all"].includes(floorScope))return json({error:"invalid_floor_scope"},400);
     if(q.has("search")) {
       const trial=q.get("trial")==="1";
-      const trialLawd = trial ? await currentTrialLawd(store) : "";
+      const trialLawds = new Set(trial ? (await currentTrialRegion(store)).lawds : []);
       const session=await getSubscriberSession(request,secret);
       if(!trial&&!isAdmin&&!hasListingsAccess(session))return json({error:"subscriber_required"},401);
       const query=str(q.get("search"),80).normalize("NFKC").trim();
@@ -291,7 +312,7 @@ export default async (request) => {
       if(!["available","tenant","presale"].includes(occupancy))return json({error:"invalid_occupancy"},400);
       await checkListingUsage(session, "search", "search");
       const matches=new Map(),failed=[],floorMissing=[];
-      const entries=REGIONS.flatMap(([si,list])=>list.map(([gu,lawd])=>({gu:`${si} ${gu}`,lawd}))).filter(t=>!trial||t.lawd===trialLawd);
+      const entries=REGIONS.flatMap(([si,list])=>list.map(([gu,lawd])=>({gu:`${si} ${gu}`,lawd}))).filter(t=>!trial||trialLawds.has(t.lawd));
       for(let start=0;start<entries.length;start+=10)await Promise.all(entries.slice(start,start+10).map(async t=>{
         try{
           const data=await store.get(`lawd:${t.lawd}`,{type:"json",consistency:"strong"});
@@ -320,9 +341,9 @@ export default async (request) => {
       return json(await loadCurrentAskMap(store, lawd));
     }
     // 무료 체험 지역은 한 곳만 인증 없이 조회 가능 — 나머지는 구독자·관리자만
-    const trialLawd = await currentTrialLawd(store);
+    const trialLawds = (await currentTrialRegion(store)).lawds;
     const session=await getSubscriberSession(request,secret);
-    if (lawd!==trialLawd && !isAdmin && !hasListingsAccess(session)) return json({ error: "subscriber_required" }, 401);
+    if (!trialLawds.includes(lawd) && !isAdmin && !hasListingsAccess(session)) return json({ error: "subscriber_required" }, 401);
     const occupancy = q.get("occupancy") || "available";
     if (!["available", "tenant", "presale"].includes(occupancy)) return json({error:"invalid_occupancy"},400);
     await checkListingUsage(session, lawd, new URL(request.url).searchParams.get("history") === "1" ? "history" : "current");
@@ -356,11 +377,12 @@ export default async (request) => {
   let body;
   try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400); }
   if (body?.action === "setTrialRegion") {
-    const lawd = str(body.lawd, 20);
-    if (!LAWDS.has(lawd)) return json({ error: "invalid_trial_region" }, 400);
-    const config = { lawd, updatedAt: new Date().toISOString() };
+    const selected = str(body.lawd, 40);
+    const region = trialRegionInfo(selected);
+    if (!region || (!LAWDS.has(selected) && !selected.startsWith(TRIAL_CITY_PREFIX)) || (selected.startsWith(TRIAL_CITY_PREFIX) && region.lawd !== selected)) return json({ error: "invalid_trial_region" }, 400);
+    const config = { lawd: region.lawd, lawds: region.lawds, updatedAt: new Date().toISOString() };
     await store.setJSON(TRIAL_REGION_KEY, config);
-    return json({ ok: true, ...trialRegionInfo(lawd), updatedAt: config.updatedAt });
+    return json({ ok: true, ...region, updatedAt: config.updatedAt });
   }
   const uploadId = str(body?.uploadId, 40), asOf = str(body?.asOf, 10);
   if (!uploadId) return json({ error: "invalid_upload" }, 400);
