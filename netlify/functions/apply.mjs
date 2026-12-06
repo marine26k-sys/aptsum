@@ -39,7 +39,7 @@ async function persistSubscriberPaymentNumber(app, paymentNumber) {
     for (let attempt = 0; attempt < 3; attempt++) {
       const current = await store.getWithMetadata(key, { type: "json", consistency: "strong" });
       if (!current || (Number.isInteger(current.data.paymentNumber) && current.data.paymentNumber > 0)) return true;
-      if (current.data.orderId && current.data.orderId !== app.id) return false;
+      if (current.data.orderId && current.data.orderId !== app.id) return true;
       const result = await store.setJSON(key, { ...current.data, paymentNumber }, { onlyIfMatch: current.etag });
       if (result.modified) return true;
     }
