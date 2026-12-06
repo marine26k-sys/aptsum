@@ -249,7 +249,7 @@ function render(d){
       <div style="font-size:10px;color:var(--sub);margin-bottom:8px">만료일을 비우면 무기한입니다. 만료일이 지나면 그날 밤 12시에 자동으로 막힙니다.</div>
       <div id="subStatus" role="status" style="min-height:16px;font-size:12px;color:var(--teal-dark);margin-bottom:4px"></div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 5px">
-        <b style="font-size:11px;color:var(--navy)">계정별 API 사용량 · 최근 24시간</b>
+        <b style="font-size:11px;color:var(--navy)">계정별 API 사용량 · 최근 48시간</b>
         <button id="refreshListingUsage" type="button" style="flex:none;padding:4px 8px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--teal-dark);font:inherit;font-size:10.5px;font-weight:700;cursor:pointer">새로고침</button>
       </div>
       <div id="subList" style="font-size:12px;color:var(--sub)">불러오는 중…</div>
@@ -332,11 +332,11 @@ async function subApi(body){
 }
 function subscriberUsageHtml(usage, error=""){
   if(error)return `<div style="margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);font-size:10.5px;color:#d95d5d">API 사용량을 불러오지 못했습니다.</div>`;
-  const requests=Number(usage?.requests24h)||0;
+  const requests=Number(usage?.requests48h)||0;
   const regions=Array.isArray(usage?.regions)?usage.regions:[];
   const details=regions.length?`<details style="margin-top:4px"><summary style="cursor:pointer;color:var(--teal-dark);font-weight:700">지역별 횟수 보기 (${regions.length}곳)</summary><div style="padding:5px 0;color:var(--sub);overflow-wrap:anywhere">${regions.map(r=>`${esc(r.name||r.code)} ${Number(r.requests||0).toLocaleString()}회`).join(" · ")}</div></details>`:"";
   const warning=usage?.suspicious?` <b style="color:#9a6700">· 확인 필요</b>`:"";
-  return `<div style="margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--sub)"><b style="color:var(--navy)">최근 24시간 API</b>${warning}<br>${requests.toLocaleString()}회 · 시간당 최대 ${Number(usage?.peakHour||0).toLocaleString()}회 · 지역 ${Number(usage?.regions24h||0)}곳 · 시간당 최대 지역 ${Number(usage?.peakRegionsHour||0)}곳 · 전국검색 ${Number(usage?.searches24h||0).toLocaleString()}회${usage?.lastAt?` · 마지막 ${esc(listingUsageTime(usage.lastAt))}`:""}${details}</div>`;
+  return `<div style="margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--sub)"><b style="color:var(--navy)">최근 48시간 API</b>${warning}<br>${requests.toLocaleString()}회 · 시간당 최대 ${Number(usage?.peakHour||0).toLocaleString()}회 · 지역 ${Number(usage?.regions48h||0)}곳 · 시간당 최대 지역 ${Number(usage?.peakRegionsHour||0)}곳 · 전국검색 ${Number(usage?.searches48h||0).toLocaleString()}회${usage?.lastAt?` · 마지막 ${esc(listingUsageTime(usage.lastAt))}`:""}${details}</div>`;
 }
 function subRow(s, usage, usageError=""){
   const now = Date.now();
@@ -389,7 +389,7 @@ async function loadSubscribers(msg = ""){
       const name=x.accountId==="shared"?"공용 코드":"삭제된 구독자";
       return `<div class="subscriber-code-card"><b style="font-size:13px;color:var(--ink)">${name}</b><div style="font-size:10.5px;color:var(--sub)">계정 ID ${esc(x.accountId)}</div>${subscriberUsageHtml(x)}</div>`;
     }).join("");
-    box.innerHTML = `<div style="padding:8px 10px;margin-bottom:8px;border-radius:8px;background:#DDF2F2;color:var(--teal-dark);font-weight:800">현재 발급 ${counts.total}개 · 사용 중 ${counts.active}개 · 만료 ${counts.expired}개 · 해지 ${counts.revoked}개</div><div style="font-size:10px;margin-bottom:8px">최근 24시간 계정별 API 호출 횟수와 지역별 내역을 각 코드 아래에 표시합니다. 시간당 120회 또는 12개 지역부터는 관리자 확인 표시만 하며 자동 차단·해지는 하지 않습니다. 삭제한 코드는 발급 개수에서 제외됩니다.</div>` + subscriberRows + otherUsage
+    box.innerHTML = `<div style="padding:8px 10px;margin-bottom:8px;border-radius:8px;background:#DDF2F2;color:var(--teal-dark);font-weight:800">현재 발급 ${counts.total}개 · 사용 중 ${counts.active}개 · 만료 ${counts.expired}개 · 해지 ${counts.revoked}개</div><div style="font-size:10px;margin-bottom:8px">최근 48시간 계정별 API 호출 횟수와 지역별 내역을 각 코드 아래에 표시합니다. 시간당 120회 또는 12개 지역부터는 관리자 확인 표시만 하며 자동 차단·해지는 하지 않습니다. 삭제한 코드는 발급 개수에서 제외됩니다.</div>` + subscriberRows + otherUsage
       + `<div style="font-size:10px;color:var(--sub);margin-top:8px;line-height:1.6">`
       + (d.sharedCodeEnabled
         ? `공용 비번(SUBSCRIBER_CODE)도 아직 쓸 수 있습니다. 모두 개인 코드로 옮기면 Netlify 환경변수에서 SUBSCRIBER_CODE를 지우고 재배포하세요. 그러면 공용 비번으로 로그인한 기기는 로그아웃됩니다.`

@@ -3,6 +3,7 @@ import { ALL_REGIONS } from "./regions.mjs";
 export const LISTING_USAGE_WARN_PER_HOUR = 120;
 export const LISTING_UNIQUE_REGION_WARN_PER_HOUR = 12;
 export const LISTING_USAGE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+const LISTING_USAGE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 const regionNames = new Map(ALL_REGIONS.map(([name, code]) => [code, name]));
 const hourStamp = time => new Date(time).toISOString().slice(0, 13).replace(/[-T:]/g, "");
@@ -45,7 +46,7 @@ export async function recordListingRequest(store, accountId, { lawd = "search", 
 }
 
 export async function listListingUsage(store, subscribers, now = Date.now()) {
-  const windowStart = now - 24 * 60 * 60 * 1000;
+  const windowStart = now - LISTING_USAGE_WINDOW_MS;
   const queryStart = windowStart - 60 * 60 * 1000;
   const cutoff = now - LISTING_USAGE_RETENTION_MS;
   const { blobs } = await store.list({ prefix: "hour:" });
@@ -63,13 +64,13 @@ export async function listListingUsage(store, subscribers, now = Date.now()) {
     const data = await store.get(key, { type: "json", consistency: "strong" });
     if (!data) return;
     if ((Number(data.lastAt) || 0) < windowStart) return;
-    const entry = grouped.get(data.accountId) || { accountId: data.accountId, requests24h: 0, peakHour: 0, peakHours: new Map(), peakRegionsHour: 0, searches24h: 0, regions: new Map(), regionsByHour: new Map(), lastAt: 0 };
+    const entry = grouped.get(data.accountId) || { accountId: data.accountId, requests48h: 0, peakHour: 0, peakHours: new Map(), peakRegionsHour: 0, searches48h: 0, regions: new Map(), regionsByHour: new Map(), lastAt: 0 };
     entry.lastAt = Math.max(entry.lastAt, Number(data.lastAt) || 0);
     for (const [minute, count] of Object.entries(data.minutes || {})) {
       const minuteTime = minuteStart(minute);
       if (minuteTime >= windowStart && minuteTime <= now) {
         const requests = Number(count) || 0;
-        entry.requests24h += requests;
+        entry.requests48h += requests;
         entry.peakHours.set(hourStamp(minuteTime), (entry.peakHours.get(hourStamp(minuteTime)) || 0) + requests);
       }
     }
@@ -77,7 +78,7 @@ export async function listListingUsage(store, subscribers, now = Date.now()) {
       const minuteTime = minuteStart(minute);
       if (minuteTime < windowStart || minuteTime > now) continue;
       for (const [code, count] of Object.entries(regions || {})) {
-        if (code === "search") entry.searches24h += Number(count) || 0;
+        if (code === "search") entry.searches48h += Number(count) || 0;
         else {
           entry.regions.set(code, (entry.regions.get(code) || 0) + (Number(count) || 0));
           const hour = hourStamp(minuteTime);
@@ -96,13 +97,13 @@ export async function listListingUsage(store, subscribers, now = Date.now()) {
   return [...grouped.values()].map(entry => ({
     accountId: entry.accountId,
     name: entry.accountId === "shared" ? "공용 코드" : (names.get(entry.accountId) || "삭제된 구독자"),
-    requests24h: entry.requests24h,
+    requests48h: entry.requests48h,
     peakHour: entry.peakHour,
     peakRegionsHour: entry.peakRegionsHour,
-    searches24h: entry.searches24h,
-    regions24h: entry.regions.size,
+    searches48h: entry.searches48h,
+    regions48h: entry.regions.size,
     regions: [...entry.regions].map(([code, requests]) => ({ code, name: regionNames.get(code) || code, requests })).sort((a, b) => a.name.localeCompare(b.name, "ko")),
     lastAt: entry.lastAt,
     suspicious: entry.peakHour >= LISTING_USAGE_WARN_PER_HOUR || entry.peakRegionsHour >= LISTING_UNIQUE_REGION_WARN_PER_HOUR,
-  })).sort((a, b) => Number(b.suspicious) - Number(a.suspicious) || b.requests24h - a.requests24h);
+  })).sort((a, b) => Number(b.suspicious) - Number(a.suspicious) || b.requests48h - a.requests48h);
 }
