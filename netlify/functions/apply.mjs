@@ -9,7 +9,7 @@
 import { hasValidStatsSession, subscriberCookie } from "../../shared/sessions.mjs";
 import { paymentSequences } from "../../shared/payment-sequences.mjs";
 import { createLoginThrottle, tooManyAttempts } from "../../shared/login-throttle.mjs";
-import { getSubscriber, isActive, createPersonalSession, touchDevice } from "../../shared/subscribers.mjs";
+import { getSubscriber, isActive, createPersonalSession, touchDevice, subscriberStore } from "../../shared/subscribers.mjs";
 import {
   applicationStore, applyConfig, applyProducts, includesSelectionMail, validateApplication, newApplication, saveApplication, createClaim, readClaim, claimCanRevealCode, readPaymentRef, applicationPayUrl, createPaymentParameters,
 } from "../../shared/applications.mjs";
@@ -29,6 +29,22 @@ function adminView(app, sub, paymentNumber = null) {
       : Number.isInteger(sub?.paymentNumber) && sub.paymentNumber > 0 ? sub.paymentNumber
       : Number.isInteger(paymentNumber) && paymentNumber > 0 ? paymentNumber : null,
   };
+}
+
+async function persistSubscriberPaymentNumber(app, paymentNumber) {
+  if (!app.subId || !Number.isInteger(paymentNumber) || paymentNumber < 1) return true;
+  const store = subscriberStore();
+  const key = `sub:${app.subId}`;
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const current = await store.getWithMetadata(key, { type: "json", consistency: "strong" });
+      if (!current || (Number.isInteger(current.data.paymentNumber) && current.data.paymentNumber > 0)) return true;
+      if (current.data.orderId && current.data.orderId !== app.id) return false;
+      const result = await store.setJSON(key, { ...current.data, paymentNumber }, { onlyIfMatch: current.etag });
+      if (result.modified) return true;
+    }
+  } catch { /* Keep the application row so the sequence can be retried before cleanup. */ }
+  return false;
 }
 
 export default async (request, context) => {
@@ -62,7 +78,13 @@ export default async (request, context) => {
     // 결제 안 하고 나간 신청서(7일 지난 pending)와, 보유 기간(이용 기간 + 1개월, 개인정보처리방침)이 지난 신청서는 지운다
     const now = Date.now();
     const stale = apps.filter((a) => now - a.createdAt > (a.status === "pending" ? 7 : cfg.days + 31) * 86400000);
+    const retained = new Set();
     await Promise.all(stale.map(async (a) => {
+      const paymentNumber = Number.isInteger(a.paymentNumber) && a.paymentNumber > 0 ? a.paymentNumber : paymentNumbers.get(a.id);
+      if (a.subId && paymentNumber && !(await persistSubscriberPaymentNumber(a, paymentNumber))) {
+        retained.add(a.id);
+        return;
+      }
       await store.delete(`app:${a.id}`).catch(() => {});
       if (a.mulNo) await store.delete(`mul:${a.mulNo}`).catch(() => {});
       const idx = await store.get(`phone:${a.phone}`, { type: "json" }).catch(() => null);
@@ -71,7 +93,7 @@ export default async (request, context) => {
       const pidx = await store.get(pkey, { type: "json" }).catch(() => null);
       if (pidx?.id === a.id) await store.delete(pkey).catch(() => {});
     }));
-    const live = apps.filter((a) => !stale.includes(a)).sort((a, b) => b.createdAt - a.createdAt);
+    const live = apps.filter((a) => !stale.includes(a) || retained.has(a.id)).sort((a, b) => b.createdAt - a.createdAt);
     const subs = await Promise.all(live.map((a) => (a.subId ? getSubscriber(a.subId) : null)));
     return json({ applications: live.map((a, i) => adminView(a, subs[i], paymentNumbers.get(a.id))), paymentEnabled: cfg.paymentEnabled });
   }
