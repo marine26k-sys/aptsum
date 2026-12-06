@@ -8,14 +8,16 @@ test('선별 메일 샘플 이름에 지역·금액대·평형대를 표시한�
  assert.match(html,/sample-button-detail">서울 · 경기 16억대 20평대 샘플<\/span>/);
 });
 
-test('추천·발송 설명 카드는 제거하고 남은 필드 카드에는 제목을 표시하지 않는다',()=>{
+test('필터 배지는 없애고 추천·네이버 링크 배지는 한 줄로 표시한다',()=>{
  assert.equal((html.match(/class="sample-detail sample-detail-fields"/g)||[]).length,1);
  assert.equal((html.match(/aria-label="선별 메일 제공 항목"/g)||[]).length,1);
  assert.doesNotMatch(html,/<strong>(추천 표시|메일 발송|파일 내용)<\/strong>/);
- assert.match(html,/단지명 클릭 실매물 연동/);
- assert.match(html,/white-space:normal;overflow-wrap:anywhere;word-break:keep-all/);
- assert.match(html,/sample-features span:nth-child\(2\)\{flex:\.62\}/);
- assert.match(html,/sample-features span:nth-child\(3\)\{flex:1\.55[^}]*white-space:nowrap\}/);
+ const badges=html.match(/<div class="sample-features"[^>]*>(.*?)<\/div>/s)?.[1]||'';
+ assert.equal((badges.match(/<span/g)||[]).length,2);
+ assert.doesNotMatch(badges,/조건별 필터/);
+ assert.match(badges,/추천 단지 표시[^]*단지명 클릭 네이버 링크 연동/);
+ assert.match(html,/sample-features span\{[^}]*white-space:nowrap;overflow-wrap:normal;word-break:normal/);
+ assert.match(html,/sample-features span:nth-child\(2\)\{flex:2\.5/);
  assert.match(html,/sample-card \.btn\{font-size:15px/);
  assert.match(html,/sample-button-detail\{[^}]*font-size:12px/);
 });
