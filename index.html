@@ -516,7 +516,9 @@ try {
   .analysis-select-slider{display:flex;align-items:center;gap:10px}
   .analysis-select-slider .ls-numbers{width:100%}
   .analysis-select-slider input[type=range]{display:block;width:100%;margin:6px 0 2px;accent-color:var(--teal)}
-  .analysis-period-pills{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:6px;min-width:0;width:100%}
+  .analysis-period-pills-control{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .analysis-period-pills-control .ls-hd{width:100%}
+  .analysis-period-pills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;min-width:0;width:100%}
   .analysis-period-pill{min-width:0;min-height:34px;padding:5px 7px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:11px;font-weight:800;line-height:1.25;white-space:nowrap;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
   .analysis-period-pill[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 2px 7px rgba(0,130,138,.18)}
   .analysis-period-pill:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
@@ -2904,8 +2906,9 @@ function syncAnalysisSelectSliders(){
     select.classList.toggle('analysis-slider-source',enabled);
     wrap.style.display=enabled?'':'none';
     if(!enabled)continue;
-    entry.options=[...select.options].filter(o=>!o.disabled&&o.style.display!=='none');
+    entry.options=[...select.options].filter(o=>!o.disabled&&o.style.display!=='none'&&(!entry.pills||!o.classList.contains('volOnly')));
     if(entry.pills){
+      if(!entry.options.some(option=>option.value===select.value))select.value=entry.options[0]?.value||'12';
       const signature=entry.options.map(o=>`${o.value}:${o.textContent}`).join('|');
       if(entry.pills.dataset.signature!==signature){
         entry.pills.dataset.signature=signature;
@@ -2983,8 +2986,8 @@ function initializeAnalysisSelectSliders(){
   resetRow.after(...['listingOccupancyFilters','listingFloorFilters','listingGapInvestmentFilters','analysisPyFilters','lsFilters','listingGapFilters'].map(id=>document.getElementById(id)));
   for(const [id,title] of [['monthsN','조회 기간'],['risePeriodN','비교 기간'],['priceBandPeriodN','비교 시점'],['floorMin','층수'],['subwayWalkMax','도보 시간'],['priceBandN','금액대'],['listingGapSmall','작은 평형'],['listingGapLarge','큰 평형']]){
     const select=document.getElementById(id),wrap=document.createElement('div');
-    wrap.id=id+'Slider';wrap.className='ls-filters analysis-select-slider';wrap.style.display='none';
     const isPeriodPills=id==='monthsN';
+    wrap.id=id+'Slider';wrap.className='ls-filters analysis-select-slider'+(isPeriodPills?' analysis-period-pills-control':'');wrap.style.display='none';
     wrap.innerHTML=isPeriodPills?`<div class="ls-hd"><span>${title}</span></div><div id="monthsNPills" class="analysis-period-pills" role="group" aria-label="조회 기간"></div>`:`<div class="ls-hd"><span>${title}</span><b></b></div><div class="ls-control"><input type="range" min="0" step="1" aria-label="${title}"></div>`;
     select.after(wrap);
     if(isPeriodPills){
