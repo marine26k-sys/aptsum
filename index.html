@@ -538,6 +538,14 @@ try {
   .listing-choice-pills button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
   .listing-choice-pills button:active{transform:scale(.98)}
   .listing-choice-pills button[hidden]{display:none}
+  .listing-below-peak-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;margin-top:8px;padding:6px 11px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:12px;font-weight:800;text-align:left;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s}
+  .listing-below-peak-toggle[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-dark)}
+  .listing-below-peak-check{display:grid;place-items:center;flex:none;width:20px;height:20px;border:1.5px solid #94A3B8;border-radius:5px;background:#fff;color:#fff;font-size:13px;line-height:1}
+  .listing-below-peak-toggle[aria-pressed="true"] .listing-below-peak-check{border-color:var(--teal);background:var(--teal)}
+  .listing-below-peak-check::after{content:'✓';opacity:0}
+  .listing-below-peak-toggle[aria-pressed="true"] .listing-below-peak-check::after{opacity:1}
+  .listing-below-peak-toggle:hover{border-color:var(--teal)}
+  .listing-below-peak-toggle:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
   #listingTrendDirectionFilters{display:grid;gap:8px}
   .ls-hd{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--sub)}
   .ls-hd b{color:var(--teal-dark);font-size:12px}
@@ -1359,7 +1367,7 @@ try {
         </div>
         <select id="listingTrendDirection" hidden aria-hidden="true" tabindex="-1"><option value="all">전체</option><option value="down" selected>하락</option><option value="up">상승</option></select>
       </div>
-      <button type="button" id="listingTrendBelowPeak" aria-pressed="false" onclick="listingTrendBelowPeakToggle()" style="margin-top:8px;padding:7px 12px;border:1px solid var(--teal);border-radius:10px;background:#fff;color:var(--teal);font:inherit;font-size:12px;font-weight:700">전고점 이하만</button>
+      <button type="button" id="listingTrendBelowPeak" class="listing-below-peak-toggle" aria-pressed="false" onclick="listingTrendBelowPeakToggle()"><span class="listing-below-peak-check" aria-hidden="true"></span><span>전고점 이하만 보기</span></button>
     </div>
     <details id="listingBudgetFavorites" class="ls-filters" style="display:none">
       <summary>★ 조건 즐겨찾기</summary>
@@ -9683,7 +9691,7 @@ function listingTrendNameMatch(item,query){const norm=s=>String(s||'').normalize
 function listingTrendPeakMatch(item){return Number.isFinite(item.peak)&&item.peak>0&&Number.isFinite(item.ask)&&item.ask>0&&item.ask<=item.peak;}
 function syncListingTrendBelowPeak(on){
  const button=document.getElementById('listingTrendBelowPeak');
- button.setAttribute('aria-pressed',String(!!on));button.style.background=on?'var(--teal)':'#fff';button.style.color=on?'#fff':'var(--teal)';
+ button.setAttribute('aria-pressed',String(!!on));
 }
 function listingTrendBelowPeakToggle(){
  const on=document.getElementById('listingTrendBelowPeak').getAttribute('aria-pressed')!=='true';
