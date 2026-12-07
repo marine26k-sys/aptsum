@@ -529,6 +529,15 @@ try {
   #listingBudgetFavorites[open] summary{margin-bottom:8px}
   #listingBudgetFavoriteName{border:1px solid var(--line);border-radius:8px;padding:7px 8px}
   #listingOccupancyFilters{padding:7px 10px;margin-top:6px}
+  .listing-choice-field{display:grid;gap:7px}
+  .listing-choice-label{font-size:12px;font-weight:800;color:var(--navy)}
+  .listing-choice-pills{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
+  .listing-choice-pills button{flex:1 1 92px;min-width:0;min-height:42px;padding:8px 13px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:12px;font-weight:800;line-height:1.3;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+  .listing-choice-pills button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 2px 7px rgba(0,130,138,.18)}
+  .listing-choice-pills button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+  .listing-choice-pills button:active{transform:scale(.98)}
+  .listing-choice-pills button[hidden]{display:none}
+  #listingTrendDirectionFilters{display:grid;gap:8px}
   .ls-hd{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--sub)}
   .ls-hd b{color:var(--teal-dark);font-size:12px}
   .ls-filters input[type=range]{width:100%;margin:6px 0 2px;accent-color:var(--teal)}
@@ -1223,9 +1232,15 @@ try {
          슬라이드로 자유롭게). 연식은 최소~최대 년차 범위, 세대수는 최소 세대. 손을 떼면 바로 다시 조회(엑셀 요약은
          한 번 받으면 메모리에 캐시돼 재조회가 빠르다). -->
     <div id="listingOccupancyFilters" class="ls-filters" style="display:none">
-      <label style="display:flex;align-items:center;gap:12px;font-size:12px;font-weight:700">입주 조건
-        <select id="listingOccupancy" onchange="listingOccupancyApply()" style="flex:1"><option value="available" selected>입주 가능</option><option value="tenant">세안고</option><option id="listingPresaleOption" value="presale" hidden disabled>분양권</option></select>
-      </label>
+      <div class="listing-choice-field">
+        <div class="listing-choice-label">입주 조건</div>
+        <div id="listingOccupancyPills" class="listing-choice-pills" role="group" aria-label="입주 조건">
+          <button type="button" data-value="available" aria-pressed="true" onclick="setListingOccupancy('available')">입주 가능</button>
+          <button type="button" data-value="tenant" aria-pressed="false" onclick="setListingOccupancy('tenant')">세안고</button>
+          <button type="button" data-value="presale" aria-pressed="false" hidden onclick="setListingOccupancy('presale')">분양권</button>
+        </div>
+        <select id="listingOccupancy" hidden aria-hidden="true" tabindex="-1"><option value="available" selected>입주 가능</option><option value="tenant">세안고</option><option id="listingPresaleOption" value="presale" hidden disabled>분양권</option></select>
+      </div>
     </div>
     <div id="listingGapInvestmentFilters" class="ls-filters" style="display:none">
       <div class="slider-form-row"><div class="slider-form-label"><span>갭 금액</span><b id="listingGapInvestmentTxt">전체</b></div><div class="slider-form-control">
@@ -1316,9 +1331,12 @@ try {
       </div>
     </div>
     <div id="listingFloorFilters" class="ls-filters" style="display:none">
-      <div style="display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700">층수
-        <button type="button" id="listingFloorMid" onclick="setListingFloor('mid')" style="flex:1;padding:9px;border:1px solid var(--teal);border-radius:12px">중층 이상</button>
-        <button type="button" id="listingFloorAll" onclick="setListingFloor('all')" style="flex:1;padding:9px;border:1px solid var(--teal);border-radius:12px">저층 포함</button>
+      <div class="listing-choice-field">
+        <div class="listing-choice-label">층수</div>
+        <div class="listing-choice-pills" role="group" aria-label="층수">
+          <button type="button" id="listingFloorMid" aria-pressed="true" onclick="setListingFloor('mid')">중층 이상</button>
+          <button type="button" id="listingFloorAll" aria-pressed="false" onclick="setListingFloor('all')">저층 포함</button>
+        </div>
       </div>
     </div>
     <section id="listingIndividualSearch" aria-labelledby="listingNameDialogTitle" style="display:none;margin:12px 0;padding:16px;border:1px solid var(--teal);border-radius:16px">
@@ -1331,9 +1349,15 @@ try {
       <button type="button" onclick="clearListingNameSearch()" style="margin-top:12px">단지 선택 해제</button>
     </section>
     <div id="listingTrendDirectionFilters" class="ls-filters" style="display:none">
-      <label style="display:flex;align-items:center;gap:12px;font-size:12px;font-weight:700">변동 방향
-        <select id="listingTrendDirection" onchange="listingTrendDirectionApply()" style="flex:1"><option value="all">전체</option><option value="down" selected>하락</option><option value="up">상승</option></select>
-      </label>
+      <div class="listing-choice-field">
+        <div class="listing-choice-label">변동 방향</div>
+        <div class="listing-choice-pills" role="group" aria-label="변동 방향">
+          <button type="button" data-direction="all" aria-pressed="false" onclick="setListingTrendDirection('all')">전체</button>
+          <button type="button" data-direction="down" aria-pressed="true" onclick="setListingTrendDirection('down')">하락</button>
+          <button type="button" data-direction="up" aria-pressed="false" onclick="setListingTrendDirection('up')">상승</button>
+        </div>
+        <select id="listingTrendDirection" hidden aria-hidden="true" tabindex="-1"><option value="all">전체</option><option value="down" selected>하락</option><option value="up">상승</option></select>
+      </div>
       <button type="button" id="listingTrendBelowPeak" aria-pressed="false" onclick="listingTrendBelowPeakToggle()" style="margin-top:8px;padding:7px 12px;border:1px solid var(--teal);border-radius:10px;background:#fff;color:var(--teal);font:inherit;font-size:12px;font-weight:700">전고점 이하만</button>
     </div>
     <details id="listingBudgetFavorites" class="ls-filters" style="display:none">
@@ -1726,6 +1750,7 @@ async function initFromURL(){
   if(requestedMode==='listingbudget'&&p.has('lb'))listingBudgetSel=p.get('lb')||null;
   if(['listingtrend','listingrise'].includes(requestedMode)){
     if(p.get('ltd')==='all')document.getElementById('listingTrendDirection').value='all';
+    syncListingTrendDirectionPills();
     syncListingTrendBelowPeak(p.get('ltbp')==='1');
   }
   listingNameSelected=null;listingNameRestoreKey=p.get('lnk')||'';
@@ -1744,6 +1769,7 @@ async function initFromURL(){
     if(Number.isFinite(p0)&&Number.isFinite(p1)&&(p0>LS_PY_MIN||p1<lsPyBaseMax(requestedMode)))listingManualFacets.add('py');
   }
   document.getElementById('listingOccupancy').value = normalizeListingOccupancy(p.get('occupancy'),requestedMode);
+  syncListingOccupancyPills();
   listingTrendUploadId = '';
   document.getElementById('listingTrendContinuous').checked=false;
 
@@ -2123,6 +2149,7 @@ function restoreListingSelectionInputs(inp){
 
   if(['listingtrend','listingrise'].includes(inp.mode)){
     if(inp.trendDirection)document.getElementById('listingTrendDirection').value=inp.trendDirection;
+    syncListingTrendDirectionPills();
     syncListingTrendBelowPeak(!!inp.trendBelowPeak);
   }
   listingBudgetSel=inp.budgetBand||null;
@@ -2223,6 +2250,7 @@ function restoreView(vi){
   lsRestoreManualFacets(inp.lsManualFacets);
   lsSet(inp.ls);lsAlignUnadjustedToBounds();
   document.getElementById('listingOccupancy').value = normalizeListingOccupancy(inp.occupancy,inp.mode);
+  syncListingOccupancyPills();
   restoreListingSelectionInputs(inp);
   if(inp.mode==='listinggap') listingGapSet(inp.lg?.smallBand,inp.lg?.largeBand);
   // 복수 지역(칩) 선택 상태 복원 — setMode()가 이 탭들에 새로 진입할 때 칩을 비우므로 그 다음에 복원해야 함(2026.07)
@@ -2630,6 +2658,7 @@ function applyNativeRegionInputs(inp){
   lsRestoreManualFacets(inp.lsManualFacets);
   lsSet(inp.ls);lsAlignUnadjustedToBounds();listingGapSet(inp.lg?.smallBand,inp.lg?.largeBand);
   document.getElementById('listingOccupancy').value=normalizeListingOccupancy(inp.occupancy,inp.mode);
+  syncListingOccupancyPills();
   restoreListingSelectionInputs(inp);
   regionSel=(inp.regionSel||[]).slice(0, regionSelMax());saveRegionSel();renderRegionChips();
   if(inp.mode==='newhigh')setNewHighPriceRange(inp.newHighPrice||[0,100]);
@@ -3259,6 +3288,7 @@ function setMode(m, fromRestore){
   document.getElementById('lsRateRow').style.display = (m==='listingbudget'||m==='listingaskmap') ? '' : 'none';
   document.getElementById('listingTrendDirectionFilters').style.display = (m==='listingtrend'||m==='listingrise') ? '' : 'none';
   document.getElementById('listingTrendDirection').value = m==='listingrise' ? 'up' : 'down';
+  syncListingTrendDirectionPills();
   document.getElementById('listingTrendFilters').style.display = 'none';
   document.getElementById('listingTrendContinuousLabel').textContent = m==='listingrise' ? '연속 상승만' : '연속 하락만';
   document.getElementById('listingTrendContinuousHelp').textContent = `최근 3개 기록에서 두 번 연속 ${m==='listingrise'?'상승':'하락'}한 단지·평형만 표시합니다.`;
@@ -3280,6 +3310,7 @@ function setMode(m, fromRestore){
   const presaleOption=document.getElementById('listingPresaleOption');
   presaleOption.hidden=presaleOption.disabled=m!=='listingbudget';
   document.getElementById('listingOccupancy').value=normalizeListingOccupancy(document.getElementById('listingOccupancy').value,m);
+  syncListingOccupancyPills();
   if(typeof syncListingGapInvestmentFilter==='function')syncListingGapInvestmentFilter();
   document.getElementById('listingGapFilters').style.display = m==='listinggap' ? '' : 'none';
   if(m==='listingbudget'||m==='listingurgent'||(m==='listingtrend'||m==='listingrise')){
@@ -9397,9 +9428,20 @@ function renderListingFavorites(d){
 let listingFloorScope='mid';
 function listingFloor(){return (mode!=='listingaskmap'&&(mode==='listingbudget'||mode==='listingurgent'))&&listingFloorScope==='all'?'all':'mid';}
 function listingFloorLabel(){return listingFloor()==='all'?'저층 포함':'중층 이상';}
-function syncListingFloor(){for(const [id,value] of [['listingFloorMid','mid'],['listingFloorAll','all']]){const el=document.getElementById(id),active=listingFloorScope===value;el.setAttribute('aria-pressed',String(active));el.style.background=active?'var(--teal)':'#fff';el.style.color=active?'#fff':'var(--teal-dark)';}}
+function syncListingFloor(){for(const [id,value] of [['listingFloorMid','mid'],['listingFloorAll','all']]){document.getElementById(id).setAttribute('aria-pressed',String(listingFloorScope===value));}}
 function setListingFloor(value){listingFloorScope=value==='all'?'all':'mid';syncListingFloor();listingOccupancyApply();}
 function normalizeListingOccupancy(value,tab){ return value==='tenant' ? 'tenant' : value==='presale' && tab==='listingbudget' ? 'presale' : 'available'; }
+function syncListingOccupancyPills(){
+  const select=document.getElementById('listingOccupancy'),group=document.getElementById('listingOccupancyPills');if(!select||!group)return;
+  select.value=normalizeListingOccupancy(select.value,typeof mode==='undefined'?'':mode);
+  for(const button of group.querySelectorAll('[data-value]')){
+    button.hidden=button.dataset.value==='presale'&&mode!=='listingbudget';
+    button.setAttribute('aria-pressed',String(button.dataset.value===select.value));
+  }
+}
+function setListingOccupancy(value){
+  const select=document.getElementById('listingOccupancy');select.value=normalizeListingOccupancy(value,mode);syncListingOccupancyPills();listingOccupancyApply();
+}
 function listingOccupancy(){ return normalizeListingOccupancy(document.getElementById('listingOccupancy').value,mode); }
 function listingOccupancyLabel(){ return {available:'입주 가능',tenant:'세안고',presale:'분양권'}[listingOccupancy()]; }
 const LISTING_GAP_BANDS=[{v:'under1',lo:0,hi:1,l:'갭 1억 미만'},...Array.from({length:9},(_,i)=>({v:String(i+1),lo:i+1,hi:i+2,l:`갭 ${i+1}억대`})),{v:'10+',lo:10,hi:Infinity,l:'갭 10억 이상'}];
@@ -9447,6 +9489,7 @@ function listingGapInvestmentMatch(x,v=listingGapInvestmentValues()){
   return v.min===0&&v.max===Infinity ? true : gap>=v.min&&(v.max===Infinity||gap<=v.max);
 }
 function listingOccupancyApply(){
+  syncListingOccupancyPills();
   // 입주 조건은 조회 버튼을 눌렀을 때 적용한다. 이전 조건의 응답·더보기가 섞이지 않도록 비운다.
   const previousData=lastData;
   searchToken++;
@@ -9648,6 +9691,7 @@ function listingTrendBelowPeakToggle(){
 }
 function listingTrendDirectionApply(){
   const selectedDirection=document.getElementById('listingTrendDirection').value;
+  syncListingTrendDirectionPills();
   const next = selectedDirection==='up' ? 'listingrise' : 'listingtrend';
   if(next===mode){if(lastData)search({silentScroll:true});return;}
   const filters=lsGet(),limits=lsSavedLimits();
@@ -9655,8 +9699,17 @@ function listingTrendDirectionApply(){
   const wasLoading=document.getElementById('loading').classList.contains('on');
   if(!setMode(next,true)) return;
   document.getElementById('listingTrendDirection').value=selectedDirection;
+  syncListingTrendDirectionPills();
   lsRestoreLimits(limits);lsSet(filters);
   if(hadResults||wasLoading) search({silentScroll:true});
+}
+function syncListingTrendDirectionPills(){
+  const select=document.getElementById('listingTrendDirection');if(!select)return;
+  document.querySelectorAll('#listingTrendDirectionFilters [data-direction]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.direction===select.value)));
+}
+function setListingTrendDirection(value){
+  if(!['all','down','up'].includes(value))return;
+  document.getElementById('listingTrendDirection').value=value;syncListingTrendDirectionPills();listingTrendDirectionApply();
 }
 async function searchListingTrend(myToken,lawd,silentScroll){
   let targets=regionSel.length?regionSel.slice():(isAllScope(lawd)?lawdsOfScope(lawd):[{lawd,name:sel.options[sel.selectedIndex].textContent}]);
@@ -9961,6 +10014,7 @@ function resetListingFilters(){
   for(const f of Object.values(LS_FACETS)){const [lo,hi]=f.ids.map(id=>document.getElementById(id));lo.value=lo.min;hi.value=hi.max;lo.disabled=hi.disabled=false;}
   const subwayFilter=document.getElementById('lsSubwayMax');if(subwayFilter){subwayFilter.value=0;if(typeof lsSubwaySync==='function')lsSubwaySync(subwayFilter);}
   document.getElementById('listingOccupancy').value='available';
+  syncListingOccupancyPills();
   document.getElementById('listingNameQuery').value='';
   listingNameSelected=null;listingNameRestoreKey='';listingNameChoices=[];
   document.getElementById('listingNameCandidates').replaceChildren();
@@ -10122,7 +10176,7 @@ function loadListingBudgetFavorite(index){
   saveRegionSel();renderRegionChips();syncRegionPickBtn();updateRegionFavBtn();
   if(c.askLimits){for(const id of ['lsAskMin','lsAskMax']){const el=document.getElementById(id);el.min=c.askLimits.min;el.max=c.askLimits.max;}}
   lsRestoreLimits(c.sliderLimits);
-  lsRestoreManualFacets(c.manualFacets);lsSet(c.ls);lsAlignUnadjustedToBounds();document.getElementById('listingOccupancy').value=normalizeListingOccupancy(c.occupancy,'listingbudget');
+  lsRestoreManualFacets(c.manualFacets);lsSet(c.ls);lsAlignUnadjustedToBounds();document.getElementById('listingOccupancy').value=normalizeListingOccupancy(c.occupancy,'listingbudget');syncListingOccupancyPills();
 listingBudgetSel=c.band||null;
   listingFloorScope=c.listingFloor==='all'?'all':'mid';syncListingFloor();
   document.getElementById('listingNameQuery').value=c.listingNameQuery||'';listingNameSelected=null;listingNameRestoreKey=c.listingNameKey||'';
@@ -10743,6 +10797,7 @@ function renderListingTrend(source){
   syncListingTrendBelowPeak(!!d.belowPeak);
   const rising=d.mode==='listingrise',all=d.direction==='all',word=all?'전체':rising?'상승':'하락';
   document.getElementById('listingTrendDirection').value=d.direction||(rising?'up':'down');
+  syncListingTrendDirectionPills();
   listingTrendUploadId=d.trendUpload||'';syncListingTrendUpload(d.trendChoices||[]);
   document.getElementById('listingTrendContinuous').checked=!!d.trendContinuous;
   const multiRegion = regionMulti(d.rows);
