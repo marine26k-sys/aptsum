@@ -50,7 +50,7 @@ test('단지 분석은 금액대별 최소 세대수와 같은 기준으로 이�
 test('입주 조건을 바꾸면 이전 요청과 후보 버튼을 함께 무효화한다',()=>{
  let cleared=false,aborted=false;
  const element={classList:{remove(){}},replaceChildren(){cleared=true},innerHTML:'old',disabled:true};
- const c=vm.createContext({peakYmLabel:ym=>/^\d{6}$/.test(ym||'')?`${ym.slice(2,4)}.${ym.slice(4)}`:'',searchToken:7,searchAbortController:{abort(){aborted=true}},listingNameChoices:[{key:'old'}],lastData:{},document:{getElementById:()=>element}});
+ const c=vm.createContext({peakYmLabel:ym=>/^\d{6}$/.test(ym||'')?`${ym.slice(2,4)}.${ym.slice(4)}`:'',searchToken:7,searchAbortController:{abort(){aborted=true}},listingNameChoices:[{key:'old'}],lastData:{},document:{getElementById:()=>element},syncListingOccupancyPills(){}});
  vm.runInContext(html.slice(html.indexOf('function listingOccupancyApply('),html.indexOf('async function fetchListings(')),c);
  c.listingOccupancyApply();assert.equal(c.searchToken,8);assert.equal(cleared,true);assert.equal(aborted,true);assert.equal(c.listingNameChoices.length,0);assert.equal(c.lastData,null);
 });

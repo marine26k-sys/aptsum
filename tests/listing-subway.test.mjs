@@ -27,7 +27,7 @@ test('지하철 필터는 전체 기본값에서만 비역세권을 포함하고
  assert.deepEqual(Array.from(vm.runInContext('LS_SUBWAY_STEPS',stepsContext)),[60,20,15,10,5]);
  assert.deepEqual([60,20,15,10,5].map(stepsContext.lsSubwayIndex),[0,1,2,3,4]);
  assert.match(html,/id="lsSubwayMax" min="0" max="4" step="1" value="0"/);
- assert.match(html,/id="lsSubwaySteps"[^>]*><span class="on">전체<\/span><span>20분<\/span><span>15분<\/span><span>10분<\/span><span>5분<\/span>/);
+ assert.match(html,/id="lsSubwayPills"[^>]*>[\s\S]*?data-index="0"[^>]*>[\s\S]*?전체[\s\S]*?data-index="4"[^>]*>[\s\S]*?5분[\s\S]*?data-index="3"[^>]*>[\s\S]*?10분[\s\S]*?data-index="2"[^>]*>[\s\S]*?15분[\s\S]*?data-index="1"[^>]*>[\s\S]*?20분/);
 });
 
 test('매물 정보에는 세대수 다음에 지하철 분을 표시하고 누락값은 감춘다',()=>{

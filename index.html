@@ -123,6 +123,15 @@ try {
   .tab-divider{flex-basis:100%;display:flex;align-items:center;gap:6px;margin:2px 0 0;font-size:11.5px;font-weight:800;color:var(--teal)}
   .tab-divider::before{content:'';flex:none;width:10px;height:1.5px;background:var(--teal-light)}
   .tab-divider::after{content:'';flex:1;height:1.5px;background:var(--teal-light)}
+  .private-tabs-section{flex-basis:100%;min-width:0}
+  .private-tabs-toggle{display:flex;align-items:center;gap:8px;margin:2px 0 3px;color:var(--teal);font-size:11.5px;font-weight:800;line-height:1.4;list-style:none;cursor:pointer;touch-action:manipulation}
+  .private-tabs-toggle::-webkit-details-marker{display:none}
+  .private-tabs-toggle:focus-visible{outline:2px solid var(--navy);outline-offset:3px;border-radius:4px}
+  .private-tabs-title,.private-tabs-chevron{flex:none}
+  .private-tabs-line{flex:1;height:1.5px;background:var(--teal-light)}
+  .private-tabs-chevron{font-size:10px;transition:transform .15s}
+  .private-tabs-section[open] .private-tabs-chevron{transform:rotate(90deg)}
+  .private-tabs-list{display:flex;flex-wrap:wrap;gap:5px}
   .source-divider{font-size:13px;font-weight:900;gap:8px;margin:6px 0 3px;color:var(--teal-dark);line-height:1.4}
   .source-divider::before{width:3px;height:19px;border-radius:2px;background:var(--teal)}
   .source-divider::after{height:1px;background:var(--teal-light)}
@@ -507,15 +516,20 @@ try {
   #lsFilters .ls-row{display:flex;align-items:center;gap:10px;margin:3px 0;min-height:35px}
   #lsFilters .ls-hd{flex:0 0 80px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.35}
   #lsFilters .ls-dual{flex:1;min-width:0}
-  #lsSubwayMax{display:block;width:100%;margin:6px 0 2px;accent-color:var(--teal)}
-  .ls-subway-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0 0 3px;color:var(--sub);font-size:9px;line-height:1.2;text-align:center}
-  .ls-subway-steps .on{color:var(--teal-dark);font-weight:800}
+  #lsSubwayPills{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  #lsSubwayPills button{padding:5px 2px;font-size:clamp(9px,2.6vw,11px)}
   #analysisPyFilters .ls-row{display:flex;align-items:center;gap:10px;margin:3px 0;min-height:35px}
   #analysisPyFilters .ls-hd,.analysis-select-slider .ls-hd{flex:0 0 80px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.35}
   #analysisPyFilters .ls-dual,.analysis-select-slider .ls-control{flex:1;min-width:0}
   .analysis-select-slider{display:flex;align-items:center;gap:10px}
   .analysis-select-slider .ls-numbers{width:100%}
   .analysis-select-slider input[type=range]{display:block;width:100%;margin:6px 0 2px;accent-color:var(--teal)}
+  .analysis-period-pills-control{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .analysis-period-pills-control .ls-hd{width:100%}
+  .analysis-period-pills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;min-width:0;width:100%}
+  .analysis-period-pill{min-width:0;min-height:34px;padding:5px 7px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:11px;font-weight:800;line-height:1.25;white-space:nowrap;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+  .analysis-period-pill[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 2px 7px rgba(0,130,138,.18)}
+  .analysis-period-pill:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
   .analysis-filter-group{margin:8px 0 2px;padding:8px 12px 4px;border:1px solid var(--line);border-radius:12px;background:#fff}
   .analysis-filter-group.unified>.ls-filters{margin:0;padding:6px 0 8px;border:0;border-radius:0;background:transparent;box-shadow:none}
   .analysis-filter-group.analysis-period-only>.ls-filters:not(#monthsNSlider){display:none!important}
@@ -529,6 +543,26 @@ try {
   #listingBudgetFavorites[open] summary{margin-bottom:8px}
   #listingBudgetFavoriteName{border:1px solid var(--line);border-radius:8px;padding:7px 8px}
   #listingOccupancyFilters{padding:7px 10px;margin-top:6px}
+  #listingOccupancyFilters,#listingFloorFilters{margin:0;padding:6px 10px}
+  .listing-choice-field{display:grid;gap:4px}
+  .listing-choice-label{font-size:12px;font-weight:800;color:var(--navy)}
+  .listing-choice-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}
+  .listing-choice-pills button{width:100%;min-width:0;min-height:34px;padding:5px 5px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:11px;font-weight:800;line-height:1.3;text-align:center;white-space:nowrap;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+  .listing-choice-pills button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 2px 7px rgba(0,130,138,.18)}
+  .listing-choice-pills button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+  .listing-choice-pills button:active{transform:scale(.98)}
+  .listing-choice-pills button[hidden]{display:none}
+  #listingTrendDirectionFilters .listing-choice-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex-wrap:nowrap}
+  #listingTrendDirectionFilters .listing-choice-pills button{width:100%;flex:initial}
+  .listing-below-peak-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;margin-top:8px;padding:6px 11px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:12px;font-weight:800;text-align:left;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s}
+  .listing-below-peak-toggle[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-dark)}
+  .listing-below-peak-check{display:grid;place-items:center;flex:none;width:20px;height:20px;border:1.5px solid #94A3B8;border-radius:5px;background:#fff;color:#fff;font-size:13px;line-height:1}
+  .listing-below-peak-toggle[aria-pressed="true"] .listing-below-peak-check{border-color:var(--teal);background:var(--teal)}
+  .listing-below-peak-check::after{content:'✓';opacity:0}
+  .listing-below-peak-toggle[aria-pressed="true"] .listing-below-peak-check::after{opacity:1}
+  .listing-below-peak-toggle:hover{border-color:var(--teal)}
+  .listing-below-peak-toggle:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+  #listingTrendDirectionFilters{display:grid;gap:8px}
   .ls-hd{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--sub)}
   .ls-hd b{color:var(--teal-dark);font-size:12px}
   .ls-filters input[type=range]{width:100%;margin:6px 0 2px;accent-color:var(--teal)}
@@ -768,7 +802,7 @@ try {
       // 네이버 실매물 기준 탭(tabLPL·tabLBG·tabLUR)은 2026.09부터 누구나 설정된 한 지역을 무료 체험으로 조회할 수 있어 항상 노출 —
       // 여기(인증 시에만 노출·해지 시 숨김) 목록에서 뺐다. 지역 제한은 listingTrialBlocked()와 서버(/api/listings)가 건다.
       const subTabs = ['tabLTR', 'tabSL', 'tabSub', 'tabV', 'tabGap', 'tabJLTR', 'tabP', 'tabNL', 'tabPBR', 'tabLFAV'].map(id => document.getElementById(id)).filter(Boolean);
-      const subDividers = ['tabSubDivider'].map(id => document.getElementById(id)).filter(Boolean);
+      const privateTabsGroup = document.getElementById('privateTabsGroup');
       if (!subTabs.length) { resolveReady(false); return; }
 
       const applyCta = document.getElementById('tabApply');
@@ -777,7 +811,7 @@ try {
         if (applyCta) applyCta.style.display = 'none';
         if(issueGroup) issueGroup.style.display='none';
         subTabs.forEach(t => { t.style.display = master ? '' : 'none'; });
-        subDividers.forEach(d => { d.style.display = master ? '' : 'none'; });
+        if(privateTabsGroup)privateTabsGroup.style.display=master?'':'none';
       };
       refreshVisibility = reveal;
       const activate = () => {
@@ -796,7 +830,7 @@ try {
         if (applyCta) applyCta.style.display = '';
         if(issueGroup) issueGroup.style.display='';
         subTabs.forEach(t => { t.style.display = 'none'; t.classList.remove('on'); });
-        subDividers.forEach(d => { d.style.display = 'none'; });
+        if(privateTabsGroup){privateTabsGroup.style.display='none';privateTabsGroup.open=false;}
         if(typeof lastData==='object'&&lastData&&isListingMode(lastData.mode)){lastData=null;const result=document.getElementById('result');if(result){result.replaceChildren();result.classList.remove('on');}}
         if (typeof listingMem === 'object') Object.keys(listingMem).forEach(k => { delete listingMem[k]; });
         if (typeof listingHistoryMem === 'object') Object.keys(listingHistoryMem).forEach(k => { delete listingHistoryMem[k]; });
@@ -1059,7 +1093,9 @@ try {
          끝으로 옮겨서 무료 탭들과 섞이지 않게 함. 내부 함수/변수명(searchSubway 등)은 그대로 유지.
          2026.09 — 화면 표기를 "구독 전용"→"비공개 탭"으로 변경(구독비 없음, 운영자 요청). 코드·쿠키·API의
          subscriber 명칭은 그대로 둠(표기만 변경).-->
-    <div class="tab-divider" id="tabSubDivider" style="display:none">비공개 탭</div>
+    <details class="private-tabs-section" id="privateTabsGroup" style="display:none">
+    <summary class="private-tabs-toggle"><span class="private-tabs-title">비공개 탭</span><span class="private-tabs-line" aria-hidden="true"></span><span class="private-tabs-chevron" aria-hidden="true">▶</span></summary>
+    <div class="private-tabs-list">
     <a class="tab subscriber" id="tabLTR" style="display:none" href="/sale-change"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>기간 변동률</a>
     <a class="tab subscriber" id="tabSL" style="display:none" href="/transit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="2.2"/><circle cx="16" cy="17" r="2.2"/><rect x="4" y="4" width="16" height="12" rx="2.5"/><line x1="4" y1="10" x2="20" y2="10"/></svg>교통 호재</a>
     <a class="tab subscriber" id="tabSub" style="display:none" href="/subway"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="17" r="2.2"/><circle cx="16" cy="17" r="2.2"/><rect x="4" y="4" width="16" height="12" rx="2.5"/><line x1="4" y1="10" x2="20" y2="10"/></svg>역세권</a>
@@ -1069,6 +1105,8 @@ try {
     <a class="tab subscriber" id="tabNL" style="display:none" href="/drop"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 9.5A2.5 2.5 0 0 1 11 12c0 1.38-.5 2-1 3-1.072 2.143-.224 4.054 2 6 .5-2.5 2-4.9 4-6.5 2-1.6 3-3.5 3-5.5a7 7 0 1 0-14 0c0 1.153.433 2.294 1 3a2.5 2.5 0 0 1 2.5-2.5z"/></svg>하락 거래</a>
     <a class="tab subscriber" id="tabPBR" style="display:none" href="/band-change"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/><circle cx="6" cy="6" r="3"/></svg>금액대별 변동률</a>
     <a class="tab subscriber" id="tabLFAV" style="display:none" href="/favorites">관심 단지</a>
+    </div>
+    </details>
     <!-- 비공개 탭 원스톱 신청(2026.09) — 인증 안 된 사람에게만 보인다(인증되면 aptsumSubscriberGate가 숨김) -->
     <!-- 박스권 하락(tabBBD)은 2026.08 신설 직후 삭제 — "급하락" 탭과 개념이 거의 겹쳐서(둘 다 최근 거래 하나가
          평소 평균보다 크게 낮은지 확인) 운영자 판단으로 상승 쪽만 남김. 상승은 대응하는 다른 탭이 없어 고유한 가치 있음. -->
@@ -1223,9 +1261,24 @@ try {
          슬라이드로 자유롭게). 연식은 최소~최대 년차 범위, 세대수는 최소 세대. 손을 떼면 바로 다시 조회(엑셀 요약은
          한 번 받으면 메모리에 캐시돼 재조회가 빠르다). -->
     <div id="listingOccupancyFilters" class="ls-filters" style="display:none">
-      <label style="display:flex;align-items:center;gap:12px;font-size:12px;font-weight:700">입주 조건
-        <select id="listingOccupancy" onchange="listingOccupancyApply()" style="flex:1"><option value="available" selected>입주 가능</option><option value="tenant">세안고</option><option id="listingPresaleOption" value="presale" hidden disabled>분양권</option></select>
-      </label>
+      <div class="listing-choice-field">
+        <div class="listing-choice-label">입주 조건</div>
+        <div id="listingOccupancyPills" class="listing-choice-pills" role="group" aria-label="입주 조건">
+          <button type="button" data-value="available" aria-pressed="true" onclick="setListingOccupancy('available')">입주 가능</button>
+          <button type="button" data-value="tenant" aria-pressed="false" onclick="setListingOccupancy('tenant')">세안고</button>
+          <button type="button" data-value="presale" aria-pressed="false" hidden onclick="setListingOccupancy('presale')">분양권</button>
+        </div>
+        <select id="listingOccupancy" hidden aria-hidden="true" tabindex="-1"><option value="available" selected>입주 가능</option><option value="tenant">세안고</option><option id="listingPresaleOption" value="presale" hidden disabled>분양권</option></select>
+      </div>
+    </div>
+    <div id="listingFloorFilters" class="ls-filters" style="display:none">
+      <div class="listing-choice-field">
+        <div class="listing-choice-label">층수</div>
+        <div class="listing-choice-pills" role="group" aria-label="층수">
+          <button type="button" id="listingFloorMid" aria-pressed="true" onclick="setListingFloor('mid')">중층 이상</button>
+          <button type="button" id="listingFloorAll" aria-pressed="false" onclick="setListingFloor('all')">저층 포함</button>
+        </div>
+      </div>
     </div>
     <div id="listingGapInvestmentFilters" class="ls-filters" style="display:none">
       <div class="slider-form-row"><div class="slider-form-label"><span>갭 금액</span><b id="listingGapInvestmentTxt">전체</b></div><div class="slider-form-control">
@@ -1284,12 +1337,6 @@ try {
           <input type="range" id="lsHhMax" min="100" max="5000" step="100" value="5000" oninput="lsSync(this)" onchange="lsApply()" aria-label="최대 세대수">
         </div><div class="ls-numbers"><input type="number" id="lsHhMinNumber" aria-label="최소 세대수 직접 입력" onchange="lsNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>~</span><input type="number" id="lsHhMaxNumber" aria-label="최대 세대수 직접 입력" onchange="lsNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>세대</span></div></div>
       </div>
-      <div class="ls-row" id="lsSubwayRow" style="display:none">
-        <div class="ls-hd"><span>지하철</span><b id="lsSubwayTxt">전체</b></div>
-        <div class="ls-control"><input type="range" id="lsSubwayMax" min="0" max="4" step="1" value="0" oninput="lsSubwaySync(this)" onchange="lsSubwayApply()" aria-label="지하철 거리 기준: 전체, 20분, 15분, 10분, 5분">
-          <div class="ls-subway-steps" id="lsSubwaySteps" aria-hidden="true"><span class="on">전체</span><span>20분</span><span>15분</span><span>10분</span><span>5분</span></div>
-        </div>
-      </div>
       <!-- 변동률(전고점 대비 호가 %) — 예산별 실매물 전용(2026.09 운영자 요청). 양 끝(-30%·+30%)은 "그 이하/이상 전부" -->
       <div class="ls-row" id="lsRateRow">
         <div class="ls-hd"><span>변동률</span><b id="lsRateTxt">전체</b></div>
@@ -1297,6 +1344,16 @@ try {
           <input type="range" id="lsRateMin" min="-30" max="30" step="1" value="-30" oninput="lsSync(this)" onchange="lsApply()" aria-label="최소 변동률">
           <input type="range" id="lsRateMax" min="-30" max="30" step="1" value="30" oninput="lsSync(this)" onchange="lsApply()" aria-label="최대 변동률">
         </div><div class="ls-numbers"><input type="number" id="lsRateMinNumber" aria-label="최소 변동률(%) 직접 입력" onchange="lsNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>~</span><input type="number" id="lsRateMaxNumber" aria-label="최대 변동률(%) 직접 입력" onchange="lsNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>%</span></div></div>
+      </div>
+      <div class="ls-row" id="lsSubwayRow" style="display:none">
+        <div class="ls-hd"><span>지하철</span><b id="lsSubwayTxt">전체</b></div>
+        <div class="ls-control"><div id="lsSubwayPills" class="listing-choice-pills" role="group" aria-label="지하철 거리">
+          <button type="button" data-index="0" aria-pressed="true" onclick="lsSubwaySet(0)">전체</button>
+          <button type="button" data-index="4" aria-pressed="false" onclick="lsSubwaySet(4)">5분</button>
+          <button type="button" data-index="3" aria-pressed="false" onclick="lsSubwaySet(3)">10분</button>
+          <button type="button" data-index="2" aria-pressed="false" onclick="lsSubwaySet(2)">15분</button>
+          <button type="button" data-index="1" aria-pressed="false" onclick="lsSubwaySet(1)">20분</button>
+        </div><input type="range" id="lsSubwayMax" min="0" max="4" step="1" value="0" oninput="lsSubwaySync(this)" onchange="lsSubwayApply()" aria-label="지하철 거리 기준" style="display:none"></div>
       </div>
     </div>
     <div id="molitUndervalueFilters" class="ls-filters" style="display:none">
@@ -1315,12 +1372,6 @@ try {
         </div><div class="ls-numbers"><input type="number" id="muvPriceMinNumber" aria-label="최저 매매가(억) 직접 입력" onchange="molitUndervaluePriceNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>~</span><input type="number" id="muvPriceMaxNumber" aria-label="최고 매매가(억) 직접 입력" onchange="molitUndervaluePriceNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>억</span></div></div>
       </div>
     </div>
-    <div id="listingFloorFilters" class="ls-filters" style="display:none">
-      <div style="display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700">층수
-        <button type="button" id="listingFloorMid" onclick="setListingFloor('mid')" style="flex:1;padding:9px;border:1px solid var(--teal);border-radius:12px">중층 이상</button>
-        <button type="button" id="listingFloorAll" onclick="setListingFloor('all')" style="flex:1;padding:9px;border:1px solid var(--teal);border-radius:12px">저층 포함</button>
-      </div>
-    </div>
     <section id="listingIndividualSearch" aria-labelledby="listingNameDialogTitle" style="display:none;margin:12px 0;padding:16px;border:1px solid var(--teal);border-radius:16px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px"><b id="listingNameDialogTitle">단지 개별 검색</b><span id="listingNameTrialBadge" hidden style="flex:none;padding:3px 9px;border-radius:10px;background:#39FF14;color:#0B3D02;font-size:11px;font-weight:800;white-space:nowrap">강남구 무료체험</span></div>
       <input class="q" id="listingNameQuery" type="search" maxlength="80" placeholder="단지명 검색 (예: 동아 / 성수동 동아)" aria-label="단지명 검색" oninput="listingNameChanged()" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();search()}" style="width:100%;box-sizing:border-box" autocomplete="off">
@@ -1331,10 +1382,16 @@ try {
       <button type="button" onclick="clearListingNameSearch()" style="margin-top:12px">단지 선택 해제</button>
     </section>
     <div id="listingTrendDirectionFilters" class="ls-filters" style="display:none">
-      <label style="display:flex;align-items:center;gap:12px;font-size:12px;font-weight:700">변동 방향
-        <select id="listingTrendDirection" onchange="listingTrendDirectionApply()" style="flex:1"><option value="all">전체</option><option value="down" selected>하락</option><option value="up">상승</option></select>
-      </label>
-      <button type="button" id="listingTrendBelowPeak" aria-pressed="false" onclick="listingTrendBelowPeakToggle()" style="margin-top:8px;padding:7px 12px;border:1px solid var(--teal);border-radius:10px;background:#fff;color:var(--teal);font:inherit;font-size:12px;font-weight:700">전고점 이하만</button>
+      <div class="listing-choice-field">
+        <div class="listing-choice-label">변동 방향</div>
+        <div class="listing-choice-pills" role="group" aria-label="변동 방향">
+          <button type="button" data-direction="all" aria-pressed="true" onclick="setListingTrendDirection('all')">전체</button>
+          <button type="button" data-direction="down" aria-pressed="false" onclick="setListingTrendDirection('down')">하락</button>
+          <button type="button" data-direction="up" aria-pressed="false" onclick="setListingTrendDirection('up')">상승</button>
+        </div>
+        <select id="listingTrendDirection" hidden aria-hidden="true" tabindex="-1"><option value="all" selected>전체</option><option value="down">하락</option><option value="up">상승</option></select>
+      </div>
+      <button type="button" id="listingTrendBelowPeak" class="listing-below-peak-toggle" aria-pressed="false" onclick="listingTrendBelowPeakToggle()"><span class="listing-below-peak-check" aria-hidden="true"></span><span>전고점 이하만 보기</span></button>
     </div>
     <details id="listingBudgetFavorites" class="ls-filters" style="display:none">
       <summary>★ 조건 즐겨찾기</summary>
@@ -1657,7 +1714,8 @@ function buildShareURL(inp){
   if(inp.by) p.set('by', inp.by);
   if(inp.mode==='region'&&inp.regionRankView==='pyprice')p.set('rrv','pyprice');
   if(['listingtrend','listingrise'].includes(inp.mode)){
-    if(inp.trendDirection==='all')p.set('ltd','all');
+    const defaultDirection=inp.mode==='listingrise'?'up':'all';
+    if(inp.trendDirection!==defaultDirection)p.set('ltd',inp.trendDirection);
     if(inp.trendBelowPeak)p.set('ltbp','1');
   }
   if((inp.mode==='listingtrend'||inp.mode==='listingrise') && inp.trendUpload) p.set('ltu',inp.trendUpload);
@@ -1725,7 +1783,8 @@ async function initFromURL(){
   document.getElementById('listingNameQuery').value=['listingbudget','listingtrend','listingrise'].includes(requestedMode)?(p.get('lnq')||''):'';
   if(requestedMode==='listingbudget'&&p.has('lb'))listingBudgetSel=p.get('lb')||null;
   if(['listingtrend','listingrise'].includes(requestedMode)){
-    if(p.get('ltd')==='all')document.getElementById('listingTrendDirection').value='all';
+    if(requestedMode==='listingtrend'&&['all','down'].includes(p.get('ltd')))document.getElementById('listingTrendDirection').value=p.get('ltd');
+    syncListingTrendDirectionPills();
     syncListingTrendBelowPeak(p.get('ltbp')==='1');
   }
   listingNameSelected=null;listingNameRestoreKey=p.get('lnk')||'';
@@ -1744,6 +1803,7 @@ async function initFromURL(){
     if(Number.isFinite(p0)&&Number.isFinite(p1)&&(p0>LS_PY_MIN||p1<lsPyBaseMax(requestedMode)))listingManualFacets.add('py');
   }
   document.getElementById('listingOccupancy').value = normalizeListingOccupancy(p.get('occupancy'),requestedMode);
+  syncListingOccupancyPills();
   listingTrendUploadId = '';
   document.getElementById('listingTrendContinuous').checked=false;
 
@@ -2123,6 +2183,7 @@ function restoreListingSelectionInputs(inp){
 
   if(['listingtrend','listingrise'].includes(inp.mode)){
     if(inp.trendDirection)document.getElementById('listingTrendDirection').value=inp.trendDirection;
+    syncListingTrendDirectionPills();
     syncListingTrendBelowPeak(!!inp.trendBelowPeak);
   }
   listingBudgetSel=inp.budgetBand||null;
@@ -2223,6 +2284,7 @@ function restoreView(vi){
   lsRestoreManualFacets(inp.lsManualFacets);
   lsSet(inp.ls);lsAlignUnadjustedToBounds();
   document.getElementById('listingOccupancy').value = normalizeListingOccupancy(inp.occupancy,inp.mode);
+  syncListingOccupancyPills();
   restoreListingSelectionInputs(inp);
   if(inp.mode==='listinggap') listingGapSet(inp.lg?.smallBand,inp.lg?.largeBand);
   // 복수 지역(칩) 선택 상태 복원 — setMode()가 이 탭들에 새로 진입할 때 칩을 비우므로 그 다음에 복원해야 함(2026.07)
@@ -2630,6 +2692,7 @@ function applyNativeRegionInputs(inp){
   lsRestoreManualFacets(inp.lsManualFacets);
   lsSet(inp.ls);lsAlignUnadjustedToBounds();listingGapSet(inp.lg?.smallBand,inp.lg?.largeBand);
   document.getElementById('listingOccupancy').value=normalizeListingOccupancy(inp.occupancy,inp.mode);
+  syncListingOccupancyPills();
   restoreListingSelectionInputs(inp);
   regionSel=(inp.regionSel||[]).slice(0, regionSelMax());saveRegionSel();renderRegionChips();
   if(inp.mode==='newhigh')setNewHighPriceRange(inp.newHighPrice||[0,100]);
@@ -2859,20 +2922,35 @@ function syncAnalysisSelectSliders(){
     select.classList.toggle('analysis-slider-source',enabled);
     wrap.style.display=enabled?'':'none';
     if(!enabled)continue;
-    entry.options=[...select.options].filter(o=>!o.disabled&&o.style.display!=='none');
+    entry.options=[...select.options].filter(o=>!o.disabled&&o.style.display!=='none'&&(!entry.pills||!o.classList.contains('volOnly')));
+    if(entry.pills){
+      if(!entry.options.some(option=>option.value===select.value))select.value=entry.options[0]?.value||'12';
+      const signature=entry.options.map(o=>`${o.value}:${o.textContent}`).join('|');
+      if(entry.pills.dataset.signature!==signature){
+        entry.pills.dataset.signature=signature;
+        entry.pills.replaceChildren(...entry.options.map(option=>{
+          const button=document.createElement('button');button.type='button';button.className='analysis-period-pill';button.dataset.value=option.value;
+          const months=Number(option.value);button.textContent=months>=12&&months%12===0?`${months/12}년`:`${months}개월`;
+          button.addEventListener('click',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));});
+          return button;
+        }));
+      }
+      entry.pills.querySelectorAll('[data-value]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.value===select.value)));
+      continue;
+    }
     input.disabled=select.disabled;
     input.max=Math.max(0,entry.options.length-1);
     input.value=Math.max(0,entry.options.findIndex(o=>o.value===select.value));
     label.textContent=select.selectedOptions[0]?.textContent||'선택';
     const number=document.getElementById(select.id+'Number');if(number){number.disabled=select.disabled;number.value=select.value;const values=entry.options.filter(o=>o.value!=='').map(o=>+o.value).filter(Number.isFinite);number.min=Math.min(...values);number.max=Math.max(...values);}
   }
-  const reset=document.getElementById('sliderFilterResetRow');if(reset)reset.style.display=[...document.querySelectorAll('#searchBox input[type=range]')].some(el=>el.getClientRects().length)?'flex':'none';
+  const reset=document.getElementById('sliderFilterResetRow');if(reset)reset.style.display=[...document.querySelectorAll('#searchBox input[type=range],#searchBox .analysis-period-pills')].some(el=>el.getClientRects().length)?'flex':'none';
   syncAnalysisFilterGroup();
 }
 function syncAnalysisFilterGroup(){
   const group=document.getElementById('analysisFilterGroup');if(!group)return;
   const periodSliderOnly=mode==='complex'||mode==='compare';
-  const unified=(mode==='region'&&regionRankView==='complex')||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='newhigh';
+  const unified=['region','volume','peak','longpeak','longpeakdong','gap','newhigh','newlow','pyprice','longtermrise','jeonselongtermrise','pricebandrise'].includes(mode);
   group.classList.toggle('analysis-period-only',periodSliderOnly);
   group.classList.toggle('unified',unified||periodSliderOnly);
   group.style.display=unified||periodSliderOnly?'':'none';
@@ -2921,12 +2999,19 @@ function initializeAnalysisRangeNumbers(){
 function initializeAnalysisSelectSliders(){
   // 필터 초기화 바로 아래에 평형 조건을 두고, 그 다음에 다른 필터를 보여준다.
   const resetRow=document.getElementById('sliderFilterResetRow');
-  resetRow.after(...['listingOccupancyFilters','listingGapInvestmentFilters','analysisPyFilters','lsFilters','listingGapFilters'].map(id=>document.getElementById(id)));
+  resetRow.after(...['listingOccupancyFilters','listingFloorFilters','listingGapInvestmentFilters','analysisPyFilters','lsFilters','listingGapFilters'].map(id=>document.getElementById(id)));
   for(const [id,title] of [['monthsN','조회 기간'],['risePeriodN','비교 기간'],['priceBandPeriodN','비교 시점'],['floorMin','층수'],['subwayWalkMax','도보 시간'],['priceBandN','금액대'],['listingGapSmall','작은 평형'],['listingGapLarge','큰 평형']]){
     const select=document.getElementById(id),wrap=document.createElement('div');
-    wrap.id=id+'Slider';wrap.className='ls-filters analysis-select-slider';wrap.style.display='none';
-    wrap.innerHTML=`<div class="ls-hd"><span>${title}</span><b></b></div><div class="ls-control"><input type="range" min="0" step="1" aria-label="${title}"></div>`;
+    const isPeriodPills=id==='monthsN';
+    wrap.id=id+'Slider';wrap.className='ls-filters analysis-select-slider'+(isPeriodPills?' analysis-period-pills-control':'');wrap.style.display='none';
+    wrap.innerHTML=isPeriodPills?`<div class="ls-hd"><span>${title}</span></div><div id="monthsNPills" class="analysis-period-pills" role="group" aria-label="조회 기간"></div>`:`<div class="ls-hd"><span>${title}</span><b></b></div><div class="ls-control"><input type="range" min="0" step="1" aria-label="${title}"></div>`;
     select.after(wrap);
+    if(isPeriodPills){
+      const entry={select,wrap,input:null,label:null,pills:wrap.querySelector('#monthsNPills'),options:[]};analysisSelectSliders.push(entry);
+      select.addEventListener('change',syncAnalysisSelectSliders);
+      new MutationObserver(syncAnalysisSelectSliders).observe(select,{attributes:true,attributeFilter:['style','disabled'],subtree:true});
+      continue;
+    }
     const number=document.createElement('input');number.type='number';number.id=id+'Number';number.step='any';number.setAttribute('aria-label',title+' 직접 입력');
     const units={monthsN:'개월',risePeriodN:'개월 전',priceBandPeriodN:'개월 전',floorMin:'층 이상',subwayWalkMax:'분 이내',priceBandN:'억대',listingGapSmall:'평대',listingGapLarge:'평대'};
     const numbers=document.createElement('div');numbers.className='ls-numbers';numbers.dataset.source=id;numbers.append(number);const unit=document.createElement('span');unit.textContent=units[id];numbers.append(unit);wrap.querySelector('.ls-control').append(numbers);
@@ -2953,8 +3038,8 @@ function initializeAnalysisSelectSliders(){
   document.getElementById('listingGapFilters').after(filterGroup);
   filterGroup.append(document.getElementById('analysisPyFilters'));
   filterGroup.append(document.getElementById('newHighPriceFilters'));
-  for(const entry of analysisSelectSliders)if(['monthsN','risePeriodN'].includes(entry.select.id))filterGroup.append(entry.wrap);
   filterGroup.append(ageWrap);
+  for(const entry of analysisSelectSliders)if(['monthsN','risePeriodN'].includes(entry.select.id))filterGroup.append(entry.wrap);
   for(const id of ['lsAgeMin','lsAgeMax'])guardAgeSliderTouch(document.getElementById(id),()=>lsSync());
   initializeAnalysisRangeNumbers();
   syncAnalysisSelectSliders();
@@ -3258,7 +3343,8 @@ function setMode(m, fromRestore){
   document.getElementById('lsSubwayRow').style.display = (m==='listingbudget'&&!isIndividualListing())||m==='listingurgent' ? '' : 'none';
   document.getElementById('lsRateRow').style.display = (m==='listingbudget'||m==='listingaskmap') ? '' : 'none';
   document.getElementById('listingTrendDirectionFilters').style.display = (m==='listingtrend'||m==='listingrise') ? '' : 'none';
-  document.getElementById('listingTrendDirection').value = m==='listingrise' ? 'up' : 'down';
+  document.getElementById('listingTrendDirection').value = m==='listingrise' ? 'up' : 'all';
+  syncListingTrendDirectionPills();
   document.getElementById('listingTrendFilters').style.display = 'none';
   document.getElementById('listingTrendContinuousLabel').textContent = m==='listingrise' ? '연속 상승만' : '연속 하락만';
   document.getElementById('listingTrendContinuousHelp').textContent = `최근 3개 기록에서 두 번 연속 ${m==='listingrise'?'상승':'하락'}한 단지·평형만 표시합니다.`;
@@ -3280,6 +3366,7 @@ function setMode(m, fromRestore){
   const presaleOption=document.getElementById('listingPresaleOption');
   presaleOption.hidden=presaleOption.disabled=m!=='listingbudget';
   document.getElementById('listingOccupancy').value=normalizeListingOccupancy(document.getElementById('listingOccupancy').value,m);
+  syncListingOccupancyPills();
   if(typeof syncListingGapInvestmentFilter==='function')syncListingGapInvestmentFilter();
   document.getElementById('listingGapFilters').style.display = m==='listinggap' ? '' : 'none';
   if(m==='listingbudget'||m==='listingurgent'||(m==='listingtrend'||m==='listingrise')){
@@ -3309,7 +3396,7 @@ function setMode(m, fromRestore){
   const resetRow=document.getElementById('sliderFilterResetRow'),filterReset=document.getElementById('listingFilterReset');
   if(resetRow){
     resetRow.style.display=(m==='listingfavorites'||m==='compare')?'none':'flex';
-    if(filterReset)filterReset.style.display=[...document.querySelectorAll('#searchBox input[type=range]')].some(el=>el.getClientRects().length)?'':'none';
+    if(filterReset)filterReset.style.display=[...document.querySelectorAll('#searchBox input[type=range],#searchBox .analysis-period-pills')].some(el=>el.getClientRects().length)?'':'none';
   }
   if(m==='compare'){
     if(!document.querySelector('.cmp-row')){ addCmpRow(); addCmpRow(); }
@@ -9397,9 +9484,21 @@ function renderListingFavorites(d){
 let listingFloorScope='mid';
 function listingFloor(){return (mode!=='listingaskmap'&&(mode==='listingbudget'||mode==='listingurgent'))&&listingFloorScope==='all'?'all':'mid';}
 function listingFloorLabel(){return listingFloor()==='all'?'저층 포함':'중층 이상';}
-function syncListingFloor(){for(const [id,value] of [['listingFloorMid','mid'],['listingFloorAll','all']]){const el=document.getElementById(id),active=listingFloorScope===value;el.setAttribute('aria-pressed',String(active));el.style.background=active?'var(--teal)':'#fff';el.style.color=active?'#fff':'var(--teal-dark)';}}
+function syncListingFloor(){for(const [id,value] of [['listingFloorMid','mid'],['listingFloorAll','all']]){document.getElementById(id).setAttribute('aria-pressed',String(listingFloorScope===value));}}
 function setListingFloor(value){listingFloorScope=value==='all'?'all':'mid';syncListingFloor();listingOccupancyApply();}
 function normalizeListingOccupancy(value,tab){ return value==='tenant' ? 'tenant' : value==='presale' && tab==='listingbudget' ? 'presale' : 'available'; }
+function syncListingOccupancyPills(){
+  const select=document.getElementById('listingOccupancy'),group=document.getElementById('listingOccupancyPills');if(!select||!group)return;
+  if(typeof group.querySelectorAll!=='function')return;
+  select.value=normalizeListingOccupancy(select.value,typeof mode==='undefined'?'':mode);
+  for(const button of group.querySelectorAll('[data-value]')){
+    button.hidden=button.dataset.value==='presale'&&mode!=='listingbudget';
+    button.setAttribute('aria-pressed',String(button.dataset.value===select.value));
+  }
+}
+function setListingOccupancy(value){
+  const select=document.getElementById('listingOccupancy');select.value=normalizeListingOccupancy(value,mode);syncListingOccupancyPills();listingOccupancyApply();
+}
 function listingOccupancy(){ return normalizeListingOccupancy(document.getElementById('listingOccupancy').value,mode); }
 function listingOccupancyLabel(){ return {available:'입주 가능',tenant:'세안고',presale:'분양권'}[listingOccupancy()]; }
 const LISTING_GAP_BANDS=[{v:'under1',lo:0,hi:1,l:'갭 1억 미만'},...Array.from({length:9},(_,i)=>({v:String(i+1),lo:i+1,hi:i+2,l:`갭 ${i+1}억대`})),{v:'10+',lo:10,hi:Infinity,l:'갭 10억 이상'}];
@@ -9447,6 +9546,7 @@ function listingGapInvestmentMatch(x,v=listingGapInvestmentValues()){
   return v.min===0&&v.max===Infinity ? true : gap>=v.min&&(v.max===Infinity||gap<=v.max);
 }
 function listingOccupancyApply(){
+  syncListingOccupancyPills();
   // 입주 조건은 조회 버튼을 눌렀을 때 적용한다. 이전 조건의 응답·더보기가 섞이지 않도록 비운다.
   const previousData=lastData;
   searchToken++;
@@ -9639,7 +9739,7 @@ function listingTrendNameMatch(item,query){const norm=s=>String(s||'').normalize
 function listingTrendPeakMatch(item){return Number.isFinite(item.peak)&&item.peak>0&&Number.isFinite(item.ask)&&item.ask>0&&item.ask<=item.peak;}
 function syncListingTrendBelowPeak(on){
  const button=document.getElementById('listingTrendBelowPeak');
- button.setAttribute('aria-pressed',String(!!on));button.style.background=on?'var(--teal)':'#fff';button.style.color=on?'#fff':'var(--teal)';
+ button.setAttribute('aria-pressed',String(!!on));
 }
 function listingTrendBelowPeakToggle(){
  const on=document.getElementById('listingTrendBelowPeak').getAttribute('aria-pressed')!=='true';
@@ -9648,6 +9748,7 @@ function listingTrendBelowPeakToggle(){
 }
 function listingTrendDirectionApply(){
   const selectedDirection=document.getElementById('listingTrendDirection').value;
+  syncListingTrendDirectionPills();
   const next = selectedDirection==='up' ? 'listingrise' : 'listingtrend';
   if(next===mode){if(lastData)search({silentScroll:true});return;}
   const filters=lsGet(),limits=lsSavedLimits();
@@ -9655,8 +9756,18 @@ function listingTrendDirectionApply(){
   const wasLoading=document.getElementById('loading').classList.contains('on');
   if(!setMode(next,true)) return;
   document.getElementById('listingTrendDirection').value=selectedDirection;
+  syncListingTrendDirectionPills();
   lsRestoreLimits(limits);lsSet(filters);
   if(hadResults||wasLoading) search({silentScroll:true});
+}
+function syncListingTrendDirectionPills(){
+  const select=document.getElementById('listingTrendDirection');if(!select)return;
+  if(typeof document.querySelectorAll!=='function')return;
+  document.querySelectorAll('#listingTrendDirectionFilters [data-direction]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.direction===select.value)));
+}
+function setListingTrendDirection(value){
+  if(!['all','down','up'].includes(value))return;
+  document.getElementById('listingTrendDirection').value=value;syncListingTrendDirectionPills();listingTrendDirectionApply();
 }
 async function searchListingTrend(myToken,lawd,silentScroll){
   let targets=regionSel.length?regionSel.slice():(isAllScope(lawd)?lawdsOfScope(lawd):[{lawd,name:sel.options[sel.selectedIndex].textContent}]);
@@ -9961,6 +10072,7 @@ function resetListingFilters(){
   for(const f of Object.values(LS_FACETS)){const [lo,hi]=f.ids.map(id=>document.getElementById(id));lo.value=lo.min;hi.value=hi.max;lo.disabled=hi.disabled=false;}
   const subwayFilter=document.getElementById('lsSubwayMax');if(subwayFilter){subwayFilter.value=0;if(typeof lsSubwaySync==='function')lsSubwaySync(subwayFilter);}
   document.getElementById('listingOccupancy').value='available';
+  syncListingOccupancyPills();
   document.getElementById('listingNameQuery').value='';
   listingNameSelected=null;listingNameRestoreKey='';listingNameChoices=[];
   document.getElementById('listingNameCandidates').replaceChildren();
@@ -10023,7 +10135,8 @@ function lsSubwayMatch(x,v=lsGet()){
   const n=Number(raw);
   return Number.isFinite(n)&&n>=0&&n<=v.sw;
 }
-function lsSubwaySync(){const slider=document.getElementById('lsSubwayMax'),index=Math.max(0,Math.min(LS_SUBWAY_STEPS.length-1,Math.round(Number(slider.value)))),value=LS_SUBWAY_STEPS[index];slider.value=index;document.getElementById('lsSubwayTxt').textContent=value===LS_SUBWAY_ALL?'전체':`${value}분 이내`;document.querySelectorAll('#lsSubwaySteps span').forEach((step,i)=>step.classList.toggle('on',i===index));}
+function lsSubwaySync(){const slider=document.getElementById('lsSubwayMax'),index=Math.max(0,Math.min(LS_SUBWAY_STEPS.length-1,Math.round(Number(slider.value)))),value=LS_SUBWAY_STEPS[index];slider.value=index;document.getElementById('lsSubwayTxt').textContent=value===LS_SUBWAY_ALL?'전체':`${value}분 이내`;document.querySelectorAll('#lsSubwayPills [data-index]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.index)===index)));}
+function lsSubwaySet(index){const slider=document.getElementById('lsSubwayMax');if(!slider)return;slider.value=Math.max(0,Math.min(LS_SUBWAY_STEPS.length-1,Number(index)||0));lsSubwayApply();}
 function lsSubwayApply(){lsSubwaySync();if(mode==='listingurgent'&&lastData?.mode==='listingurgent')search({silentScroll:true});}
 function lsActive(v){return lsFacetActive('age',v)||lsHhActive(v)||lsPyActive(v);}
 function lsAgeText(v){return v.a0===v.a1?`${v.a0}년차`:!lsFacetActive('age',v)?'전체':`${v.a0}~${v.a1}년차`;}
@@ -10122,7 +10235,7 @@ function loadListingBudgetFavorite(index){
   saveRegionSel();renderRegionChips();syncRegionPickBtn();updateRegionFavBtn();
   if(c.askLimits){for(const id of ['lsAskMin','lsAskMax']){const el=document.getElementById(id);el.min=c.askLimits.min;el.max=c.askLimits.max;}}
   lsRestoreLimits(c.sliderLimits);
-  lsRestoreManualFacets(c.manualFacets);lsSet(c.ls);lsAlignUnadjustedToBounds();document.getElementById('listingOccupancy').value=normalizeListingOccupancy(c.occupancy,'listingbudget');
+  lsRestoreManualFacets(c.manualFacets);lsSet(c.ls);lsAlignUnadjustedToBounds();document.getElementById('listingOccupancy').value=normalizeListingOccupancy(c.occupancy,'listingbudget');syncListingOccupancyPills();
 listingBudgetSel=c.band||null;
   listingFloorScope=c.listingFloor==='all'?'all':'mid';syncListingFloor();
   document.getElementById('listingNameQuery').value=c.listingNameQuery||'';listingNameSelected=null;listingNameRestoreKey=c.listingNameKey||'';
@@ -10738,11 +10851,12 @@ function listingTrendDaysApply(value){
 function renderListingTrend(source){
   let state=listingTrendDayViews.get(source);
   if(!state){state={days:15};listingTrendDayViews.set(source,state);}
-  if(!state.filtered)state.filtered={...source,rows:state.days===15?source.rows:(source.dayCandidates||source.rows).map(row=>listingTrendRowInDays(row,source.asOf,state.days,source.direction||(source.mode==='listingrise'?'up':'down'))).filter(Boolean).sort((a,b)=>b.drop-a.drop||b.dropPct-a.dropPct)};
+  if(!state.filtered)state.filtered={...source,rows:state.days===15?source.rows:(source.dayCandidates||source.rows).map(row=>listingTrendRowInDays(row,source.asOf,state.days,source.direction||(source.mode==='listingrise'?'up':'all'))).filter(Boolean).sort((a,b)=>b.drop-a.drop||b.dropPct-a.dropPct)};
   let d=molitPageData(state.filtered,"rows",()=>renderListingTrend(source));
   syncListingTrendBelowPeak(!!d.belowPeak);
   const rising=d.mode==='listingrise',all=d.direction==='all',word=all?'전체':rising?'상승':'하락';
-  document.getElementById('listingTrendDirection').value=d.direction||(rising?'up':'down');
+  document.getElementById('listingTrendDirection').value=d.direction||(rising?'up':'all');
+  syncListingTrendDirectionPills();
   listingTrendUploadId=d.trendUpload||'';syncListingTrendUpload(d.trendChoices||[]);
   document.getElementById('listingTrendContinuous').checked=!!d.trendContinuous;
   const multiRegion = regionMulti(d.rows);
