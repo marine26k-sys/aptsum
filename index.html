@@ -516,6 +516,10 @@ try {
   .analysis-select-slider{display:flex;align-items:center;gap:10px}
   .analysis-select-slider .ls-numbers{width:100%}
   .analysis-select-slider input[type=range]{display:block;width:100%;margin:6px 0 2px;accent-color:var(--teal)}
+  .analysis-period-pills{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:6px;min-width:0;width:100%}
+  .analysis-period-pill{min-width:0;min-height:34px;padding:5px 7px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:11px;font-weight:800;line-height:1.25;white-space:nowrap;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+  .analysis-period-pill[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 2px 7px rgba(0,130,138,.18)}
+  .analysis-period-pill:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
   .analysis-filter-group{margin:8px 0 2px;padding:8px 12px 4px;border:1px solid var(--line);border-radius:12px;background:#fff}
   .analysis-filter-group.unified>.ls-filters{margin:0;padding:6px 0 8px;border:0;border-radius:0;background:transparent;box-shadow:none}
   .analysis-filter-group.analysis-period-only>.ls-filters:not(#monthsNSlider){display:none!important}
@@ -1361,11 +1365,11 @@ try {
       <div class="listing-choice-field">
         <div class="listing-choice-label">변동 방향</div>
         <div class="listing-choice-pills" role="group" aria-label="변동 방향">
-          <button type="button" data-direction="all" aria-pressed="false" onclick="setListingTrendDirection('all')">전체</button>
-          <button type="button" data-direction="down" aria-pressed="true" onclick="setListingTrendDirection('down')">하락</button>
+          <button type="button" data-direction="all" aria-pressed="true" onclick="setListingTrendDirection('all')">전체</button>
+          <button type="button" data-direction="down" aria-pressed="false" onclick="setListingTrendDirection('down')">하락</button>
           <button type="button" data-direction="up" aria-pressed="false" onclick="setListingTrendDirection('up')">상승</button>
         </div>
-        <select id="listingTrendDirection" hidden aria-hidden="true" tabindex="-1"><option value="all">전체</option><option value="down" selected>하락</option><option value="up">상승</option></select>
+        <select id="listingTrendDirection" hidden aria-hidden="true" tabindex="-1"><option value="all" selected>전체</option><option value="down">하락</option><option value="up">상승</option></select>
       </div>
       <button type="button" id="listingTrendBelowPeak" class="listing-below-peak-toggle" aria-pressed="false" onclick="listingTrendBelowPeakToggle()"><span class="listing-below-peak-check" aria-hidden="true"></span><span>전고점 이하만 보기</span></button>
     </div>
@@ -1690,7 +1694,8 @@ function buildShareURL(inp){
   if(inp.by) p.set('by', inp.by);
   if(inp.mode==='region'&&inp.regionRankView==='pyprice')p.set('rrv','pyprice');
   if(['listingtrend','listingrise'].includes(inp.mode)){
-    if(inp.trendDirection==='all')p.set('ltd','all');
+    const defaultDirection=inp.mode==='listingrise'?'up':'all';
+    if(inp.trendDirection!==defaultDirection)p.set('ltd',inp.trendDirection);
     if(inp.trendBelowPeak)p.set('ltbp','1');
   }
   if((inp.mode==='listingtrend'||inp.mode==='listingrise') && inp.trendUpload) p.set('ltu',inp.trendUpload);
@@ -1758,7 +1763,7 @@ async function initFromURL(){
   document.getElementById('listingNameQuery').value=['listingbudget','listingtrend','listingrise'].includes(requestedMode)?(p.get('lnq')||''):'';
   if(requestedMode==='listingbudget'&&p.has('lb'))listingBudgetSel=p.get('lb')||null;
   if(['listingtrend','listingrise'].includes(requestedMode)){
-    if(p.get('ltd')==='all')document.getElementById('listingTrendDirection').value='all';
+    if(requestedMode==='listingtrend'&&['all','down'].includes(p.get('ltd')))document.getElementById('listingTrendDirection').value=p.get('ltd');
     syncListingTrendDirectionPills();
     syncListingTrendBelowPeak(p.get('ltbp')==='1');
   }
@@ -2898,13 +2903,27 @@ function syncAnalysisSelectSliders(){
     wrap.style.display=enabled?'':'none';
     if(!enabled)continue;
     entry.options=[...select.options].filter(o=>!o.disabled&&o.style.display!=='none');
+    if(entry.pills){
+      const signature=entry.options.map(o=>`${o.value}:${o.textContent}`).join('|');
+      if(entry.pills.dataset.signature!==signature){
+        entry.pills.dataset.signature=signature;
+        entry.pills.replaceChildren(...entry.options.map(option=>{
+          const button=document.createElement('button');button.type='button';button.className='analysis-period-pill';button.dataset.value=option.value;
+          const months=Number(option.value);button.textContent=months>=12&&months%12===0?`${months/12}년`:`${months}개월`;
+          button.addEventListener('click',()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));});
+          return button;
+        }));
+      }
+      entry.pills.querySelectorAll('[data-value]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.value===select.value)));
+      continue;
+    }
     input.disabled=select.disabled;
     input.max=Math.max(0,entry.options.length-1);
     input.value=Math.max(0,entry.options.findIndex(o=>o.value===select.value));
     label.textContent=select.selectedOptions[0]?.textContent||'선택';
     const number=document.getElementById(select.id+'Number');if(number){number.disabled=select.disabled;number.value=select.value;const values=entry.options.filter(o=>o.value!=='').map(o=>+o.value).filter(Number.isFinite);number.min=Math.min(...values);number.max=Math.max(...values);}
   }
-  const reset=document.getElementById('sliderFilterResetRow');if(reset)reset.style.display=[...document.querySelectorAll('#searchBox input[type=range]')].some(el=>el.getClientRects().length)?'flex':'none';
+  const reset=document.getElementById('sliderFilterResetRow');if(reset)reset.style.display=[...document.querySelectorAll('#searchBox input[type=range],#searchBox .analysis-period-pills')].some(el=>el.getClientRects().length)?'flex':'none';
   syncAnalysisFilterGroup();
 }
 function syncAnalysisFilterGroup(){
@@ -2963,8 +2982,15 @@ function initializeAnalysisSelectSliders(){
   for(const [id,title] of [['monthsN','조회 기간'],['risePeriodN','비교 기간'],['priceBandPeriodN','비교 시점'],['floorMin','층수'],['subwayWalkMax','도보 시간'],['priceBandN','금액대'],['listingGapSmall','작은 평형'],['listingGapLarge','큰 평형']]){
     const select=document.getElementById(id),wrap=document.createElement('div');
     wrap.id=id+'Slider';wrap.className='ls-filters analysis-select-slider';wrap.style.display='none';
-    wrap.innerHTML=`<div class="ls-hd"><span>${title}</span><b></b></div><div class="ls-control"><input type="range" min="0" step="1" aria-label="${title}"></div>`;
+    const isPeriodPills=id==='monthsN';
+    wrap.innerHTML=isPeriodPills?`<div class="ls-hd"><span>${title}</span></div><div id="monthsNPills" class="analysis-period-pills" role="group" aria-label="조회 기간"></div>`:`<div class="ls-hd"><span>${title}</span><b></b></div><div class="ls-control"><input type="range" min="0" step="1" aria-label="${title}"></div>`;
     select.after(wrap);
+    if(isPeriodPills){
+      const entry={select,wrap,input:null,label:null,pills:wrap.querySelector('#monthsNPills'),options:[]};analysisSelectSliders.push(entry);
+      select.addEventListener('change',syncAnalysisSelectSliders);
+      new MutationObserver(syncAnalysisSelectSliders).observe(select,{attributes:true,attributeFilter:['style','disabled'],subtree:true});
+      continue;
+    }
     const number=document.createElement('input');number.type='number';number.id=id+'Number';number.step='any';number.setAttribute('aria-label',title+' 직접 입력');
     const units={monthsN:'개월',risePeriodN:'개월 전',priceBandPeriodN:'개월 전',floorMin:'층 이상',subwayWalkMax:'분 이내',priceBandN:'억대',listingGapSmall:'평대',listingGapLarge:'평대'};
     const numbers=document.createElement('div');numbers.className='ls-numbers';numbers.dataset.source=id;numbers.append(number);const unit=document.createElement('span');unit.textContent=units[id];numbers.append(unit);wrap.querySelector('.ls-control').append(numbers);
@@ -3296,7 +3322,7 @@ function setMode(m, fromRestore){
   document.getElementById('lsSubwayRow').style.display = (m==='listingbudget'&&!isIndividualListing())||m==='listingurgent' ? '' : 'none';
   document.getElementById('lsRateRow').style.display = (m==='listingbudget'||m==='listingaskmap') ? '' : 'none';
   document.getElementById('listingTrendDirectionFilters').style.display = (m==='listingtrend'||m==='listingrise') ? '' : 'none';
-  document.getElementById('listingTrendDirection').value = m==='listingrise' ? 'up' : 'down';
+  document.getElementById('listingTrendDirection').value = m==='listingrise' ? 'up' : 'all';
   syncListingTrendDirectionPills();
   document.getElementById('listingTrendFilters').style.display = 'none';
   document.getElementById('listingTrendContinuousLabel').textContent = m==='listingrise' ? '연속 상승만' : '연속 하락만';
@@ -3349,7 +3375,7 @@ function setMode(m, fromRestore){
   const resetRow=document.getElementById('sliderFilterResetRow'),filterReset=document.getElementById('listingFilterReset');
   if(resetRow){
     resetRow.style.display=(m==='listingfavorites'||m==='compare')?'none':'flex';
-    if(filterReset)filterReset.style.display=[...document.querySelectorAll('#searchBox input[type=range]')].some(el=>el.getClientRects().length)?'':'none';
+    if(filterReset)filterReset.style.display=[...document.querySelectorAll('#searchBox input[type=range],#searchBox .analysis-period-pills')].some(el=>el.getClientRects().length)?'':'none';
   }
   if(m==='compare'){
     if(!document.querySelector('.cmp-row')){ addCmpRow(); addCmpRow(); }
@@ -10801,11 +10827,11 @@ function listingTrendDaysApply(value){
 function renderListingTrend(source){
   let state=listingTrendDayViews.get(source);
   if(!state){state={days:15};listingTrendDayViews.set(source,state);}
-  if(!state.filtered)state.filtered={...source,rows:state.days===15?source.rows:(source.dayCandidates||source.rows).map(row=>listingTrendRowInDays(row,source.asOf,state.days,source.direction||(source.mode==='listingrise'?'up':'down'))).filter(Boolean).sort((a,b)=>b.drop-a.drop||b.dropPct-a.dropPct)};
+  if(!state.filtered)state.filtered={...source,rows:state.days===15?source.rows:(source.dayCandidates||source.rows).map(row=>listingTrendRowInDays(row,source.asOf,state.days,source.direction||(source.mode==='listingrise'?'up':'all'))).filter(Boolean).sort((a,b)=>b.drop-a.drop||b.dropPct-a.dropPct)};
   let d=molitPageData(state.filtered,"rows",()=>renderListingTrend(source));
   syncListingTrendBelowPeak(!!d.belowPeak);
   const rising=d.mode==='listingrise',all=d.direction==='all',word=all?'전체':rising?'상승':'하락';
-  document.getElementById('listingTrendDirection').value=d.direction||(rising?'up':'down');
+  document.getElementById('listingTrendDirection').value=d.direction||(rising?'up':'all');
   syncListingTrendDirectionPills();
   listingTrendUploadId=d.trendUpload||'';syncListingTrendUpload(d.trendChoices||[]);
   document.getElementById('listingTrendContinuous').checked=!!d.trendContinuous;
