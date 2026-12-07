@@ -507,9 +507,8 @@ try {
   #lsFilters .ls-row{display:flex;align-items:center;gap:10px;margin:3px 0;min-height:35px}
   #lsFilters .ls-hd{flex:0 0 80px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.35}
   #lsFilters .ls-dual{flex:1;min-width:0}
-  #lsSubwayMax{display:block;width:100%;margin:6px 0 2px;accent-color:var(--teal)}
-  .ls-subway-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0 0 3px;color:var(--sub);font-size:9px;line-height:1.2;text-align:center}
-  .ls-subway-steps .on{color:var(--teal-dark);font-weight:800}
+  #lsSubwayPills{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  #lsSubwayPills button{padding:5px 2px;font-size:clamp(9px,2.6vw,11px)}
   #analysisPyFilters .ls-row{display:flex;align-items:center;gap:10px;margin:3px 0;min-height:35px}
   #analysisPyFilters .ls-hd,.analysis-select-slider .ls-hd{flex:0 0 80px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.35}
   #analysisPyFilters .ls-dual,.analysis-select-slider .ls-control{flex:1;min-width:0}
@@ -1325,12 +1324,6 @@ try {
           <input type="range" id="lsHhMax" min="100" max="5000" step="100" value="5000" oninput="lsSync(this)" onchange="lsApply()" aria-label="최대 세대수">
         </div><div class="ls-numbers"><input type="number" id="lsHhMinNumber" aria-label="최소 세대수 직접 입력" onchange="lsNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>~</span><input type="number" id="lsHhMaxNumber" aria-label="최대 세대수 직접 입력" onchange="lsNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>세대</span></div></div>
       </div>
-      <div class="ls-row" id="lsSubwayRow" style="display:none">
-        <div class="ls-hd"><span>지하철</span><b id="lsSubwayTxt">전체</b></div>
-        <div class="ls-control"><input type="range" id="lsSubwayMax" min="0" max="4" step="1" value="0" oninput="lsSubwaySync(this)" onchange="lsSubwayApply()" aria-label="지하철 거리 기준: 전체, 20분, 15분, 10분, 5분">
-          <div class="ls-subway-steps" id="lsSubwaySteps" aria-hidden="true"><span class="on">전체</span><span>20분</span><span>15분</span><span>10분</span><span>5분</span></div>
-        </div>
-      </div>
       <!-- 변동률(전고점 대비 호가 %) — 예산별 실매물 전용(2026.09 운영자 요청). 양 끝(-30%·+30%)은 "그 이하/이상 전부" -->
       <div class="ls-row" id="lsRateRow">
         <div class="ls-hd"><span>변동률</span><b id="lsRateTxt">전체</b></div>
@@ -1338,6 +1331,16 @@ try {
           <input type="range" id="lsRateMin" min="-30" max="30" step="1" value="-30" oninput="lsSync(this)" onchange="lsApply()" aria-label="최소 변동률">
           <input type="range" id="lsRateMax" min="-30" max="30" step="1" value="30" oninput="lsSync(this)" onchange="lsApply()" aria-label="최대 변동률">
         </div><div class="ls-numbers"><input type="number" id="lsRateMinNumber" aria-label="최소 변동률(%) 직접 입력" onchange="lsNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>~</span><input type="number" id="lsRateMaxNumber" aria-label="최대 변동률(%) 직접 입력" onchange="lsNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>%</span></div></div>
+      </div>
+      <div class="ls-row" id="lsSubwayRow" style="display:none">
+        <div class="ls-hd"><span>지하철</span><b id="lsSubwayTxt">전체</b></div>
+        <div class="ls-control"><div id="lsSubwayPills" class="listing-choice-pills" role="group" aria-label="지하철 거리">
+          <button type="button" data-index="0" aria-pressed="true" onclick="lsSubwaySet(0)">전체</button>
+          <button type="button" data-index="4" aria-pressed="false" onclick="lsSubwaySet(4)">5분</button>
+          <button type="button" data-index="3" aria-pressed="false" onclick="lsSubwaySet(3)">10분</button>
+          <button type="button" data-index="2" aria-pressed="false" onclick="lsSubwaySet(2)">15분</button>
+          <button type="button" data-index="1" aria-pressed="false" onclick="lsSubwaySet(1)">20분</button>
+        </div><input type="range" id="lsSubwayMax" min="0" max="4" step="1" value="0" oninput="lsSubwaySync(this)" onchange="lsSubwayApply()" aria-label="지하철 거리 기준" style="display:none"></div>
       </div>
     </div>
     <div id="molitUndervalueFilters" class="ls-filters" style="display:none">
@@ -10117,7 +10120,8 @@ function lsSubwayMatch(x,v=lsGet()){
   const n=Number(raw);
   return Number.isFinite(n)&&n>=0&&n<=v.sw;
 }
-function lsSubwaySync(){const slider=document.getElementById('lsSubwayMax'),index=Math.max(0,Math.min(LS_SUBWAY_STEPS.length-1,Math.round(Number(slider.value)))),value=LS_SUBWAY_STEPS[index];slider.value=index;document.getElementById('lsSubwayTxt').textContent=value===LS_SUBWAY_ALL?'전체':`${value}분 이내`;document.querySelectorAll('#lsSubwaySteps span').forEach((step,i)=>step.classList.toggle('on',i===index));}
+function lsSubwaySync(){const slider=document.getElementById('lsSubwayMax'),index=Math.max(0,Math.min(LS_SUBWAY_STEPS.length-1,Math.round(Number(slider.value)))),value=LS_SUBWAY_STEPS[index];slider.value=index;document.getElementById('lsSubwayTxt').textContent=value===LS_SUBWAY_ALL?'전체':`${value}분 이내`;document.querySelectorAll('#lsSubwayPills [data-index]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.index)===index)));}
+function lsSubwaySet(index){const slider=document.getElementById('lsSubwayMax');if(!slider)return;slider.value=Math.max(0,Math.min(LS_SUBWAY_STEPS.length-1,Number(index)||0));lsSubwayApply();}
 function lsSubwayApply(){lsSubwaySync();if(mode==='listingurgent'&&lastData?.mode==='listingurgent')search({silentScroll:true});}
 function lsActive(v){return lsFacetActive('age',v)||lsHhActive(v)||lsPyActive(v);}
 function lsAgeText(v){return v.a0===v.a1?`${v.a0}년차`:!lsFacetActive('age',v)?'전체':`${v.a0}~${v.a1}년차`;}
