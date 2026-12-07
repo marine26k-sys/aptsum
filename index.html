@@ -532,7 +532,7 @@ try {
   .listing-choice-field{display:grid;gap:7px}
   .listing-choice-label{font-size:12px;font-weight:800;color:var(--navy)}
   .listing-choice-pills{display:flex;flex-wrap:wrap;gap:7px;min-width:0}
-  .listing-choice-pills button{flex:1 1 92px;min-width:0;min-height:42px;padding:8px 13px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:12px;font-weight:800;line-height:1.3;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
+  .listing-choice-pills button{flex:0 1 auto;min-width:0;min-height:34px;padding:5px 12px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:11px;font-weight:800;line-height:1.3;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
   .listing-choice-pills button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 2px 7px rgba(0,130,138,.18)}
   .listing-choice-pills button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
   .listing-choice-pills button:active{transform:scale(.98)}
@@ -1242,6 +1242,15 @@ try {
         <select id="listingOccupancy" hidden aria-hidden="true" tabindex="-1"><option value="available" selected>입주 가능</option><option value="tenant">세안고</option><option id="listingPresaleOption" value="presale" hidden disabled>분양권</option></select>
       </div>
     </div>
+    <div id="listingFloorFilters" class="ls-filters" style="display:none">
+      <div class="listing-choice-field">
+        <div class="listing-choice-label">층수</div>
+        <div class="listing-choice-pills" role="group" aria-label="층수">
+          <button type="button" id="listingFloorMid" aria-pressed="true" onclick="setListingFloor('mid')">중층 이상</button>
+          <button type="button" id="listingFloorAll" aria-pressed="false" onclick="setListingFloor('all')">저층 포함</button>
+        </div>
+      </div>
+    </div>
     <div id="listingGapInvestmentFilters" class="ls-filters" style="display:none">
       <div class="slider-form-row"><div class="slider-form-label"><span>갭 금액</span><b id="listingGapInvestmentTxt">전체</b></div><div class="slider-form-control">
       <div id="listingGapInvestmentBands" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:7px"></div>
@@ -1328,15 +1337,6 @@ try {
           <input type="range" id="muvPriceMin" min="0" max="100" step="0.1" value="0" oninput="molitUndervaluePriceSync(this)" onchange="molitUndervaluePriceApply()" aria-label="최저 금액(억)">
           <input type="range" id="muvPriceMax" min="0" max="100" step="0.1" value="100" oninput="molitUndervaluePriceSync(this)" onchange="molitUndervaluePriceApply()" aria-label="최고 금액(억)">
         </div><div class="ls-numbers"><input type="number" id="muvPriceMinNumber" aria-label="최저 매매가(억) 직접 입력" onchange="molitUndervaluePriceNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>~</span><input type="number" id="muvPriceMaxNumber" aria-label="최고 매매가(억) 직접 입력" onchange="molitUndervaluePriceNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>억</span></div></div>
-      </div>
-    </div>
-    <div id="listingFloorFilters" class="ls-filters" style="display:none">
-      <div class="listing-choice-field">
-        <div class="listing-choice-label">층수</div>
-        <div class="listing-choice-pills" role="group" aria-label="층수">
-          <button type="button" id="listingFloorMid" aria-pressed="true" onclick="setListingFloor('mid')">중층 이상</button>
-          <button type="button" id="listingFloorAll" aria-pressed="false" onclick="setListingFloor('all')">저층 포함</button>
-        </div>
       </div>
     </div>
     <section id="listingIndividualSearch" aria-labelledby="listingNameDialogTitle" style="display:none;margin:12px 0;padding:16px;border:1px solid var(--teal);border-radius:16px">
@@ -2950,7 +2950,7 @@ function initializeAnalysisRangeNumbers(){
 function initializeAnalysisSelectSliders(){
   // 필터 초기화 바로 아래에 평형 조건을 두고, 그 다음에 다른 필터를 보여준다.
   const resetRow=document.getElementById('sliderFilterResetRow');
-  resetRow.after(...['listingOccupancyFilters','listingGapInvestmentFilters','analysisPyFilters','lsFilters','listingGapFilters'].map(id=>document.getElementById(id)));
+  resetRow.after(...['listingOccupancyFilters','listingFloorFilters','listingGapInvestmentFilters','analysisPyFilters','lsFilters','listingGapFilters'].map(id=>document.getElementById(id)));
   for(const [id,title] of [['monthsN','조회 기간'],['risePeriodN','비교 기간'],['priceBandPeriodN','비교 시점'],['floorMin','층수'],['subwayWalkMax','도보 시간'],['priceBandN','금액대'],['listingGapSmall','작은 평형'],['listingGapLarge','큰 평형']]){
     const select=document.getElementById(id),wrap=document.createElement('div');
     wrap.id=id+'Slider';wrap.className='ls-filters analysis-select-slider';wrap.style.display='none';
