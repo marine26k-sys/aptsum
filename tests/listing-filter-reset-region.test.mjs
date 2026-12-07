@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import vm f
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 function setup({lastData=null,regionSel=[{lawd:'11680',name:'강남구'}],value='ALL:서울',individual=false}={}){
  const elements={},calls=[];const get=id=>elements[id] ||= {value:'old',min:1,max:10,disabled:true,classList:{remove(){}},replaceChildren(){}};
- const c=vm.createContext({mode:'listingbudget',lastData,regionSel,sel:{value},LS_FACETS:{ask:{ids:['min','max']}},localStorage:{removeItem(){}},queriedSliderKey:m=>m,document:{getElementById:get},listingNameSelected:{lawd:'41173'},listingNameRestoreKey:'41173',listingNameChoices:[{}],listingFloorScope:'all',syncListingFloor(){},listingGapSet(){},syncAnalysisSelectSliders(){},lsSync(){},isIndividualListing:()=>individual,search:opts=>calls.push({regions:regionSel.map(x=>x.lawd),value,opts})});
+ const c=vm.createContext({mode:'listingbudget',lastData,regionSel,sel:{value},LS_FACETS:{ask:{ids:['min','max']}},localStorage:{removeItem(){}},queriedSliderKey:m=>m,document:{getElementById:get},listingNameSelected:{lawd:'41173'},listingNameRestoreKey:'41173',listingNameChoices:[{}],listingFloorScope:'all',syncListingOccupancyPills(){},syncListingFloor(){},listingGapSet(){},syncAnalysisSelectSliders(){},lsSync(){},isIndividualListing:()=>individual,search:opts=>calls.push({regions:regionSel.map(x=>x.lawd),value,opts})});
  vm.runInContext(html.slice(html.indexOf('function resetListingFilters(){'),html.indexOf('function lsSavedLimits(')),c);return {c,calls,elements};
 }
 test('reset requeries the currently selected region even when native region return has no restored result',()=>{

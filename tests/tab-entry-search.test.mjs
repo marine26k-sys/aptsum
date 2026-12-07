@@ -19,7 +19,7 @@ function page(pathOrSearch){
     sel:{value:'11680'},regionSel:[{lawd:'11680',name:'강남구'}],
     aptsumSubscriberGate:{ready:Promise.resolve()},needsSubscriberSession:()=>false,isListingTrial:()=>false,isListingMode:m=>['listingfavorites','longpeaklisting','listingbudget','listingurgent','listingtrend','listingrise','listinggap','listingaskmap'].includes(m),
     setMode(m){ctx.mode=m;return true;}, search(){ctx.calls++;},showError(){throw Error('unexpected auth error');},
-    syncListingFloor(){},syncListingTrendBelowPeak(on){ctx.belowPeak=on;},resetQueriedSliderDefaults(){},regionSelMax:()=>25,saveRegionSel(){},renderRegionChips(){},renderPyBandMultiBtn(){},lsSet(value){ctx.restoredListingFilters=value;},listingGapSet(){},setBuildYearValue(){}
+    syncListingOccupancyPills(){},syncListingTrendDirectionPills(){},syncListingFloor(){},syncListingTrendBelowPeak(on){ctx.belowPeak=on;},resetQueriedSliderDefaults(){},regionSelMax:()=>25,saveRegionSel(){},renderRegionChips(){},renderPyBandMultiBtn(){},lsSet(value){ctx.restoredListingFilters=value;},listingGapSet(){},setBuildYearValue(){}
   });
   vm.runInContext(html.slice(html.indexOf('function normalizeListingOccupancy('),html.indexOf('function listingOccupancy(){'))+source,ctx);return {ctx,elements};
 }

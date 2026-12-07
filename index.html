@@ -9489,6 +9489,7 @@ function setListingFloor(value){listingFloorScope=value==='all'?'all':'mid';sync
 function normalizeListingOccupancy(value,tab){ return value==='tenant' ? 'tenant' : value==='presale' && tab==='listingbudget' ? 'presale' : 'available'; }
 function syncListingOccupancyPills(){
   const select=document.getElementById('listingOccupancy'),group=document.getElementById('listingOccupancyPills');if(!select||!group)return;
+  if(typeof group.querySelectorAll!=='function')return;
   select.value=normalizeListingOccupancy(select.value,typeof mode==='undefined'?'':mode);
   for(const button of group.querySelectorAll('[data-value]')){
     button.hidden=button.dataset.value==='presale'&&mode!=='listingbudget';
@@ -9761,6 +9762,7 @@ function listingTrendDirectionApply(){
 }
 function syncListingTrendDirectionPills(){
   const select=document.getElementById('listingTrendDirection');if(!select)return;
+  if(typeof document.querySelectorAll!=='function')return;
   document.querySelectorAll('#listingTrendDirectionFilters [data-direction]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.direction===select.value)));
 }
 function setListingTrendDirection(value){
