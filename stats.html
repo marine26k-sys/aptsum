@@ -178,18 +178,27 @@ async function load(){
 }
 
 const MATERIAL_MAX_BYTES=4*1024*1024;
+let materialsAdminFiles=[];
 function materialSize(value){
   if(value<1024)return `${value} B`;
   if(value<1024*1024)return `${(value/1024).toFixed(0)} KB`;
   return `${(value/1024/1024).toFixed(1)} MB`;
 }
+function renderMaterialsAdminFiles(box){
+  box.innerHTML=materialsAdminFiles.length?materialsAdminFiles.map(file=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--slate-bg)"><a href="/api/materials?download=${encodeURIComponent(file.id)}" style="flex:1;min-width:0;color:var(--navy);font-weight:700;overflow-wrap:anywhere">${esc(file.name)}</a><span style="flex:none;font-size:10px;color:var(--sub)">${materialSize(file.size)}</span><button type="button" data-delete-material="${esc(file.id)}" aria-label="${esc(file.name)} 삭제" style="flex:none;padding:4px 7px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#b33;font:inherit;font-size:10px;font-weight:700;cursor:pointer">삭제</button></div>`).join(""):'<div style="padding:8px 0">등록된 자료가 없습니다.</div>';
+}
 async function loadMaterialsAdmin(){
   const box=$("#materialsAdminList");if(!box)return;
+  const requestedAt=Date.now();
   try{
     const res=await fetch("/api/materials",{cache:"no-store",credentials:"same-origin"});
     const data=await res.json().catch(()=>({}));
     if(!res.ok)throw new Error("자료 목록을 불러오지 못했습니다.");
-    box.innerHTML=data.files?.length?data.files.map(file=>`<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--slate-bg)"><a href="/api/materials?download=${encodeURIComponent(file.id)}" style="flex:1;min-width:0;color:var(--navy);font-weight:700;overflow-wrap:anywhere">${esc(file.name)}</a><span style="flex:none;font-size:10px;color:var(--sub)">${materialSize(file.size)}</span><button type="button" data-delete-material="${esc(file.id)}" aria-label="${esc(file.name)} 삭제" style="flex:none;padding:4px 7px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#b33;font:inherit;font-size:10px;font-weight:700;cursor:pointer">삭제</button></div>`).join(""):'<div style="padding:8px 0">등록된 자료가 없습니다.</div>';
+    const serverFiles=Array.isArray(data.files)?data.files:[];
+    const recentLocalFiles=materialsAdminFiles.filter(file=>Date.parse(file.uploadedAt)>=requestedAt);
+    materialsAdminFiles=[...recentLocalFiles,...serverFiles.filter(file=>!recentLocalFiles.some(local=>local.id===file.id))]
+      .sort((a,b)=>String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
+    renderMaterialsAdminFiles(box);
   }catch(error){box.textContent=error.message||"자료 목록을 불러오지 못했습니다.";}
 }
 function initMaterialsAdmin(){
@@ -207,7 +216,12 @@ function initMaterialsAdmin(){
       const data=await res.json().catch(()=>({}));
       if(res.status===401)throw new Error("관리자 인증이 만료됐습니다. 새로고침 후 다시 로그인하세요.");
       if(!res.ok)throw new Error(data.error==="file_type_not_allowed"?"HTML, PDF, 엑셀, 문서 또는 ZIP 파일만 올릴 수 있습니다.":data.error==="file_too_large"?"파일은 4MB 이하로 선택해 주세요.":"업로드하지 못했습니다. 잠시 후 다시 시도하세요.");
-      form.reset();status.textContent="자료를 올렸습니다. 이제 방문자가 자료실에서 내려받을 수 있습니다.";await loadMaterialsAdmin();
+      form.reset();
+      if(data.file?.id){
+        materialsAdminFiles=[data.file,...materialsAdminFiles.filter(file=>file.id!==data.file.id)].sort((a,b)=>String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
+        renderMaterialsAdminFiles(list);
+      }
+      status.textContent="자료를 올렸습니다. 이제 방문자가 자료실에서 내려받을 수 있습니다.";
     }catch(error){status.textContent=error.message||"업로드하지 못했습니다.";}
     finally{button.disabled=false;}
   });
