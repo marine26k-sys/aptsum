@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-const loadTrendRowHelpers=c=>{vm.runInContext(html.slice(html.indexOf('function listingTrendRound('),html.indexOf('function listingTrendPeakMatch(')),c);vm.runInContext(html.slice(html.indexOf('function listingTrendRowHTML('),html.indexOf('function listingGapPriceHTML(')),c);};
+const loadTrendRowHelpers=c=>{vm.runInContext(html.slice(html.indexOf('function listingAmountRound('),html.indexOf('function listingTrendPeakMatch(')),c);vm.runInContext(html.slice(html.indexOf('function listingTrendRowHTML('),html.indexOf('function listingGapPriceHTML(')),c);};
 test('호가 이력은 최근 두 자료와 변동 금액을 한 줄에 표시한다',()=>{
  const c=vm.createContext({peakYmLabel:ym=>/^\d{6}$/.test(ym||'')?`${ym.slice(2,4)}.${ym.slice(4)}`:'',esc:String,listingNameHTML:()=> '가상 단지',listingInfoHTML:()=>'',listingTrendPrecision:()=>1,listingTrendPriceDigits:()=>1,listingTrendDate:x=>x,listingTrendHistoryHTML:()=>''});
  loadTrendRowHelpers(c);
