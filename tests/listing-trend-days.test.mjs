@@ -19,4 +19,8 @@ test('기간 안에 비교할 이전 기록이 없거나 변동 방향이 다르
  assert.equal(context.listingTrendRowInDays({ask:8,points:[row.points[0],row.points[2]]},'2026.11.07',5,'down'),null);
  assert.equal(context.listingTrendRowInDays(row,'2026.11.07',5,'up'),null);
  assert.equal(context.listingTrendRowInDays(row,'2026.02.30',5,'down'),null);
+ const unchanged={ask:8,points:[{date:'2026.11.06',ask:8},{date:'2026.11.07',ask:8}]};
+ assert.equal(context.listingTrendRowInDays(unchanged,'2026.11.07',1,'all'),null);
+ const belowDisplayPrecision={ask:8.004,points:[{date:'2026.11.06',ask:8},{date:'2026.11.07',ask:8.004}]};
+ assert.equal(context.listingTrendRowInDays(belowDisplayPrecision,'2026.11.07',1,'all'),null);
 });
