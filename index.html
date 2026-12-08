@@ -8664,8 +8664,8 @@ function compareSummaryHTML(d){
     const item=c.listingAskByArea?.[String(p.area)];
     if(!item)return '<span class="rng">해당 평형 매물 없음</span>';
     const price=`<b class="cmp-sale-price">${listingAmountText(item.ask)}억</b>`;
-    const linked=item.url?`<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="네이버 부동산 매물 열기" style="color:var(--teal-dark);text-decoration:none">${price} ↗</a>`:price;
-    return linked;
+    const link=item.url?`<a class="lnk" href="${esc(item.url)}" target="_blank" rel="noopener" title="네이버 매물 보기" aria-label="네이버 매물 보기" style="display:inline-flex;align-items:center;justify-content:center;margin-left:4px;color:var(--sub);vertical-align:-1px;padding:1px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>`:'';
+    return `${price}${link}`;
   };
   const change=x=>x?`${money(x.basePrice)}<br><span class="cmp-price-change" style="color:var(--${x.pct>0?'red':x.pct<0?'blue':'sub'})">${x.pct>0?'▲':x.pct<0?'▼':'보합 '}${Math.abs(x.amount).toFixed(1)}억 (${Math.round(Math.abs(x.pct))}%)</span>`:'—';
   const date=t=>t?.ym?`${ymLabel(t.ym)}${Number(t.day)>0?'.'+String(t.day).padStart(2,'0'):''}`:'—';
