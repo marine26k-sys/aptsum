@@ -9695,7 +9695,7 @@ function listingTrendSnapshotRows(current,snapshots,ls,lawd,gu,continuous=false,
     const baseline=listingPreviousPricePoint(points,now.ask);
     if(!baseline)continue;
     const change=direction==='all'?Math.abs(now.ask-baseline.ask):direction==='up'?now.ask-baseline.ask:baseline.ask-now.ask;
-    if((!includeAll&&now.ask===baseline.ask)||(!includeAll&&direction!=='all'&&!(change>0))||!(baseline.ask>0)||change/baseline.ask>=0.25-1e-9)continue;
+    if((!includeAll&&change+1e-9<0.005)||(!includeAll&&direction!=='all'&&!(change>0))||!(baseline.ask>0)||change/baseline.ask>=0.25-1e-9)continue;
     if(continuous && (!older || older.uploadId!==snapshots[idx-2]?.uploadId || !(direction==='up' ? older.ask<prev.ask && prev.ask<now.ask : older.ask>prev.ask && prev.ask>now.ask)))continue;
     rows.push({...item,lawd,gu,previousPricePoint:baseline,prevAsk:baseline.ask,drop:+change.toFixed(6),dropPct:change/baseline.ask*100,points});
   }
@@ -10848,7 +10848,7 @@ function listingTrendRowInDays(row,asOf,days,direction){
   if(points.length<2||points.at(-1).ask!==row.ask)return null;
   const baseline=listingPreviousPricePoint(points,row.ask);if(!baseline||!(baseline.ask>0))return null;
   const delta=row.ask-baseline.ask,change=Math.abs(delta);
-  if(change===0)return null;
+  if(change+1e-9<0.005)return null;
   if((direction==='up'&&delta<=0)||(direction==='down'&&delta>=0)||change/baseline.ask>=0.25-1e-9)return null;
   return {...row,points,previousPricePoint:baseline,prevAsk:baseline.ask,drop:+change.toFixed(6),dropPct:change/baseline.ask*100};
 }

@@ -5,7 +5,7 @@ test('호가 전체는 상승·하락 변동만 포함하고 보합은 제외하
  const c=vm.createContext({peakYmLabel:ym=>/^\d{6}$/.test(ym||'')?`${ym.slice(2,4)}.${ym.slice(4)}`:'',LISTING_MIN_HH:300});
  vm.runInContext(html.slice(html.indexOf('function listingTrendSnapshotRows('),html.indexOf('function syncListingTrendBelowPeak(')),c);
  const item=(nid,ask)=>({nid,ask,ex:84,hh:500,apt:'테스트 래미안'});
- const snapshots=[{uploadId:'a',items:[item('1',10),item('2',10),item('3',10)]},{uploadId:'b',items:[item('1',11),item('2',9),item('3',10)]}];
+ const snapshots=[{uploadId:'a',items:[item('1',10),item('2',10),item('3',10),item('4',10)]},{uploadId:'b',items:[item('1',11),item('2',9),item('3',10),item('4',10.004)]}];
  const allRows=c.listingTrendSnapshotRows(snapshots[1],snapshots,null,'x','구',false,'all');
  assert.equal(allRows.length,2);assert.ok(allRows.every(row=>row.ask!==row.prevAsk));
  assert.equal(c.listingTrendSnapshotRows(snapshots[1],snapshots,null,'x','구',false,'up').length,1);
