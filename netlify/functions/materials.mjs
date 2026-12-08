@@ -22,6 +22,8 @@ const TYPES = new Map([
   ["hwp", "application/x-hwp"],
   ["hwpx", "application/vnd.hancom.hwpx"],
   ["zip", "application/zip"],
+  ["html", "text/html; charset=utf-8"],
+  ["htm", "text/html; charset=utf-8"],
 ]);
 
 const json = (body, status = 200, headers = {}) => Response.json(body, {

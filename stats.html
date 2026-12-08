@@ -206,7 +206,7 @@ function initMaterialsAdmin(){
       const res=await fetch("/api/materials",{method:"POST",cache:"no-store",credentials:"same-origin",body:payload});
       const data=await res.json().catch(()=>({}));
       if(res.status===401)throw new Error("관리자 인증이 만료됐습니다. 새로고침 후 다시 로그인하세요.");
-      if(!res.ok)throw new Error(data.error==="file_type_not_allowed"?"PDF, 엑셀, 문서 또는 ZIP 파일만 올릴 수 있습니다.":data.error==="file_too_large"?"파일은 4MB 이하로 선택해 주세요.":"업로드하지 못했습니다. 잠시 후 다시 시도하세요.");
+      if(!res.ok)throw new Error(data.error==="file_type_not_allowed"?"HTML, PDF, 엑셀, 문서 또는 ZIP 파일만 올릴 수 있습니다.":data.error==="file_too_large"?"파일은 4MB 이하로 선택해 주세요.":"업로드하지 못했습니다. 잠시 후 다시 시도하세요.");
       form.reset();status.textContent="자료를 올렸습니다. 이제 방문자가 자료실에서 내려받을 수 있습니다.";await loadMaterialsAdmin();
     }catch(error){status.textContent=error.message||"업로드하지 못했습니다.";}
     finally{button.disabled=false;}
@@ -285,8 +285,8 @@ function render(d){
     <div class="card" id="materialsAdminCard">
       <div class="card-title">무료 자료실 관리</div>
       <form id="materialsUploadForm" style="display:grid;gap:8px">
-        <label for="materialsFile" style="display:block;padding:11px 12px;border:1.5px dashed var(--line);border-radius:10px;text-align:center;font-size:12.5px;font-weight:700;color:var(--teal-dark);cursor:pointer">자료 파일 선택 (PDF · 엑셀 · 문서 · ZIP, 최대 4MB)</label>
-        <input id="materialsFile" type="file" accept=".pdf,.xlsx,.xls,.csv,.docx,.doc,.pptx,.ppt,.hwp,.hwpx,.zip" required style="font:inherit;font-size:12px">
+        <label for="materialsFile" style="display:block;padding:11px 12px;border:1.5px dashed var(--line);border-radius:10px;text-align:center;font-size:12.5px;font-weight:700;color:var(--teal-dark);cursor:pointer">자료 파일 선택 (HTML · PDF · 엑셀 · 문서 · ZIP, 최대 4MB)</label>
+        <input id="materialsFile" type="file" accept=".html,.htm,.pdf,.xlsx,.xls,.csv,.docx,.doc,.pptx,.ppt,.hwp,.hwpx,.zip" required style="font:inherit;font-size:12px">
         <button type="submit" style="padding:9px 12px;border:0;border-radius:8px;background:var(--teal);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer">자료 업로드</button>
       </form>
       <div id="materialsStatus" role="status" style="min-height:18px;margin-top:8px;font-size:11px;color:var(--teal-dark);white-space:pre-line"></div>

@@ -36,6 +36,9 @@ test('무료 자료실은 비즈니스 배너 아래 연결되고 통계 관리�
  assert.ok(mainHtml.indexOf('href="/business"')<mainHtml.indexOf('href="/materials"'));
  assert.match(mainHtml,/무료 자료실/);assert.match(redirects,/^\/materials \/materials\.html 200$/m);
  assert.match(statsHtml,/id="materialsUploadForm"/);assert.match(statsHtml,/initMaterialsAdmin\(\)/);
+ assert.match(materialsHtml,/class="logo"[^]*class="brand-mark"[^]*class="brand-copy"[^]*무료 자료실/);
+ assert.doesNotMatch(mainHtml,/href="\/materials"[^]*?aria-hidden="true">↓/);
+ assert.match(statsHtml,/accept="\.html,\.htm,/);
  assert.match(materialsHtml,/\/api\/materials\?download=\$\{encodeURIComponent\(file\.id\)\}/);
 });
 
@@ -66,12 +69,19 @@ test('자료 업로드·삭제는 유효한 방문자 통계 관리자 세션만
 
 test('자료실은 허용한 문서 형식과 4MB 이하 파일만 저장하고 업로드 출처를 확인한다',async()=>{
  const store=memoryStore();
- const badType=await handleMaterials(uploadRequest(new Blob(['unsafe']),{filename:'script.html'}),{secret,accessCode:'synthetic-code',store});
+ const htmlUpload=await handleMaterials(uploadRequest(new Blob(['<h1>안내</h1>']),{filename:'무료안내.html'}),{secret,accessCode:'synthetic-code',store});
+ assert.equal(htmlUpload.status,201);
+ const {file:htmlFile}=await htmlUpload.json();
+ const htmlDownload=await handleMaterials(request(`/api/materials?download=${htmlFile.id}`),{secret,accessCode:'synthetic-code',store});
+ assert.equal(htmlDownload.headers.get('content-type'),'text/html; charset=utf-8');
+ assert.match(htmlDownload.headers.get('content-disposition'),/attachment/);
+ const storedBeforeRejectedUploads=store.values.size;
+ const badType=await handleMaterials(uploadRequest(new Blob(['unsafe']),{filename:'script.js'}),{secret,accessCode:'synthetic-code',store});
  assert.equal(badType.status,415);
  const tooLarge=await handleMaterials(uploadRequest(new Blob([new Uint8Array(MAX_FILE_SIZE+1)])),{secret,accessCode:'synthetic-code',store});
  assert.equal(tooLarge.status,413);
  const crossOrigin=await handleMaterials(uploadRequest(new Blob(['x']),{headers:adminHeaders({origin:'https://attacker.test'})}),{secret,accessCode:'synthetic-code',store});
- assert.equal(crossOrigin.status,403);assert.equal(store.values.size,0);
+ assert.equal(crossOrigin.status,403);assert.equal(store.values.size,storedBeforeRejectedUploads);
  const noCode=await handleMaterials(uploadRequest(new Blob(['x'])),{secret,accessCode:'',store});
  assert.equal(noCode.status,503);
 });
