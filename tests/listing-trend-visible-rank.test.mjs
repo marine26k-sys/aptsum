@@ -11,10 +11,10 @@ test('호가 변동은 화면에 표시되는 0.1억 단위 금액으로 먼저 
  assert.equal(Number((0.05).toFixed(1)),0.1);
  assert.equal(Number((0.45).toFixed(1)),0.5);
  const rows=[
-  {name:'0.05억 · 변동률 0.9%',drop:0.05,dropPct:0.9},
-  {name:'0.1억 · 변동률 1.4%',drop:0.1,dropPct:1.4},
-  {name:'0.45억 · 변동률 8.2%',drop:0.45,dropPct:8.2},
-  {name:'0.5억 · 변동률 4.9%',drop:0.5,dropPct:4.9},
+  {name:'0.05억 · 변동률 0.9%',drop:0.05,dropPct:0.9,ask:10.05,prevAsk:10},
+  {name:'0.1억 · 변동률 1.4%',drop:0.1,dropPct:1.4,ask:10.1,prevAsk:10},
+  {name:'0.45억 · 변동률 8.2%',drop:0.45,dropPct:8.2,ask:10.45,prevAsk:10},
+  {name:'0.5억 · 변동률 4.9%',drop:0.5,dropPct:4.9,ask:10.5,prevAsk:10},
  ];
  const result=context.listingTrendSortRows(rows);
  assert.deepEqual(Array.from(result,row=>row.name),[
@@ -27,11 +27,26 @@ test('호가 변동은 화면에 표시되는 0.1억 단위 금액으로 먼저 
 
 test('화면상 표시 금액이 같으면 변동률로 정렬한다',()=>{
  const rows=[
-  {name:'0.05억 · 2.5%',drop:0.05,dropPct:2.5},
-  {name:'0.1억 · 1.4%',drop:0.1,dropPct:1.4},
+  {name:'0.05억 · 2.5%',drop:0.05,dropPct:2.5,ask:10.05,prevAsk:10},
+  {name:'0.1억 · 1.4%',drop:0.1,dropPct:1.4,ask:10.1,prevAsk:10},
  ];
  assert.deepEqual(Array.from(context.listingTrendSortRows(rows),row=>row.name),[
   '0.05억 · 2.5%',
   '0.1억 · 1.4%',
+ ]);
+});
+
+test('같은 표시 변동액에서는 하락과 상승을 묶고 각 방향 안에서 변동률 순으로 정렬한다',()=>{
+ const rows=[
+  {name:'상승 3%',drop:0.7,dropPct:3,ask:10.7,prevAsk:10},
+  {name:'하락 4%',drop:0.7,dropPct:4,ask:9.3,prevAsk:10},
+  {name:'상승 6%',drop:0.7,dropPct:6,ask:10.7,prevAsk:10},
+  {name:'하락 5%',drop:0.7,dropPct:5,ask:9.3,prevAsk:10},
+ ];
+ assert.deepEqual(Array.from(context.listingTrendSortRows(rows),row=>row.name),[
+  '하락 5%',
+  '하락 4%',
+  '상승 6%',
+  '상승 3%',
  ]);
 });

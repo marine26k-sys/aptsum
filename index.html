@@ -9737,7 +9737,8 @@ function listingPreviousPricePoint(points,currentAsk){
 }
 function listingTrendNameMatch(item,query){const norm=s=>String(s||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();return norm(item.apt).includes(norm(query));}
 function listingTrendSortRows(rows){
-  return rows.sort((a,b)=>Number(b.drop.toFixed(1))-Number(a.drop.toFixed(1))||b.dropPct-a.dropPct);
+  const direction=row=>Math.sign(Number(row.ask)-Number(row.prevAsk));
+  return rows.sort((a,b)=>Number(b.drop.toFixed(1))-Number(a.drop.toFixed(1))||direction(a)-direction(b)||b.dropPct-a.dropPct);
 }
 function listingTrendPeakMatch(item){return Number.isFinite(item.peak)&&item.peak>0&&Number.isFinite(item.ask)&&item.ask>0&&item.ask<=item.peak;}
 function syncListingTrendBelowPeak(on){
