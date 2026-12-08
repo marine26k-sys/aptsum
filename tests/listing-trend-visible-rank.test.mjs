@@ -54,3 +54,16 @@ test('같은 표시 변동액에서는 하락과 상승을 묶고 각 방향 안
   '상승 3%',
  ]);
 });
+
+test('보합 그룹은 현재 호가가 낮은 단지부터 정렬한다',()=>{
+ const rows=[
+  {name:'보합 9.0억',drop:0,dropPct:0,ask:9,prevAsk:9},
+  {name:'보합 4.5억',drop:0,dropPct:0,ask:4.5,prevAsk:4.5},
+  {name:'보합 5.0억',drop:0,dropPct:0,ask:5,prevAsk:5},
+ ];
+ assert.deepEqual(Array.from(context.listingTrendSortRows(rows),row=>row.name),[
+  '보합 4.5억',
+  '보합 5.0억',
+  '보합 9.0억',
+ ]);
+});

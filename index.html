@@ -9740,7 +9740,7 @@ function listingAmountRound(value,digits=1){const scale=10**digits;return Math.r
 function listingAmountText(value,digits=1){return listingAmountRound(value,digits).toFixed(digits);}
 function listingTrendSortRows(rows){
   const direction=row=>Math.sign(Number(row.ask)-Number(row.prevAsk));
-  return rows.sort((a,b)=>listingAmountRound(b.drop)-listingAmountRound(a.drop)||direction(a)-direction(b)||b.dropPct-a.dropPct);
+  return rows.sort((a,b)=>listingAmountRound(b.drop)-listingAmountRound(a.drop)||direction(a)-direction(b)||(direction(a)===0?Number(a.ask)-Number(b.ask):b.dropPct-a.dropPct));
 }
 function listingTrendPeakMatch(item){return Number.isFinite(item.peak)&&item.peak>0&&Number.isFinite(item.ask)&&item.ask>0&&item.ask<=item.peak;}
 function syncListingTrendBelowPeak(on){
