@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-const loadTrendRowHelpers=c=>{vm.runInContext(html.slice(html.indexOf('function listingAmountRound('),html.indexOf('function listingTrendPeakMatch(')),c);vm.runInContext(html.slice(html.indexOf('function listingTrendRowHTML('),html.indexOf('function listingGapPriceHTML(')),c);};
+const loadTrendRowHelpers=c=>{vm.runInContext(html.slice(html.indexOf('function listingAmountRound('),html.indexOf('function listingTrendPeakMatch(')),c);vm.runInContext(html.slice(html.indexOf('function listingTrendPriceDigits('),html.indexOf('function previousListingPricePoint(')),c);vm.runInContext(html.slice(html.indexOf('function listingTrendRowHTML('),html.indexOf('function listingGapPriceHTML(')),c);};
 test('호가 이력은 최근 두 자료와 변동 금액을 한 줄에 표시한다',()=>{
  const c=vm.createContext({peakYmLabel:ym=>/^\d{6}$/.test(ym||'')?`${ym.slice(2,4)}.${ym.slice(4)}`:'',esc:String,listingNameHTML:()=> '가상 단지',listingInfoHTML:()=>'',listingTrendPrecision:()=>1,listingTrendPriceDigits:()=>1,listingTrendDate:x=>x,listingTrendHistoryHTML:()=>''});
  loadTrendRowHelpers(c);
@@ -15,6 +15,7 @@ test('0.05억까지는 두 자리, 0.06억부터 한 자리 변동액으로 표�
  loadTrendRowHelpers(c);
  const s=c.listingTrendRowHTML({apt:'가상 단지',prevAsk:18.95,ask:18.90,drop:0.05,points:[{date:'12/7',ask:18.95},{date:'12/8',ask:18.90}]},0,false);
  assert.match(s,/▼0\.05억/);assert.doesNotMatch(s,/▼0\.1억/);
+ assert.match(s,/12\/7[^]*18\.95억[^]*12\/8[^]*18\.90억/);
  const tiny=c.listingTrendRowHTML({apt:'가상 단지',prevAsk:18.91,ask:18.90,drop:0.01,points:[{date:'12/7',ask:18.91},{date:'12/8',ask:18.90}]},0,false);
  const threshold=c.listingTrendRowHTML({apt:'가상 단지',prevAsk:18.96,ask:18.90,drop:0.06,points:[{date:'12/7',ask:18.96},{date:'12/8',ask:18.90}]},0,false);
  assert.match(tiny,/▼0\.01억/);assert.match(threshold,/▼0\.1억/);

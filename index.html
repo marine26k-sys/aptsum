@@ -10753,10 +10753,10 @@ function listingTrendHistoryHTML(points, id){
 function listingTrendPriceDigits(points, i, baselineAsk){
   const p=points[i];
   const comparison=baselineAsk!==undefined && (p.ask===baselineAsk || i===points.length-1) ? [{ask:baselineAsk},points[points.length-1]] : [];
-  return [...comparison,points[i-1],points[i+1]].some(other=>other && other.ask!==p.ask && (Math.abs(other.ask-p.ask)<0.05 || other.ask.toFixed(1)===p.ask.toFixed(1))) ? 2 : 1;
+  return [...comparison,points[i-1],points[i+1]].some(other=>other && other.ask!==p.ask && (Math.abs(other.ask-p.ask)<=0.05+1e-9 || other.ask.toFixed(1)===p.ask.toFixed(1))) ? 2 : 1;
 }
 function listingTrendPrecision(points){
-  return points.some((p,i)=>i>0 && p.ask!==points[i-1].ask && (Math.abs(p.ask-points[i-1].ask)<0.05 || p.ask.toFixed(1)===points[i-1].ask.toFixed(1))) ? 2 : 1;
+  return points.some((p,i)=>i>0 && p.ask!==points[i-1].ask && (Math.abs(p.ask-points[i-1].ask)<=0.05+1e-9 || p.ask.toFixed(1)===points[i-1].ask.toFixed(1))) ? 2 : 1;
 }
 function previousListingPricePoint(item,snapshots,now=Date.now(),historyKey=listingTypeHistoryKey){
   const end=Date.parse(new Date(now+9*3600000).toISOString().slice(0,10)+'T00:00:00Z'),start=end-13*86400000;
