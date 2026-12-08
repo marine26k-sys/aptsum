@@ -72,7 +72,7 @@ test('comparison summary shows current price then ordered period changes without
  const c=setup(),result=c.compareSummaryHTML({complexes:[{name:'가상단지',pys:[{area:84,currentPrice:{v:12,n:0,ym:"202610"},changes:{m1:{basePrice:10,from:"202609",amount:2,pct:20},m3:{basePrice:13,from:"202607",amount:-1,pct:-7.7},m9:{basePrice:12,from:"202512",amount:0,pct:0}}}]}]});
  assert.match(result,/최근 시세/);assert.match(result,/scope="row">1개월 전<br>[^]*?\(26.09\)/);assert.match(result,/10.0억/);assert.match(result,/▲2.0억 \(20%\)/);assert.match(result,/▼1.0억 \(8%\)/);assert.match(result,/0.0억 \(0%\)/);
  assert.doesNotMatch(result,/최근 거래|단기 추세|개월 평균|조회 기간 최고가/);assert.match(result,/class="cmp-current-row"><th scope="row">최근 시세<br>[^]*?\(26.10\)/);
- const labels=[...result.matchAll(/scope="row">([^<]+)/g)].map(m=>m[1]);assert.deepEqual(labels.slice(-12),['최근 3년 최고가','최근 시세','네이버 매물 호가','1개월 전','3개월 전','6개월 전','9개월 전','1년 전','2년 전','3년 전','4년 전','5년 전']);
+ const labels=[...result.matchAll(/scope="row">([^<]+)/g)].map(m=>m[1]);assert.deepEqual(labels.slice(-12),['최근 3년 최고가','최근 시세','최저 실매물','1개월 전','3개월 전','6개월 전','9개월 전','1년 전','2년 전','3년 전','4년 전','5년 전']);
 });
 test('단지 비교는 같은 법정동·단지·전용면적의 네이버 매물을 찾아 최저 호가로 표시한다',()=>{
  const c=setup();c.listingAmountText=value=>(Math.round((Number(value)+1e-9)*10)/10).toFixed(1);
@@ -81,7 +81,7 @@ test('단지 비교는 같은 법정동·단지·전용면적의 네이버 매�
  assert.equal(c.compareListingMatchesComplex({apt:'가상단지',umd:'가상동'},complex),true);
  assert.equal(c.compareListingMatchesComplex({apt:'가상단지',umd:'다른동'},complex),false);
  const result=c.compareSummaryHTML({listingAskState:'ready',complexes:[{...complex,listingAskByArea:{'84':{ask:11.95,n:2,url:'https://fin.land.naver.com/complex/1'}},pys:[{area:84,py:'34평'}]}]});
- assert.match(result,/네이버 매물 호가/);assert.match(result,/12\.0억/);assert.match(result,/최저 실매물<br>\(중층 이상\)/);assert.match(result,/rel="noopener noreferrer"/);
+ assert.match(result,/최저 실매물<br>\(중층 이상\)/);assert.match(result,/12\.0억/);assert.doesNotMatch(result,/<td>[^<]*12\.0억[^<]*<div/);assert.doesNotMatch(result,/중층 이상 최저 호가|개 매물/);assert.match(result,/rel="noopener noreferrer"/);
 });
 test('comparison changes use the current calendar month and exact prior months including nine months ago',()=>{
  const c=setup(),base={apt:'가상단지',umd:'가상동',area:84,py:34,floor:10,direct:0,d:1};
