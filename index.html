@@ -8548,7 +8548,7 @@ function multiChartClick(e){
   multiChartHoverAt(e);
 }
 function compareOneYearAverageGap(series){
-  if(series.length!==2)return null;
+  if(series.length!==2||series.some(item=>!Array.isArray(item.monthly)||item.monthly.length<2))return null;
   const monthIndex=value=>{
     const text=String(value||'');
     let match=text.match(/^(\d{4})(\d{2})$/);
@@ -8569,7 +8569,7 @@ function compareOneYearAverageGap(series){
     const a=byMonth[0].get(month),b=byMonth[1].get(month);
     if(Number.isFinite(a)&&Number.isFinite(b))gaps.push(Math.abs(a-b));
   }
-  return gaps.length?gaps.reduce((sum,gap)=>sum+gap,0)/gaps.length:null;
+  return gaps.length===12?gaps.reduce((sum,gap)=>sum+gap,0)/gaps.length:null;
 }
 function chartMulti(series){
   // series: [{label,color,monthly:[{ym,avg}]}]

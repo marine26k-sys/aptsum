@@ -98,6 +98,8 @@ test('단지 비교 그래프는 두 단지일 때 최근 12개월 공통 월평
  const left={label:'가상A',color:'#00828A',monthly:months},right={label:'가상B',color:'#DC2626',monthly:months.map((month,i)=>({...month,avg:i===0?110:12}))};
  assert.equal(c.compareOneYearAverageGap([left,right]),2);
  assert.equal(c.compareOneYearAverageGap([left,right,{...right,label:'가상C'}]),null);
+ assert.equal(c.compareOneYearAverageGap([{...left,monthly:left.monthly.slice(2)},right]),null);
+ assert.equal(c.compareOneYearAverageGap([left,{...right,monthly:right.monthly.slice(-1)}]),null);
  vm.runInContext(html.slice(html.indexOf('function chartMulti('),html.indexOf('function cmpSeries(')),c);
  assert.match(c.chartMulti([left,right]),/class="cmp-year-gap-badge">최근 1년 평균 가격 차이 <strong>2\.0억<\/strong>/);
  assert.match(html,/\.cmp-summary-table \.cmp-listing-ask-row th,\.cmp-summary-table \.cmp-listing-ask-row td\{background:#FFF8E8\}/);
