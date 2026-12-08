@@ -84,12 +84,12 @@ test('단지 비교는 같은 법정동·단지·전용면적의 네이버 매�
  const result=c.compareSummaryHTML({listingAskState:'ready',complexes:[{...complex,listingAskByArea:{'84':{ask:11.95,n:2,url:'https://fin.land.naver.com/complex/1'}},pys:[{area:84,py:'34평'}]}]});
  assert.match(result,/class="cmp-current-row cmp-listing-ask-row"><th scope="row">최저 실매물<br>\(중층 이상\)/);assert.match(result,/12\.0억/);assert.doesNotMatch(result,/<td>[^<]*12\.0억[^<]*<div/);assert.doesNotMatch(result,/중층 이상 최저 호가|개 매물/);assert.match(result,/class="lnk"[^>]+title="네이버 매물 보기"[^>]*><svg width="11" height="11"/);assert.doesNotMatch(result,/ ↗/);
 });
-test('단지 비교는 새로고침 때 구독자 세션 복원이 끝난 뒤 네이버 매물을 요청한다',async()=>{
- const c=setup(),d={complexes:[{lawd:'11111'}]};let releaseSession,requests=0;
- c.aptsumSubscriberGate={ready:new Promise(resolve=>{releaseSession=resolve;})};c.searchToken=1;c.lastData=d;c.mode='compare';c.drawCompare=()=>{};c.fetchListings=async()=>{requests++;return {items:[]};};
+test('단지 비교는 세션 복원 뒤 일반 매물과 분양권 매물을 조회해 평형을 매칭한다',async()=>{
+ const c=setup(),d={complexes:[{lawd:'11111',umd:'가상동',name:'가상단지'}]};let releaseSession;const requested=[];
+ c.aptsumSubscriberGate={ready:new Promise(resolve=>{releaseSession=resolve;})};c.searchToken=1;c.lastData=d;c.mode='compare';c.drawCompare=()=>{};c.fetchListings=async(_lawd,_complex,options)=>{requested.push(options.occupancy);return {items:options.occupancy==='presale'?[{apt:'가상단지',umd:'가상동',ex:59.9,ask:11.95,n:1,url:'https://fin.land.naver.com/complex/1'}]:[]};};
  vm.runInContext(html.slice(html.indexOf('function compareListingNameKey('),html.indexOf('function selectCmpPyFor(')),c);
- const pending=c.loadCompareListingAsks(d,1);await Promise.resolve();assert.equal(requests,0);
- releaseSession();await pending;assert.equal(requests,1);
+ const pending=c.loadCompareListingAsks(d,1);await Promise.resolve();assert.equal(requested.length,0);
+ releaseSession();await pending;assert.deepEqual(requested.sort(),['available','presale']);assert.equal(d.complexes[0].listingAskByArea['59'].ask,11.95);
 });
 test('단지 비교 그래프는 두 단지일 때 최근 12개월 공통 월평균 가격 차이를 표시한다',()=>{
  const c=setup();

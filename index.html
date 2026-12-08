@@ -8758,18 +8758,24 @@ async function loadCompareListingAsks(d,token){
   await aptsumSubscriberGate.ready;
   if(token!==searchToken||lastData!==d||mode!=='compare')return;
   const lawds=[...new Set(d.complexes.map(c=>c.lawd).filter(Boolean))];
-  const results=await Promise.all(lawds.map(async lawd=>{
-    try{return [lawd,await fetchListings(lawd,null,{occupancy:'available',floorScope:'mid'}),null];}
-    catch(error){return [lawd,null,error?.auth?'auth':'failed'];}
-  }));
+  const results=await Promise.all(lawds.flatMap(lawd=>['available','presale'].map(async occupancy=>{
+    try{return {lawd,occupancy,data:await fetchListings(lawd,null,{occupancy,floorScope:'mid'}),error:null};}
+    catch(error){return {lawd,occupancy,data:null,error:error?.auth?'auth':'failed'};}
+  })));
   if(token!==searchToken||lastData!==d||mode!=='compare')return;
   const currentByLawd=new Map();
-  for(const [lawd,data,error] of results){if(error)d.listingAskErrors[lawd]=error;else currentByLawd.set(lawd,data);}
+  const errorsByLawd=new Map();
+  for(const {lawd,data,error} of results){
+    if(error){const errors=errorsByLawd.get(lawd)||[];errors.push(error);errorsByLawd.set(lawd,errors);continue;}
+    if(!currentByLawd.has(lawd))currentByLawd.set(lawd,[]);
+    currentByLawd.get(lawd).push(...(data.items||[]));
+  }
+  for(const [lawd,errors] of errorsByLawd)d.listingAskErrors[lawd]=errors.includes('auth')?'auth':'failed';
   let matchedCount=0;
   for(const c of d.complexes){
-    const data=currentByLawd.get(c.lawd);c.listingAskByArea={};
-    if(!data)continue;
-    const matched=(data.items||[]).filter(item=>compareListingMatchesComplex(item,c)&&Number(item.ask)>0&&Number.isFinite(Number(item.ex)));
+    const items=currentByLawd.get(c.lawd);c.listingAskByArea={};
+    if(!items)continue;
+    const matched=items.filter(item=>compareListingMatchesComplex(item,c)&&Number(item.ask)>0&&Number.isFinite(Number(item.ex)));
     const byArea=new Map();
     for(const item of matched){
       const area=Math.floor(Number(item.ex));
@@ -8782,7 +8788,7 @@ async function loadCompareListingAsks(d,token){
       matchedCount++;
     }
   }
-  d.listingAskState=matchedCount?'ready':results.some(([,data])=>data)?'ready':results.every(([,data,error])=>!data&&error==='auth')?'locked':'unavailable';
+  d.listingAskState=matchedCount||results.some(result=>result.data)?'ready':results.length&&results.every(result=>!result.data&&result.error==='auth')?'locked':'unavailable';
   drawCompare(d);
 }
 
