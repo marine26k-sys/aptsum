@@ -83,6 +83,13 @@ test('단지 비교는 같은 법정동·단지·전용면적의 네이버 매�
  const result=c.compareSummaryHTML({listingAskState:'ready',complexes:[{...complex,listingAskByArea:{'84':{ask:11.95,n:2,url:'https://fin.land.naver.com/complex/1'}},pys:[{area:84,py:'34평'}]}]});
  assert.match(result,/최저 실매물<br>\(중층 이상\)/);assert.match(result,/12\.0억/);assert.doesNotMatch(result,/<td>[^<]*12\.0억[^<]*<div/);assert.doesNotMatch(result,/중층 이상 최저 호가|개 매물/);assert.match(result,/class="lnk"[^>]+title="네이버 매물 보기"[^>]*><svg width="11" height="11"/);assert.doesNotMatch(result,/ ↗/);
 });
+test('단지 비교는 새로고침 때 구독자 세션 복원이 끝난 뒤 네이버 매물을 요청한다',async()=>{
+ const c=setup(),d={complexes:[{lawd:'11111'}]};let releaseSession,requests=0;
+ c.aptsumSubscriberGate={ready:new Promise(resolve=>{releaseSession=resolve;})};c.searchToken=1;c.lastData=d;c.mode='compare';c.drawCompare=()=>{};c.fetchListings=async()=>{requests++;return {items:[]};};
+ vm.runInContext(html.slice(html.indexOf('function compareListingNameKey('),html.indexOf('function selectCmpPyFor(')),c);
+ const pending=c.loadCompareListingAsks(d,1);await Promise.resolve();assert.equal(requests,0);
+ releaseSession();await pending;assert.equal(requests,1);
+});
 test('comparison changes use the current calendar month and exact prior months including nine months ago',()=>{
  const c=setup(),base={apt:'가상단지',umd:'가상동',area:84,py:34,floor:10,direct:0,d:1};
  const records=[['202109',3],['202110',4],['202209',4],['202309',5],['202310',6],['202410',8],['202510',10],['202512',12],['202604',15],['202607',16],['202609',18]].map(([ym,amt])=>({...base,ym,amt}));
