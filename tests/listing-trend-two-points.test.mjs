@@ -10,11 +10,14 @@ test('호가 이력은 최근 두 자료와 변동 금액을 한 줄에 표시�
  assert.match(s,/aria-expanded="false"/);
 });
 
-test('0.05억 변동은 0.1억으로 표시해 같은 변동액 그룹으로 보인다',()=>{
+test('0.05억까지는 두 자리, 0.06억부터 한 자리 변동액으로 표시한다',()=>{
  const c=vm.createContext({peakYmLabel:()=>'',esc:String,listingNameHTML:()=> '가상 단지',listingInfoHTML:()=>'',listingTrendPriceDigits:()=>1,listingTrendDate:x=>x,listingTrendHistoryHTML:()=>''});
  loadTrendRowHelpers(c);
  const s=c.listingTrendRowHTML({apt:'가상 단지',prevAsk:18.95,ask:18.90,drop:0.05,points:[{date:'12/7',ask:18.95},{date:'12/8',ask:18.90}]},0,false);
- assert.match(s,/▼0\.1억/);assert.doesNotMatch(s,/▼0\.05억/);
+ assert.match(s,/▼0\.05억/);assert.doesNotMatch(s,/▼0\.1억/);
+ const tiny=c.listingTrendRowHTML({apt:'가상 단지',prevAsk:18.91,ask:18.90,drop:0.01,points:[{date:'12/7',ask:18.91},{date:'12/8',ask:18.90}]},0,false);
+ const threshold=c.listingTrendRowHTML({apt:'가상 단지',prevAsk:18.96,ask:18.90,drop:0.06,points:[{date:'12/7',ask:18.96},{date:'12/8',ask:18.90}]},0,false);
+ assert.match(tiny,/▼0\.01억/);assert.match(threshold,/▼0\.1억/);
 });
 
 test('개별 단지는 이전 최저 호가 날짜와 최신 날짜 및 그 차액을 같은 기준으로 표시한다',()=>{

@@ -9695,7 +9695,7 @@ function listingTrendSnapshotRows(current,snapshots,ls,lawd,gu,continuous=false,
     const baseline=listingPreviousPricePoint(points,now.ask);
     if(!baseline)continue;
     const change=direction==='all'?Math.abs(now.ask-baseline.ask):direction==='up'?now.ask-baseline.ask:baseline.ask-now.ask;
-    if(!includeAll&&((direction!=='all'&&!(change>0))||!(baseline.ask>0)||change/baseline.ask>=0.25-1e-9))continue;
+    if((!includeAll&&now.ask===baseline.ask)||(!includeAll&&direction!=='all'&&!(change>0))||!(baseline.ask>0)||change/baseline.ask>=0.25-1e-9)continue;
     if(continuous && (!older || older.uploadId!==snapshots[idx-2]?.uploadId || !(direction==='up' ? older.ask<prev.ask && prev.ask<now.ask : older.ask>prev.ask && prev.ask>now.ask)))continue;
     rows.push({...item,lawd,gu,previousPricePoint:baseline,prevAsk:baseline.ask,drop:+change.toFixed(6),dropPct:change/baseline.ask*100,points});
   }
@@ -9738,9 +9738,12 @@ function listingPreviousPricePoint(points,currentAsk){
 function listingTrendNameMatch(item,query){const norm=s=>String(s||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();return norm(item.apt).includes(norm(query));}
 function listingAmountRound(value,digits=1){const scale=10**digits;return Math.round((Number(value)+1e-9)*scale)/scale;}
 function listingAmountText(value,digits=1){return listingAmountRound(value,digits).toFixed(digits);}
+function listingTrendAmountDigits(value){return Math.abs(Number(value))<=0.05+1e-9?2:1;}
+function listingTrendAmountRound(value){return listingAmountRound(value,listingTrendAmountDigits(value));}
+function listingTrendAmountText(value){return listingAmountText(value,listingTrendAmountDigits(value));}
 function listingTrendSortRows(rows){
   const direction=row=>Math.sign(Number(row.ask)-Number(row.prevAsk));
-  return rows.sort((a,b)=>listingAmountRound(b.drop)-listingAmountRound(a.drop)||direction(a)-direction(b)||(direction(a)===0?Number(a.ask)-Number(b.ask):b.dropPct-a.dropPct));
+  return rows.sort((a,b)=>listingTrendAmountRound(b.drop)-listingTrendAmountRound(a.drop)||direction(a)-direction(b)||(direction(a)===0?Number(a.ask)-Number(b.ask):b.dropPct-a.dropPct));
 }
 function listingTrendPeakMatch(item){return Number.isFinite(item.peak)&&item.peak>0&&Number.isFinite(item.ask)&&item.ask>0&&item.ask<=item.peak;}
 function syncListingTrendBelowPeak(on){
@@ -10797,7 +10800,7 @@ function listingTrendRowHTML(x, i, multiRegion, direction='down', smallPeakDate=
     </div>
     ${smallPeakDate?`<div class="listing-trend-peak">${x.latestSale?.price>0?`<span style="font-size:.85em">(${esc(peakYmLabel(String(x.latestSale.date).slice(0,6)))})</span> <span class="listing-ref-label">최신</span> <b>${x.latestSale.price.toFixed(1)}억</b>${Number.isInteger(x.latestSale.floor)?` <span style="font-size:.85em">(${x.latestSale.floor}층)</span>`:''}`:'최근 실거래 자료 없음'}</div>`:''}
     ${comparisonPeak>0?`<div class="listing-trend-peak">${peakLabel} <b>${comparisonPeak.toFixed(1)}억</b> 대비 ${listingTrendPeakChangeHTML({...x,peak:comparisonPeak})}</div>`:""}
-    <span class="listing-trend-change">${prices}<span class="val" style="margin-left:auto;color:var(--${direction==='up'?'red':direction==='flat'?'sub':'blue'})">${direction==='up'?'▲':direction==='flat'?'보합 ':'▼'}${listingAmountText(x.drop)}억</span></span>
+    <span class="listing-trend-change">${prices}<span class="val" style="margin-left:auto;color:var(--${direction==='up'?'red':direction==='flat'?'sub':'blue'})">${direction==='up'?'▲':direction==='flat'?'보합 ':'▼'}${listingTrendAmountText(x.drop)}억</span></span>
     ${listingTrendHistoryHTML(x.points, historyId)}</div>`;
 }
 function listingGapPeakHTML(x){
@@ -10845,6 +10848,7 @@ function listingTrendRowInDays(row,asOf,days,direction){
   if(points.length<2||points.at(-1).ask!==row.ask)return null;
   const baseline=listingPreviousPricePoint(points,row.ask);if(!baseline||!(baseline.ask>0))return null;
   const delta=row.ask-baseline.ask,change=Math.abs(delta);
+  if(change===0)return null;
   if((direction==='up'&&delta<=0)||(direction==='down'&&delta>=0)||change/baseline.ask>=0.25-1e-9)return null;
   return {...row,points,previousPricePoint:baseline,prevAsk:baseline.ask,drop:+change.toFixed(6),dropPct:change/baseline.ask*100};
 }
