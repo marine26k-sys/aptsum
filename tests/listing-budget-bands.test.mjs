@@ -11,7 +11,9 @@ const bandOfEnd=html.indexOf('\n}',bandOfStart)+2;
 const bandByValueStart=html.indexOf('function listingBudgetBandByValue(',bandOfEnd);
 const bandByValueEnd=html.indexOf('\n}',bandByValueStart)+2;
 const context=vm.createContext({});
-vm.runInContext(html.slice(bandsStart,bandsEnd)+html.slice(bandOfStart,bandOfEnd)+html.slice(bandByValueStart,bandByValueEnd)+';globalThis.testBands=LISTING_BUDGET_BANDS;globalThis.testBandOf=listingBudgetBandOf;globalThis.testBandByValue=listingBudgetBandByValue;',context);
+const amountRoundStart=html.indexOf('function listingAmountRound(');
+const amountRoundEnd=html.indexOf('\n',amountRoundStart);
+vm.runInContext(html.slice(amountRoundStart,amountRoundEnd)+html.slice(bandsStart,bandsEnd)+html.slice(bandOfStart,bandOfEnd)+html.slice(bandByValueStart,bandByValueEnd)+';globalThis.testBands=LISTING_BUDGET_BANDS;globalThis.testBandOf=listingBudgetBandOf;globalThis.testBandByValue=listingBudgetBandByValue;',context);
 
 test('예산별 실매물은 20억대부터 25억대까지 1억 단위로 나눈다',()=>{
   const bands=Array.from(context.testBands,({v,l,lo,hi})=>({v,l,lo,hi}));
@@ -23,6 +25,6 @@ test('예산별 실매물은 20억대부터 25억대까지 1억 단위로 나눈
 });
 
 test('가격 경계에서 모든 매물이 정확한 구간에 한 번만 들어간다',()=>{
-  const cases=[[19.9,'19-20'],[20,'20-21'],[20.9,'20-21'],[21,'21-22'],[25,'25-26'],[25.9,'25-26'],[26,'26-30'],[29.9,'26-30'],[30,'30-']];
+  const cases=[[19.9,'19-20'],[20,'20-21'],[20.9,'20-21'],[21,'21-22'],[25,'25-26'],[25.9,'25-26'],[26,'26-30'],[29.9,'26-30'],[30,'30-'],[11.94,'11-12'],[11.95,'12-13']];
   for(const [ask,expected] of cases)assert.equal(context.testBandOf(ask)?.v,expected,`${ask}억`);
 });

@@ -9981,7 +9981,8 @@ let listingFilterSourceItems = [];
 let listingManualFacets=new Set();
 
 function listingBudgetBandOf(ask){
-  return LISTING_BUDGET_BANDS.find(b => ask >= b.lo && ask < b.hi) || null;
+  const groupedAsk=listingAmountRound(ask);
+  return LISTING_BUDGET_BANDS.find(b => groupedAsk >= b.lo && groupedAsk < b.hi) || null;
 }
 function listingBudgetBandByValue(value){
   return LISTING_BUDGET_BANDS.find(b=>b.v===value) || (value==='20-30'?{v:'20-30',l:'20~30억',lo:20,hi:30}:null);
@@ -10779,7 +10780,6 @@ function listingTrendRowHTML(x, i, multiRegion, direction='down', smallPeakDate=
   const peakPoint=x.previousPricePoint||null;
   if(peakPoint)x={...x,prevAsk:peakPoint.ask,drop:Math.abs(x.ask-peakPoint.ask)};
   if(direction==='all')direction=x.ask>x.prevAsk?'up':x.ask<x.prevAsk?'down':'flat';
-  const precision=listingTrendPrecision([{ask:x.prevAsk},{ask:x.ask}]);
   const recent = peakPoint?[peakPoint,x.points[x.points.length-1]]:x.points.slice(-2), historyId=`listing-history-${i}`;
   const prices=recent.map((p,j)=>{
     const latest=j===recent.length-1, expandable=latest && x.points.length>2;
@@ -10797,7 +10797,7 @@ function listingTrendRowHTML(x, i, multiRegion, direction='down', smallPeakDate=
     </div>
     ${smallPeakDate?`<div class="listing-trend-peak">${x.latestSale?.price>0?`<span style="font-size:.85em">(${esc(peakYmLabel(String(x.latestSale.date).slice(0,6)))})</span> <span class="listing-ref-label">최신</span> <b>${x.latestSale.price.toFixed(1)}억</b>${Number.isInteger(x.latestSale.floor)?` <span style="font-size:.85em">(${x.latestSale.floor}층)</span>`:''}`:'최근 실거래 자료 없음'}</div>`:''}
     ${comparisonPeak>0?`<div class="listing-trend-peak">${peakLabel} <b>${comparisonPeak.toFixed(1)}억</b> 대비 ${listingTrendPeakChangeHTML({...x,peak:comparisonPeak})}</div>`:""}
-    <span class="listing-trend-change">${prices}<span class="val" style="margin-left:auto;color:var(--${direction==='up'?'red':direction==='flat'?'sub':'blue'})">${direction==='up'?'▲':direction==='flat'?'보합 ':'▼'}${listingAmountText(x.drop,precision)}억</span></span>
+    <span class="listing-trend-change">${prices}<span class="val" style="margin-left:auto;color:var(--${direction==='up'?'red':direction==='flat'?'sub':'blue'})">${direction==='up'?'▲':direction==='flat'?'보합 ':'▼'}${listingAmountText(x.drop)}억</span></span>
     ${listingTrendHistoryHTML(x.points, historyId)}</div>`;
 }
 function listingGapPeakHTML(x){
@@ -10941,7 +10941,7 @@ function renderListingBudget(d,limit=100){
   const counts = {};
   for(const x of d.rows){ const b = listingBudgetBandOf(x.ask); if(b) counts[b.v] = (counts[b.v]||0) + 1; }
   const legacyBand=listingBudgetSel==='20-30'?listingBudgetBandByValue(listingBudgetSel):null;
-  if(legacyBand)counts[legacyBand.v]=d.rows.filter(x=>x.ask>=legacyBand.lo&&x.ask<legacyBand.hi).length;
+  if(legacyBand)counts[legacyBand.v]=d.rows.filter(x=>{const ask=listingAmountRound(x.ask);return ask>=legacyBand.lo&&ask<legacyBand.hi;}).length;
   const bands = LISTING_BUDGET_BANDS.filter(b => counts[b.v]);
   if(legacyBand&&counts[legacyBand.v])bands.push(legacyBand);
   const allSelected=listingBudgetSel==='all';
@@ -10957,7 +10957,7 @@ function renderListingBudget(d,limit=100){
   const hideBands=presale||d.nameSearch||d.askRangeSelected||gapMode;
   const cur = hideBands||allSelected ? null : listingBudgetBandByValue(listingBudgetSel);
   const gapRows=d.gapRows||[];
-  const all = (cur ? d.rows.filter(x => x.ask >= cur.lo && x.ask < cur.hi) : d.rows.slice()).sort((a,b)=> a.ask - b.ask || b.peak - a.peak);
+  const all = (cur ? d.rows.filter(x => {const ask=listingAmountRound(x.ask);return ask >= cur.lo && ask < cur.hi;}) : d.rows.slice()).sort((a,b)=> a.ask - b.ask || b.peak - a.peak);
   listingBudgetVisibleCount=Math.min(all.length,limit);
   const list=all.slice(0,listingBudgetVisibleCount);
   const multiRegion = regionMulti(all);
