@@ -8654,6 +8654,19 @@ function compareSummaryHTML(d){
   };
   const value=x=>x===null||x===undefined||x===''?'—':esc(x);
   const money=x=>Number.isFinite(x)?`<span class="cmp-sale-price">${x.toFixed(1)}억</span>`:'—';
+  const listingAsk=(c,p)=>{
+    if(d.listingAskState==='loading')return '<span class="rng">불러오는 중…</span>';
+    if(d.listingAskState==='locked')return '<span class="rng">실매물 이용권 인증 필요</span>';
+    if(d.listingAskState==='unavailable')return '<span class="rng">호가 자료 확인 불가</span>';
+    if(d.listingAskErrors?.[c.lawd]==='auth')return '<span class="rng">실매물 이용권 인증 필요</span>';
+    if(d.listingAskErrors?.[c.lawd])return '<span class="rng">호가 자료 확인 불가</span>';
+    if(!p)return '—';
+    const item=c.listingAskByArea?.[String(p.area)];
+    if(!item)return '<span class="rng">해당 평형 매물 없음</span>';
+    const price=`<b class="cmp-sale-price">${listingAmountText(item.ask)}억</b>`;
+    const linked=item.url?`<a href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" aria-label="네이버 부동산 매물 열기" style="color:var(--teal-dark);text-decoration:none">${price} ↗</a>`:price;
+    return `${linked}<div class="rng">중층 이상 최저 호가${item.n>0?` · ${item.n}개 매물`:''}</div>`;
+  };
   const change=x=>x?`${money(x.basePrice)}<br><span class="cmp-price-change" style="color:var(--${x.pct>0?'red':x.pct<0?'blue':'sub'})">${x.pct>0?'▲':x.pct<0?'▼':'보합 '}${Math.abs(x.amount).toFixed(1)}억 (${Math.round(Math.abs(x.pct))}%)</span>`:'—';
   const date=t=>t?.ym?`${ymLabel(t.ym)}${Number(t.day)>0?'.'+String(t.day).padStart(2,'0'):''}`:'—';
   const deal=t=>t?`${money(t.price)} <span class="cmp-price-date">(${esc(date(t))})</span>${Number.isFinite(Number(t.floor))&&t.floor!==null&&t.floor!==undefined&&t.floor!==''?`<br><span style="color:var(--sub)">${esc(t.floor)}층</span>`:''}`:'—';
@@ -8667,6 +8680,7 @@ function compareSummaryHTML(d){
     ${row('건폐율',c=>c.hh?.bcr!=null?`${value(c.hh.bcr)}%`:'—')}
     ${row('최근 3년 최고가',(_c,p)=>deal(p?.high3))}
     ${row('최근 시세',(_c,p)=>money(p?.currentPrice?.v),monthAt(0),'cmp-current-row')}
+    ${row('네이버 매물 호가',listingAsk,null,'cmp-current-row')}
     ${row('1개월 전',(_c,p)=>change(p?.changes?.m1),monthAt(1))}
     ${row('3개월 전',(_c,p)=>change(p?.changes?.m3),monthAt(3))}
     ${row('6개월 전',(_c,p)=>change(p?.changes?.m6),monthAt(6))}
@@ -8695,6 +8709,49 @@ function drawCompare(d){
   document.getElementById('cmpTable').innerHTML = compareSummaryHTML(d);
   requestAnimationFrame(fitListingHeadingNames);
   if(document.fonts)document.fonts.ready.then(fitListingHeadingNames);
+}
+
+function compareListingNameKey(value){
+  return String(value||'').normalize('NFKC').replace(/[\s·ㆍ()\[\]{}.,_-]/g,'').replace(/아파트$/,'').toLocaleLowerCase('ko-KR');
+}
+function compareListingMatchesComplex(item,c){
+  if(String(item?.umd||'')!==String(c?.umd||''))return false;
+  const entry=c?.complexIndexEntry||{};
+  const names=new Set([c?.name,entry.name,...(Array.isArray(entry.names)?entry.names:[])].filter(Boolean).map(compareListingNameKey));
+  const naverName=naverNameOf(c.lawd,item?.apt,item?.umd)||item?.apt;
+  return names.has(compareListingNameKey(naverName))||names.has(compareListingNameKey(item?.apt));
+}
+async function loadCompareListingAsks(d,token){
+  if(d.listingAskLoadStarted)return;
+  d.listingAskLoadStarted=true;d.listingAskState='loading';d.listingAskErrors={};
+  drawCompare(d);
+  const lawds=[...new Set(d.complexes.map(c=>c.lawd).filter(Boolean))];
+  const results=await Promise.all(lawds.map(async lawd=>{
+    try{return [lawd,await fetchListings(lawd,null,{occupancy:'available',floorScope:'mid'}),null];}
+    catch(error){return [lawd,null,error?.auth?'auth':'failed'];}
+  }));
+  if(token!==searchToken||lastData!==d||mode!=='compare')return;
+  const currentByLawd=new Map();
+  for(const [lawd,data,error] of results){if(error)d.listingAskErrors[lawd]=error;else currentByLawd.set(lawd,data);}
+  let matchedCount=0;
+  for(const c of d.complexes){
+    const data=currentByLawd.get(c.lawd);c.listingAskByArea={};
+    if(!data)continue;
+    const matched=(data.items||[]).filter(item=>compareListingMatchesComplex(item,c)&&Number(item.ask)>0&&Number.isFinite(Number(item.ex)));
+    const byArea=new Map();
+    for(const item of matched){
+      const area=Math.floor(Number(item.ex));
+      const current=byArea.get(area);
+      if(!current||Number(item.ask)<Number(current.ask))byArea.set(area,item);
+    }
+    for(const [area,item] of byArea){
+      const sameArea=matched.filter(row=>Math.floor(Number(row.ex))===area);
+      c.listingAskByArea[String(area)]={ask:Number(item.ask),n:sameArea.reduce((sum,row)=>sum+(Number(row.n)||1),0),url:item.url||''};
+      matchedCount++;
+    }
+  }
+  d.listingAskState=matchedCount?'ready':results.some(([,data])=>data)?'ready':results.every(([,data,error])=>!data&&error==='auth')?'locked':'unavailable';
+  drawCompare(d);
 }
 
 function selectCmpPyFor(idx, area){
@@ -8742,6 +8799,7 @@ function renderCompare(d,areas){
   const r = document.getElementById('result'); r.innerHTML=html; r.classList.add('on');
   drawCompare(d);
   loadCompareNearby(d,searchToken);
+  loadCompareListingAsks(d,searchToken);
 }
 
 const molitPageCounts = new WeakMap();
@@ -9561,11 +9619,11 @@ function listingOccupancyApply(){
   if(typeof mode!=='undefined'&&mode==='listingbudget'&&!isIndividualListing()&&previousData?.mode==='listingbudget')listingGapInvestmentSetMax(previousData.gapRows||previousData.rows||[]);
 }
 function enforceListingTrialLawd(lawd){if(isListingTrial()&&!listingTrialAllows(lawd))throw Object.assign(new Error(`무료 체험은 ${currentListingTrialLabel()}만 조회할 수 있습니다.`),{auth:true});}
-async function fetchListings(lawd,complex=null){
+async function fetchListings(lawd,complex=null,options={}){
   enforceListingTrialLawd(lawd);
-  const occupancy=listingOccupancy(), key=`${lawd}:${occupancy}:${listingFloor()}`;
+  const occupancy=options.occupancy||listingOccupancy(),floorScope=options.floorScope||listingFloor(),key=`${lawd}:${occupancy}:${floorScope}`;
   if(listingMem[key]&&!complex) return listingMem[key];
-  const params=new URLSearchParams({lawd,occupancy,floorScope:listingFloor()});
+  const params=new URLSearchParams({lawd,occupancy,floorScope});
   if(complex){params.set('nid',String(complex.nid||''));params.set('umd',String(complex.umd||''));}
   const r = await fetch(`/api/listings?${params}`, { credentials:'same-origin', cache:'no-store', signal:typeof searchAbortController==='undefined'?undefined:searchAbortController?.signal });
   if(r.status===401) throw Object.assign(new Error('비공개 탭 인증이 필요합니다.'), { auth:true });
