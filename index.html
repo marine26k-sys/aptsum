@@ -400,6 +400,7 @@ try {
   .cmp-summary-table .cmp-size-row th,.cmp-summary-table .cmp-size-row td{background:var(--teal-light-soft);color:var(--navy)}
   .cmp-summary-table .cmp-current-row th{background:var(--teal-light-soft)}
   .cmp-summary-table .cmp-current-row td{background:var(--teal-light-soft)}
+  .cmp-summary-table .cmp-high3-row th,.cmp-summary-table .cmp-high3-row td{background:#DCEFED}
   .cmp-summary-table .cmp-listing-ask-row th{font-size:10.5px;font-weight:500}
   .cmp-summary-heading{display:flex;align-items:flex-start;gap:4px}
   .cmp-summary-dot{flex:0 0 7px;width:7px;height:7px;margin-top:5px;border-radius:50%}
@@ -8543,6 +8544,30 @@ function multiChartClick(e){
   if(curMultiChart.pinned<0){ multiChartHoverEnd(); return; }
   multiChartHoverAt(e);
 }
+function compareOneYearAverageGap(series){
+  if(series.length!==2)return null;
+  const monthIndex=value=>{
+    const text=String(value||'');
+    let match=text.match(/^(\d{4})(\d{2})$/);
+    if(match)return Number(match[1])*12+Number(match[2])-1;
+    match=text.match(/^(\d{2}|\d{4})[./-](\d{2})$/);
+    if(!match)return null;
+    const year=Number(match[1]);
+    return (match[1].length===2?2000+year:year)*12+Number(match[2])-1;
+  };
+  const byMonth=series.map(item=>new Map(item.monthly.flatMap(point=>{
+    const month=monthIndex(point.ym),avg=Number(point.avg);
+    return month!==null&&Number.isFinite(avg)?[[month,avg]]:[];
+  })));
+  const latest=Math.max(...byMonth.flatMap(map=>[...map.keys()]));
+  if(!Number.isFinite(latest))return null;
+  const gaps=[];
+  for(let month=latest-11;month<=latest;month++){
+    const a=byMonth[0].get(month),b=byMonth[1].get(month);
+    if(Number.isFinite(a)&&Number.isFinite(b))gaps.push(Math.abs(a-b));
+  }
+  return gaps.length?gaps.reduce((sum,gap)=>sum+gap,0)/gaps.length:null;
+}
 function chartMulti(series){
   // series: [{label,color,monthly:[{ym,avg}]}]
   const act = series.filter(s=>s.monthly.length>=2);
@@ -8586,12 +8611,14 @@ function chartMulti(series){
   };
   const step = Math.max(1, Math.ceil(allYm.length/5));
   const xlab = allYm.map((ym,i)=> (i===0||i===allYm.length-1||i%step===0)? `<text x="${x(ym)}" y="${H-8}" text-anchor="middle" font-size="9" fill="#94A3B8">${ym}</text>`:'').join('');
+  const yearGap=compareOneYearAverageGap(series);
+  const yearGapNote=yearGap===null?'':`<div class="chart-note" style="margin-top:5px;color:var(--teal-dark);font-weight:700">최근 1년 평균 가격 차이 <b>${yearGap.toFixed(1)}억</b></div>`;
   return `<div class="chart-wrap"><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${grid}${lines}${xlab}
     <line id="cmpHoverLine" x1="${x(allYm[0])}" y1="${P.t}" x2="${x(allYm[0])}" y2="${H-P.b}" stroke="#0F2B3D" stroke-width="1" stroke-dasharray="3 3" opacity="0" style="pointer-events:none;transition:opacity .1s"/>
     <rect class="chart-hover-capture" x="${P.l}" y="${P.t}" width="${(W-P.l-P.r).toFixed(1)}" height="${(H-P.t-P.b).toFixed(1)}" fill="transparent" style="pointer-events:all"
       onpointerdown="multiChartHoverAt(event)" onpointermove="multiChartHoverAt(event)" onpointerleave="multiChartHoverEnd(event)" onclick="multiChartClick(event)"/>
   </svg></div>
-  <div class="chart-note">탭하면 그 달 모든 단지 정보 고정 표시, 다시 탭하면 해제</div>`;
+  ${yearGapNote}<div class="chart-note">탭하면 그 달 모든 단지 정보 고정 표시, 다시 탭하면 해제</div>`;
 }
 
 function cmpSeries(d){
@@ -8680,7 +8707,7 @@ function compareSummaryHTML(d){
     ${row('용적률',c=>c.hh?.far!=null?`${value(c.hh.far)}%`:'—')}
     ${row('건폐율',c=>c.hh?.bcr!=null?`${value(c.hh.bcr)}%`:'—')}
     ${row('최저 실매물<br>(중층 이상)',listingAsk,null,'cmp-current-row cmp-listing-ask-row')}
-    ${row('최근 3년 최고가',(_c,p)=>deal(p?.high3))}
+    ${row('최근 3년 최고가',(_c,p)=>deal(p?.high3),null,'cmp-high3-row')}
     ${row('최근 시세',(_c,p)=>money(p?.currentPrice?.v),monthAt(0),'cmp-current-row')}
     ${row('1개월 전',(_c,p)=>change(p?.changes?.m1),monthAt(1))}
     ${row('3개월 전',(_c,p)=>change(p?.changes?.m3),monthAt(3))}

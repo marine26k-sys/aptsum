@@ -30,6 +30,7 @@ test('summary renders side-by-side fields, exact school details and missing valu
  const c=setup();const a={name:'가상<A>',umd:'가상동',count:4,build:'2020',hh:{hhcnt:1000,far:250,bcr:20,dongCnt:10,subwayWalk:'10분이내'},schoolInfo:{schools:[{name:'가상초',level:'초',distance:123,type:'공립'}]},pys:[{area:84,py:'34평',n:4,avg3:{v:19,n:3},max:20,latest:{price:20,ym:'202610',day:15,floor:12}}]};
  const b={name:'가상B',pys:[],count:0};const result=c.compareSummaryHTML({complexes:[a,b],period:'26.05 ~ 26.10'});
  assert.match(result,/<table/);assert.match(result,/scope="row">평수/);assert.match(result,/34평 \(전용 84\)/);assert.equal((result.match(/scope="row"/g)||[]).length,19);assert.match(result,/scope="col"/);assert.match(result,/가상&lt;A&gt;/);assert.match(result,/건폐율[^]*20%/);assert.doesNotMatch(result,/가상초|초등학교|중학교|고등학교/);assert.doesNotMatch(result,/지하철 도보/);assert.match(result,/<td>—<\/td>/);assert.doesNotMatch(result,/NaN|undefined|Infinity/);
+ assert.match(result,/class="cmp-high3-row"><th scope="row">최근 3년 최고가/);
  c.cmpPyMap[0]=59;assert.doesNotMatch(c.compareSummaryHTML({complexes:[a,b]}),/20.0억/);
 });
 
@@ -89,6 +90,17 @@ test('단지 비교는 새로고침 때 구독자 세션 복원이 끝난 뒤 �
  vm.runInContext(html.slice(html.indexOf('function compareListingNameKey('),html.indexOf('function selectCmpPyFor(')),c);
  const pending=c.loadCompareListingAsks(d,1);await Promise.resolve();assert.equal(requests,0);
  releaseSession();await pending;assert.equal(requests,1);
+});
+test('단지 비교 그래프는 두 단지일 때 최근 12개월 공통 월평균 가격 차이를 표시한다',()=>{
+ const c=setup();
+ vm.runInContext(html.slice(html.indexOf('function compareOneYearAverageGap('),html.indexOf('function cmpSeries(')),c);
+ const months=Array.from({length:13},(_,i)=>{const date=new Date(Date.UTC(2025,11+i,1));return {ym:String(date.getUTCFullYear()).slice(-2)+'.'+String(date.getUTCMonth()+1).padStart(2,'0'),avg:i===0?10:10};});
+ const left={label:'가상A',color:'#00828A',monthly:months},right={label:'가상B',color:'#DC2626',monthly:months.map((month,i)=>({...month,avg:i===0?110:12}))};
+ assert.equal(c.compareOneYearAverageGap([left,right]),2);
+ assert.equal(c.compareOneYearAverageGap([left,right,{...right,label:'가상C'}]),null);
+ vm.runInContext(html.slice(html.indexOf('function chartMulti('),html.indexOf('function cmpSeries(')),c);
+ assert.match(c.chartMulti([left,right]),/최근 1년 평균 가격 차이 <b>2\.0억<\/b>/);
+ assert.doesNotMatch(c.chartMulti([left,right,{...right,label:'가상C'}]),/최근 1년 평균 가격 차이/);
 });
 test('comparison changes use the current calendar month and exact prior months including nine months ago',()=>{
  const c=setup(),base={apt:'가상단지',umd:'가상동',area:84,py:34,floor:10,direct:0,d:1};
