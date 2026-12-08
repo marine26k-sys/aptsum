@@ -81,7 +81,7 @@ test('단지 비교는 같은 법정동·단지·전용면적의 네이버 매�
  assert.equal(c.compareListingMatchesComplex({apt:'가상단지',umd:'가상동'},complex),true);
  assert.equal(c.compareListingMatchesComplex({apt:'가상단지',umd:'다른동'},complex),false);
  const result=c.compareSummaryHTML({listingAskState:'ready',complexes:[{...complex,listingAskByArea:{'84':{ask:11.95,n:2,url:'https://fin.land.naver.com/complex/1'}},pys:[{area:84,py:'34평'}]}]});
- assert.match(result,/네이버 매물 호가/);assert.match(result,/12\.0억/);assert.match(result,/중층 이상 최저 호가 · 2개 매물/);assert.match(result,/rel="noopener noreferrer"/);
+ assert.match(result,/네이버 매물 호가/);assert.match(result,/12\.0억/);assert.match(result,/최저 실매물<br>\(중층 이상\)/);assert.match(result,/rel="noopener noreferrer"/);
 });
 test('comparison changes use the current calendar month and exact prior months including nine months ago',()=>{
  const c=setup(),base={apt:'가상단지',umd:'가상동',area:84,py:34,floor:10,direct:0,d:1};
