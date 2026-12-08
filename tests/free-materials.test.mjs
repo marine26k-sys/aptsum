@@ -37,6 +37,7 @@ test('무료 자료실은 비즈니스 배너 아래 연결되고 통계 관리�
  assert.match(mainHtml,/무료 자료실/);assert.match(redirects,/^\/materials \/materials\.html 200$/m);
  assert.match(statsHtml,/id="materialsUploadForm"/);assert.match(statsHtml,/initMaterialsAdmin\(\)/);
  assert.match(materialsHtml,/class="logo"[^]*class="brand-mark"[^]*class="brand-copy"[^]*무료 자료실/);
+ assert.match(materialsHtml,/\.wrap > header \.logo\{justify-content:flex-start;align-items:flex-start;text-align:left\}/);
  assert.doesNotMatch(mainHtml,/href="\/materials"[^]*?aria-hidden="true">↓/);
  assert.match(statsHtml,/accept="\.html,\.htm,/);
  assert.match(materialsHtml,/\/api\/materials\?download=\$\{encodeURIComponent\(file\.id\)\}/);
