@@ -361,6 +361,9 @@ try {
   #pwaModal button{margin-top:6px;width:100%;padding:9px;border:none;border-radius:8px;background:var(--teal);color:#fff;font-size:13px;font-weight:700;cursor:pointer}
   .chart-wrap{overflow:hidden}
   .chart-note{font-size:10px;color:var(--sub);text-align:right;margin-top:2px}
+  .cmp-year-gap-note{display:flex;justify-content:flex-end;margin-top:6px}
+  .cmp-year-gap-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid #E8B42A;border-radius:999px;background:#FFF8E8;color:#92701E;font-size:10px;font-weight:700;white-space:nowrap}
+  .cmp-year-gap-badge strong{color:#92701E;font-size:12px}
   circle[data-tip]{touch-action:none}
   .chart-hover-capture{touch-action:none;cursor:crosshair}
 
@@ -402,6 +405,7 @@ try {
   .cmp-summary-table .cmp-current-row td{background:var(--teal-light-soft)}
   .cmp-summary-table .cmp-high3-row th,.cmp-summary-table .cmp-high3-row td{background:#DCEFED}
   .cmp-summary-table .cmp-listing-ask-row th{font-size:10.5px;font-weight:500}
+  .cmp-summary-table .cmp-listing-ask-row th,.cmp-summary-table .cmp-listing-ask-row td{background:#FFF8E8}
   .cmp-summary-heading{display:flex;align-items:flex-start;gap:4px}
   .cmp-summary-dot{flex:0 0 7px;width:7px;height:7px;margin-top:5px;border-radius:50%}
   .cmp-summary-name{flex:1;min-width:0;text-wrap:balance;word-break:break-all}
@@ -8612,7 +8616,7 @@ function chartMulti(series){
   const step = Math.max(1, Math.ceil(allYm.length/5));
   const xlab = allYm.map((ym,i)=> (i===0||i===allYm.length-1||i%step===0)? `<text x="${x(ym)}" y="${H-8}" text-anchor="middle" font-size="9" fill="#94A3B8">${ym}</text>`:'').join('');
   const yearGap=compareOneYearAverageGap(series);
-  const yearGapNote=yearGap===null?'':`<div class="chart-note" style="margin-top:5px;color:var(--teal-dark);font-weight:700">최근 1년 평균 가격 차이 <b>${yearGap.toFixed(1)}억</b></div>`;
+  const yearGapNote=yearGap===null?'':`<div class="cmp-year-gap-note"><span class="cmp-year-gap-badge">최근 1년 평균 가격 차이 <strong>${yearGap.toFixed(1)}억</strong></span></div>`;
   return `<div class="chart-wrap"><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${grid}${lines}${xlab}
     <line id="cmpHoverLine" x1="${x(allYm[0])}" y1="${P.t}" x2="${x(allYm[0])}" y2="${H-P.b}" stroke="#0F2B3D" stroke-width="1" stroke-dasharray="3 3" opacity="0" style="pointer-events:none;transition:opacity .1s"/>
     <rect class="chart-hover-capture" x="${P.l}" y="${P.t}" width="${(W-P.l-P.r).toFixed(1)}" height="${(H-P.t-P.b).toFixed(1)}" fill="transparent" style="pointer-events:all"

@@ -99,7 +99,9 @@ test('단지 비교 그래프는 두 단지일 때 최근 12개월 공통 월평
  assert.equal(c.compareOneYearAverageGap([left,right]),2);
  assert.equal(c.compareOneYearAverageGap([left,right,{...right,label:'가상C'}]),null);
  vm.runInContext(html.slice(html.indexOf('function chartMulti('),html.indexOf('function cmpSeries(')),c);
- assert.match(c.chartMulti([left,right]),/최근 1년 평균 가격 차이 <b>2\.0억<\/b>/);
+ assert.match(c.chartMulti([left,right]),/class="cmp-year-gap-badge">최근 1년 평균 가격 차이 <strong>2\.0억<\/strong>/);
+ assert.match(html,/\.cmp-summary-table \.cmp-listing-ask-row th,\.cmp-summary-table \.cmp-listing-ask-row td\{background:#FFF8E8\}/);
+ assert.match(html,/\.cmp-year-gap-badge\{[^}]*border:1px solid #E8B42A[^}]*background:#FFF8E8[^}]*color:#92701E/);
  assert.doesNotMatch(c.chartMulti([left,right,{...right,label:'가상C'}]),/최근 1년 평균 가격 차이/);
 });
 test('comparison changes use the current calendar month and exact prior months including nine months ago',()=>{
