@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="text-scale" content="scale">
+<title>무료 자료실 — 아파트썸</title>
+<link rel="canonical" href="https://aptsum.kr/free">
+<meta name="description" content="아파트썸 무료 자료를 내려받을 수 있는 자료실입니다.">
+<meta name="robots" content="index,follow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/page-header.css">
+<style>
+:root{--navy:#0F2B3D;--teal:#00828A;--teal-dark:#00565C;--teal-soft:#E0F2F3;--slate:#F1F5F9;--ink:#1E293B;--sub:#64748B;--line:#E2E8F0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--slate);color:var(--ink);font-family:'Noto Sans KR',sans-serif;line-height:1.55;word-break:keep-all}
+.wrap{max-width:420px;margin:0 auto;padding:0 16px 52px}
+.wrap > header .logo{justify-content:flex-start;align-items:flex-start;text-align:left}
+.analysis-back{display:flex;position:absolute;left:15px;top:50%;transform:translateY(-50%);width:36px;height:36px;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(255,255,255,.12);color:#fff;text-decoration:none}
+.analysis-back:hover,.analysis-back:active{background:rgba(255,255,255,.22)}
+.analysis-back:focus-visible{outline:2px solid #83D1D2;outline-offset:3px}
+main{margin-top:14px;padding:18px 16px;background:#fff;border:1px solid var(--line);border-radius:16px}
+h1{margin:0;color:var(--navy);font-size:19px;font-weight:900}
+.intro{margin:5px 0 15px;color:var(--sub);font-size:12px}
+#materials{display:grid;gap:8px}
+.file{display:flex;align-items:center;gap:11px;padding:12px;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;transition:border-color .15s,background .15s}
+.file:hover,.file:focus-visible{border-color:#e8b42a;background:#fffaf0;outline:none}
+.file-icon{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;background:#fff8e8;color:#92701e}
+.file-icon svg{width:19px;height:19px}
+.file-info{flex:1;min-width:0}
+.file-name{display:block;color:var(--navy);font-size:13px;font-weight:800;overflow-wrap:anywhere}
+.file-meta{display:block;margin-top:2px;color:var(--sub);font-size:10px}
+.download{flex:none;color:var(--teal);font-size:12px;font-weight:900}
+.state{padding:25px 8px;text-align:center;color:var(--sub);font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="analysis-back" href="/" aria-label="메인으로 돌아가기"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6M9 12h11"/></svg></a>
+    <div class="logo"><svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="15" width="5" height="11" rx="1" fill="currentColor" opacity=".55"/><rect x="11" y="9" width="5" height="17" rx="1" fill="currentColor" opacity=".8"/><rect x="20" y="2" width="5" height="24" rx="1" fill="currentColor"/></svg><div class="brand-copy"><span class="brand-name">아파트썸</span><span class="brand-description">무료 자료실</span></div></div>
+  </header>
+  <main>
+    <h1>무료 자료실</h1>
+    <p class="intro">아파트썸에서 제공하는 자료를 자유롭게 내려받으세요.</p>
+    <div id="materials" aria-live="polite"><div class="state">자료를 불러오는 중…</div></div>
+  </main>
+</div>
+<script>
+const escapeHTML=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const bytes=value=>value<1024?`${value} B`:value<1048576?`${Math.round(value/1024)} KB`:`${(value/1048576).toFixed(1)} MB`;
+async function loadMaterials(){
+  const box=document.getElementById("materials");
+  try{
+    const response=await fetch("/api/materials",{cache:"no-store"});
+    const data=await response.json();
+    if(!response.ok||!Array.isArray(data.files))throw new Error();
+    if(!data.files.length){box.innerHTML='<div class="state">아직 등록된 무료 자료가 없습니다.</div>';return;}
+    box.innerHTML=data.files.map(file=>`<a class="file" href="/api/materials?download=${encodeURIComponent(file.id)}" download><span class="file-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span><span class="file-info"><span class="file-name">${escapeHTML(file.name)}</span><span class="file-meta">${bytes(file.size)} · ${new Date(file.uploadedAt).toLocaleDateString("ko-KR",{timeZone:"Asia/Seoul"})}</span></span><span class="download">다운로드</span></a>`).join("");
+  }catch{box.innerHTML='<div class="state">자료를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';}
+}
+loadMaterials();
+</script>
+</body>
+</html>

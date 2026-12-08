@@ -361,6 +361,9 @@ try {
   #pwaModal button{margin-top:6px;width:100%;padding:9px;border:none;border-radius:8px;background:var(--teal);color:#fff;font-size:13px;font-weight:700;cursor:pointer}
   .chart-wrap{overflow:hidden}
   .chart-note{font-size:10px;color:var(--sub);text-align:right;margin-top:2px}
+  .cmp-year-gap-note{display:flex;justify-content:flex-end;margin-top:6px}
+  .cmp-year-gap-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid #E8B42A;border-radius:999px;background:#FFF8E8;color:#92701E;font-size:10px;font-weight:700;white-space:nowrap}
+  .cmp-year-gap-badge strong{color:#92701E;font-size:12px}
   circle[data-tip]{touch-action:none}
   .chart-hover-capture{touch-action:none;cursor:crosshair}
 
@@ -400,6 +403,8 @@ try {
   .cmp-summary-table .cmp-size-row th,.cmp-summary-table .cmp-size-row td{background:var(--teal-light-soft);color:var(--navy)}
   .cmp-summary-table .cmp-current-row th{background:var(--teal-light-soft)}
   .cmp-summary-table .cmp-current-row td{background:var(--teal-light-soft)}
+  .cmp-summary-table .cmp-high3-row th,.cmp-summary-table .cmp-high3-row td{background:#DCEFED}
+  .cmp-summary-table .cmp-listing-ask-row th,.cmp-summary-table .cmp-listing-ask-row td{background:#FFF8E8}
   .cmp-summary-heading{display:flex;align-items:flex-start;gap:4px}
   .cmp-summary-dot{flex:0 0 7px;width:7px;height:7px;margin-top:5px;border-radius:50%}
   .cmp-summary-name{flex:1;min-width:0;text-wrap:balance;word-break:break-all}
@@ -1120,6 +1125,10 @@ try {
   <a href="/business" data-track-tab="tabBusiness" style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--navy);text-decoration:none;font-size:11.25px;font-weight:700">
     <span style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;border-radius:8px;background:var(--teal-light-soft);color:var(--teal-dark)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span>
     <span>비즈니스 문의</span>
+  </a>
+  <a href="/free" style="display:flex;align-items:center;gap:10px;margin-top:6px;padding:8px 12px;border:1px solid #E8B42A;border-radius:12px;background:#FFF8E8;color:#765A1A;text-decoration:none;font-size:11.25px;font-weight:700">
+    <span style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex:none;border-radius:8px;background:#F6E8C9;color:#92701E"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg></span>
+    <span>무료 자료실</span>
   </a>
 </div>
 
@@ -8542,6 +8551,30 @@ function multiChartClick(e){
   if(curMultiChart.pinned<0){ multiChartHoverEnd(); return; }
   multiChartHoverAt(e);
 }
+function compareOneYearAverageGap(series){
+  if(series.length!==2||series.some(item=>!Array.isArray(item.monthly)||item.monthly.length<2))return null;
+  const monthIndex=value=>{
+    const text=String(value||'');
+    let match=text.match(/^(\d{4})(\d{2})$/);
+    if(match)return Number(match[1])*12+Number(match[2])-1;
+    match=text.match(/^(\d{2}|\d{4})[./-](\d{2})$/);
+    if(!match)return null;
+    const year=Number(match[1]);
+    return (match[1].length===2?2000+year:year)*12+Number(match[2])-1;
+  };
+  const byMonth=series.map(item=>new Map(item.monthly.flatMap(point=>{
+    const month=monthIndex(point.ym),avg=Number(point.avg);
+    return month!==null&&Number.isFinite(avg)?[[month,avg]]:[];
+  })));
+  const latest=Math.max(...byMonth.flatMap(map=>[...map.keys()]));
+  if(!Number.isFinite(latest))return null;
+  const gaps=[];
+  for(let month=latest-11;month<=latest;month++){
+    const a=byMonth[0].get(month),b=byMonth[1].get(month);
+    if(Number.isFinite(a)&&Number.isFinite(b))gaps.push(Math.abs(a-b));
+  }
+  return gaps.length===12?gaps.reduce((sum,gap)=>sum+gap,0)/gaps.length:null;
+}
 function chartMulti(series){
   // series: [{label,color,monthly:[{ym,avg}]}]
   const act = series.filter(s=>s.monthly.length>=2);
@@ -8585,12 +8618,14 @@ function chartMulti(series){
   };
   const step = Math.max(1, Math.ceil(allYm.length/5));
   const xlab = allYm.map((ym,i)=> (i===0||i===allYm.length-1||i%step===0)? `<text x="${x(ym)}" y="${H-8}" text-anchor="middle" font-size="9" fill="#94A3B8">${ym}</text>`:'').join('');
+  const yearGap=compareOneYearAverageGap(series);
+  const yearGapNote=yearGap===null?'':`<div class="cmp-year-gap-note"><span class="cmp-year-gap-badge">최근 1년 평균 가격 차이 <strong>${yearGap.toFixed(1)}억</strong></span></div>`;
   return `<div class="chart-wrap"><svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${grid}${lines}${xlab}
     <line id="cmpHoverLine" x1="${x(allYm[0])}" y1="${P.t}" x2="${x(allYm[0])}" y2="${H-P.b}" stroke="#0F2B3D" stroke-width="1" stroke-dasharray="3 3" opacity="0" style="pointer-events:none;transition:opacity .1s"/>
     <rect class="chart-hover-capture" x="${P.l}" y="${P.t}" width="${(W-P.l-P.r).toFixed(1)}" height="${(H-P.t-P.b).toFixed(1)}" fill="transparent" style="pointer-events:all"
       onpointerdown="multiChartHoverAt(event)" onpointermove="multiChartHoverAt(event)" onpointerleave="multiChartHoverEnd(event)" onclick="multiChartClick(event)"/>
   </svg></div>
-  <div class="chart-note">탭하면 그 달 모든 단지 정보 고정 표시, 다시 탭하면 해제</div>`;
+  ${yearGapNote}<div class="chart-note">탭하면 그 달 모든 단지 정보 고정 표시, 다시 탭하면 해제</div>`;
 }
 
 function cmpSeries(d){
@@ -8654,10 +8689,23 @@ function compareSummaryHTML(d){
   };
   const value=x=>x===null||x===undefined||x===''?'—':esc(x);
   const money=x=>Number.isFinite(x)?`<span class="cmp-sale-price">${x.toFixed(1)}억</span>`:'—';
+  const listingAsk=(c,p)=>{
+    if(d.listingAskState==='loading')return '<span class="rng">불러오는 중…</span>';
+    if(d.listingAskState==='locked')return '<span class="rng">실매물 이용권 인증 필요</span>';
+    if(d.listingAskState==='unavailable')return '<span class="rng">호가 자료 확인 불가</span>';
+    if(d.listingAskErrors?.[c.lawd]==='auth')return '<span class="rng">실매물 이용권 인증 필요</span>';
+    if(d.listingAskErrors?.[c.lawd])return '<span class="rng">호가 자료 확인 불가</span>';
+    if(!p)return '—';
+    const item=c.listingAskByArea?.[String(p.area)];
+    if(!item)return '<span class="rng">해당 평형 매물 없음</span>';
+    const price=`<b class="cmp-sale-price">${listingAmountText(item.ask)}억</b>`;
+    const link=item.url?`<a class="lnk" href="${esc(item.url)}" target="_blank" rel="noopener" title="네이버 매물 보기" aria-label="네이버 매물 보기" style="display:inline-flex;align-items:center;justify-content:center;margin-left:4px;color:var(--sub);vertical-align:-1px;padding:1px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a>`:'';
+    return `${price}${link}`;
+  };
   const change=x=>x?`${money(x.basePrice)}<br><span class="cmp-price-change" style="color:var(--${x.pct>0?'red':x.pct<0?'blue':'sub'})">${x.pct>0?'▲':x.pct<0?'▼':'보합 '}${Math.abs(x.amount).toFixed(1)}억 (${Math.round(Math.abs(x.pct))}%)</span>`:'—';
   const date=t=>t?.ym?`${ymLabel(t.ym)}${Number(t.day)>0?'.'+String(t.day).padStart(2,'0'):''}`:'—';
   const deal=t=>t?`${money(t.price)} <span class="cmp-price-date">(${esc(date(t))})</span>${Number.isFinite(Number(t.floor))&&t.floor!==null&&t.floor!==undefined&&t.floor!==''?`<br><span style="color:var(--sub)">${esc(t.floor)}층</span>`:''}`:'—';
-  const row=(label,fn,ym=null,className='')=>`<tr${className?` class="${className}"`:''}><th scope="row">${esc(label)}${ym?`<br><span class="cmp-price-date" style="font-weight:400">(${esc(ymLabel(ym))})</span>`:''}</th>${chosen.map(({c,p})=>`<td>${fn(c,p)}</td>`).join('')}</tr>`;
+  const row=(label,fn,ym=null,className='')=>`<tr${className?` class="${className}"`:''}><th scope="row">${String(label).split('<br>').map(esc).join('<br>')}${ym?`<br><span class="cmp-price-date" style="font-weight:400">(${esc(ymLabel(ym))})</span>`:''}</th>${chosen.map(({c,p})=>`<td>${fn(c,p)}</td>`).join('')}</tr>`;
   return `<table class="cmp-summary-table"><colgroup><col>${chosen.map(()=>'<col>').join('')}</colgroup><caption class="chart-note" style="text-align:left;padding:8px">단지별 선택 평형 기준 비교 · ${esc(d.period||'')}</caption><thead><tr><th scope="col">비교 항목</th>${d.complexes.map((c,i)=>`<th scope="col"><span class="cmp-summary-heading"><span class="cmp-summary-dot" style="background:${CMP_COLORS[i%CMP_COLORS.length]}"></span><span class="cmp-summary-name">${esc(complexDisplayName(c.lawd,c.name,c.umd))}</span></span></th>`).join('')}</tr>${row('평수',(_c,p)=>p?`${esc(p.py)} (전용 ${esc(p.area)})`:'—',null,'cmp-size-row')}</thead><tbody>
     ${row('지역',c=>region(c))}
     ${row('준공·년차',c=>{const year=complexCompletionYear(c);return year?esc(complexBuildLabel(year)):esc(c.completionFallbackLabel||'—');})}
@@ -8665,7 +8713,8 @@ function compareSummaryHTML(d){
     ${row('동수',c=>c.hh?.dongCnt>0?`${c.hh.dongCnt}개동`:'—')}
     ${row('용적률',c=>c.hh?.far!=null?`${value(c.hh.far)}%`:'—')}
     ${row('건폐율',c=>c.hh?.bcr!=null?`${value(c.hh.bcr)}%`:'—')}
-    ${row('최근 3년 최고가',(_c,p)=>deal(p?.high3))}
+    ${row('최저 실매물<br>(중층 이상)',listingAsk,null,'cmp-current-row cmp-listing-ask-row')}
+    ${row('최근 3년 최고가',(_c,p)=>deal(p?.high3),null,'cmp-high3-row')}
     ${row('최근 시세',(_c,p)=>money(p?.currentPrice?.v),monthAt(0),'cmp-current-row')}
     ${row('1개월 전',(_c,p)=>change(p?.changes?.m1),monthAt(1))}
     ${row('3개월 전',(_c,p)=>change(p?.changes?.m3),monthAt(3))}
@@ -8695,6 +8744,59 @@ function drawCompare(d){
   document.getElementById('cmpTable').innerHTML = compareSummaryHTML(d);
   requestAnimationFrame(fitListingHeadingNames);
   if(document.fonts)document.fonts.ready.then(fitListingHeadingNames);
+}
+
+function compareListingNameKey(value){
+  return String(value||'').normalize('NFKC').replace(/[\s·ㆍ()\[\]{}.,_-]/g,'').replace(/아파트$/,'').toLocaleLowerCase('ko-KR');
+}
+function compareListingMatchesComplex(item,c){
+  if(String(item?.umd||'')!==String(c?.umd||''))return false;
+  const entry=c?.complexIndexEntry||{};
+  const names=new Set([c?.name,entry.name,...(Array.isArray(entry.names)?entry.names:[])].filter(Boolean).map(compareListingNameKey));
+  const naverName=naverNameOf(c.lawd,item?.apt,item?.umd)||item?.apt;
+  return names.has(compareListingNameKey(naverName))||names.has(compareListingNameKey(item?.apt));
+}
+async function loadCompareListingAsks(d,token){
+  if(d.listingAskLoadStarted)return;
+  d.listingAskLoadStarted=true;d.listingAskState='loading';d.listingAskErrors={};
+  drawCompare(d);
+  // 비교 탭은 공개 탭이므로 initFromURL에서 구독자 세션 확인을 기다리지 않는다.
+  // 새로고침 직후 실매물 요청이 세션 복원보다 먼저 나가 401로 고정되는 일을 막는다.
+  await aptsumSubscriberGate.ready;
+  if(token!==searchToken||lastData!==d||mode!=='compare')return;
+  const lawds=[...new Set(d.complexes.map(c=>c.lawd).filter(Boolean))];
+  const results=await Promise.all(lawds.flatMap(lawd=>['available','presale'].map(async occupancy=>{
+    try{return {lawd,occupancy,data:await fetchListings(lawd,null,{occupancy,floorScope:'mid'}),error:null};}
+    catch(error){return {lawd,occupancy,data:null,error:error?.auth?'auth':'failed'};}
+  })));
+  if(token!==searchToken||lastData!==d||mode!=='compare')return;
+  const currentByLawd=new Map();
+  const errorsByLawd=new Map();
+  for(const {lawd,data,error} of results){
+    if(error){const errors=errorsByLawd.get(lawd)||[];errors.push(error);errorsByLawd.set(lawd,errors);continue;}
+    if(!currentByLawd.has(lawd))currentByLawd.set(lawd,[]);
+    currentByLawd.get(lawd).push(...(data.items||[]));
+  }
+  for(const [lawd,errors] of errorsByLawd)d.listingAskErrors[lawd]=errors.includes('auth')?'auth':'failed';
+  let matchedCount=0;
+  for(const c of d.complexes){
+    const items=currentByLawd.get(c.lawd);c.listingAskByArea={};
+    if(!items)continue;
+    const matched=items.filter(item=>compareListingMatchesComplex(item,c)&&Number(item.ask)>0&&Number.isFinite(Number(item.ex)));
+    const byArea=new Map();
+    for(const item of matched){
+      const area=Math.floor(Number(item.ex));
+      const current=byArea.get(area);
+      if(!current||Number(item.ask)<Number(current.ask))byArea.set(area,item);
+    }
+    for(const [area,item] of byArea){
+      const sameArea=matched.filter(row=>Math.floor(Number(row.ex))===area);
+      c.listingAskByArea[String(area)]={ask:Number(item.ask),n:sameArea.reduce((sum,row)=>sum+(Number(row.n)||1),0),url:item.url||''};
+      matchedCount++;
+    }
+  }
+  d.listingAskState=matchedCount||results.some(result=>result.data)?'ready':results.length&&results.every(result=>!result.data&&result.error==='auth')?'locked':'unavailable';
+  drawCompare(d);
 }
 
 function selectCmpPyFor(idx, area){
@@ -8742,6 +8844,7 @@ function renderCompare(d,areas){
   const r = document.getElementById('result'); r.innerHTML=html; r.classList.add('on');
   drawCompare(d);
   loadCompareNearby(d,searchToken);
+  loadCompareListingAsks(d,searchToken);
 }
 
 const molitPageCounts = new WeakMap();
@@ -9561,11 +9664,11 @@ function listingOccupancyApply(){
   if(typeof mode!=='undefined'&&mode==='listingbudget'&&!isIndividualListing()&&previousData?.mode==='listingbudget')listingGapInvestmentSetMax(previousData.gapRows||previousData.rows||[]);
 }
 function enforceListingTrialLawd(lawd){if(isListingTrial()&&!listingTrialAllows(lawd))throw Object.assign(new Error(`무료 체험은 ${currentListingTrialLabel()}만 조회할 수 있습니다.`),{auth:true});}
-async function fetchListings(lawd,complex=null){
+async function fetchListings(lawd,complex=null,options={}){
   enforceListingTrialLawd(lawd);
-  const occupancy=listingOccupancy(), key=`${lawd}:${occupancy}:${listingFloor()}`;
+  const occupancy=options.occupancy||listingOccupancy(),floorScope=options.floorScope||listingFloor(),key=`${lawd}:${occupancy}:${floorScope}`;
   if(listingMem[key]&&!complex) return listingMem[key];
-  const params=new URLSearchParams({lawd,occupancy,floorScope:listingFloor()});
+  const params=new URLSearchParams({lawd,occupancy,floorScope});
   if(complex){params.set('nid',String(complex.nid||''));params.set('umd',String(complex.umd||''));}
   const r = await fetch(`/api/listings?${params}`, { credentials:'same-origin', cache:'no-store', signal:typeof searchAbortController==='undefined'?undefined:searchAbortController?.signal });
   if(r.status===401) throw Object.assign(new Error('비공개 탭 인증이 필요합니다.'), { auth:true });

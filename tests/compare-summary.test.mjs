@@ -29,7 +29,8 @@ test('comparison statistics use the selected exclusive area and actual contract 
 test('summary renders side-by-side fields, exact school details and missing values safely',()=>{
  const c=setup();const a={name:'가상<A>',umd:'가상동',count:4,build:'2020',hh:{hhcnt:1000,far:250,bcr:20,dongCnt:10,subwayWalk:'10분이내'},schoolInfo:{schools:[{name:'가상초',level:'초',distance:123,type:'공립'}]},pys:[{area:84,py:'34평',n:4,avg3:{v:19,n:3},max:20,latest:{price:20,ym:'202610',day:15,floor:12}}]};
  const b={name:'가상B',pys:[],count:0};const result=c.compareSummaryHTML({complexes:[a,b],period:'26.05 ~ 26.10'});
- assert.match(result,/<table/);assert.match(result,/scope="row">평수/);assert.match(result,/34평 \(전용 84\)/);assert.equal((result.match(/scope="row"/g)||[]).length,18);assert.match(result,/scope="col"/);assert.match(result,/가상&lt;A&gt;/);assert.match(result,/건폐율[^]*20%/);assert.doesNotMatch(result,/가상초|초등학교|중학교|고등학교/);assert.doesNotMatch(result,/지하철 도보/);assert.match(result,/<td>—<\/td>/);assert.doesNotMatch(result,/NaN|undefined|Infinity/);
+ assert.match(result,/<table/);assert.match(result,/scope="row">평수/);assert.match(result,/34평 \(전용 84\)/);assert.equal((result.match(/scope="row"/g)||[]).length,19);assert.match(result,/scope="col"/);assert.match(result,/가상&lt;A&gt;/);assert.match(result,/건폐율[^]*20%/);assert.doesNotMatch(result,/가상초|초등학교|중학교|고등학교/);assert.doesNotMatch(result,/지하철 도보/);assert.match(result,/<td>—<\/td>/);assert.doesNotMatch(result,/NaN|undefined|Infinity/);
+ assert.match(result,/class="cmp-high3-row"><th scope="row">최근 3년 최고가/);
  c.cmpPyMap[0]=59;assert.doesNotMatch(c.compareSummaryHTML({complexes:[a,b]}),/20.0억/);
 });
 
@@ -72,7 +73,39 @@ test('comparison summary shows current price then ordered period changes without
  const c=setup(),result=c.compareSummaryHTML({complexes:[{name:'가상단지',pys:[{area:84,currentPrice:{v:12,n:0,ym:"202610"},changes:{m1:{basePrice:10,from:"202609",amount:2,pct:20},m3:{basePrice:13,from:"202607",amount:-1,pct:-7.7},m9:{basePrice:12,from:"202512",amount:0,pct:0}}}]}]});
  assert.match(result,/최근 시세/);assert.match(result,/scope="row">1개월 전<br>[^]*?\(26.09\)/);assert.match(result,/10.0억/);assert.match(result,/▲2.0억 \(20%\)/);assert.match(result,/▼1.0억 \(8%\)/);assert.match(result,/0.0억 \(0%\)/);
  assert.doesNotMatch(result,/최근 거래|단기 추세|개월 평균|조회 기간 최고가/);assert.match(result,/class="cmp-current-row"><th scope="row">최근 시세<br>[^]*?\(26.10\)/);
- const labels=[...result.matchAll(/scope="row">([^<]+)/g)].map(m=>m[1]);assert.deepEqual(labels.slice(-11),['최근 3년 최고가','최근 시세','1개월 전','3개월 전','6개월 전','9개월 전','1년 전','2년 전','3년 전','4년 전','5년 전']);
+ const labels=[...result.matchAll(/scope="row">([^<]+)/g)].map(m=>m[1]);assert.deepEqual(labels.slice(-12),['최저 실매물','최근 3년 최고가','최근 시세','1개월 전','3개월 전','6개월 전','9개월 전','1년 전','2년 전','3년 전','4년 전','5년 전']);
+});
+test('단지 비교는 같은 법정동·단지·전용면적의 네이버 매물을 찾아 최저 호가로 표시한다',()=>{
+ const c=setup();c.listingAmountText=value=>(Math.round((Number(value)+1e-9)*10)/10).toFixed(1);
+ vm.runInContext(html.slice(html.indexOf('function compareListingNameKey('),html.indexOf('function selectCmpPyFor(')),c);
+ const complex={lawd:'11111',umd:'가상동',name:'가상단지',complexIndexEntry:{names:['실거래별칭']}};
+ assert.equal(c.compareListingMatchesComplex({apt:'가상단지',umd:'가상동'},complex),true);
+ assert.equal(c.compareListingMatchesComplex({apt:'가상단지',umd:'다른동'},complex),false);
+ const result=c.compareSummaryHTML({listingAskState:'ready',complexes:[{...complex,listingAskByArea:{'84':{ask:11.95,n:2,url:'https://fin.land.naver.com/complex/1'}},pys:[{area:84,py:'34평'}]}]});
+ assert.match(result,/class="cmp-current-row cmp-listing-ask-row"><th scope="row">최저 실매물<br>\(중층 이상\)/);assert.match(result,/12\.0억/);assert.doesNotMatch(result,/<td>[^<]*12\.0억[^<]*<div/);assert.doesNotMatch(result,/중층 이상 최저 호가|개 매물/);assert.match(result,/class="lnk"[^>]+title="네이버 매물 보기"[^>]*><svg width="11" height="11"/);assert.doesNotMatch(result,/ ↗/);
+});
+test('단지 비교는 세션 복원 뒤 일반 매물과 분양권 매물을 조회해 평형을 매칭한다',async()=>{
+ const c=setup(),d={complexes:[{lawd:'11111',umd:'가상동',name:'가상단지'}]};let releaseSession;const requested=[];
+ c.aptsumSubscriberGate={ready:new Promise(resolve=>{releaseSession=resolve;})};c.searchToken=1;c.lastData=d;c.mode='compare';c.drawCompare=()=>{};c.fetchListings=async(_lawd,_complex,options)=>{requested.push(options.occupancy);return {items:options.occupancy==='presale'?[{apt:'가상단지',umd:'가상동',ex:59.9,ask:11.95,n:1,url:'https://fin.land.naver.com/complex/1'}]:[]};};
+ vm.runInContext(html.slice(html.indexOf('function compareListingNameKey('),html.indexOf('function selectCmpPyFor(')),c);
+ const pending=c.loadCompareListingAsks(d,1);await Promise.resolve();assert.equal(requested.length,0);
+ releaseSession();await pending;assert.deepEqual(requested.sort(),['available','presale']);assert.equal(d.complexes[0].listingAskByArea['59'].ask,11.95);
+});
+test('단지 비교 그래프는 두 단지일 때 최근 12개월 공통 월평균 가격 차이를 표시한다',()=>{
+ const c=setup();
+ vm.runInContext(html.slice(html.indexOf('function compareOneYearAverageGap('),html.indexOf('function cmpSeries(')),c);
+ const months=Array.from({length:13},(_,i)=>{const date=new Date(Date.UTC(2025,11+i,1));return {ym:String(date.getUTCFullYear()).slice(-2)+'.'+String(date.getUTCMonth()+1).padStart(2,'0'),avg:i===0?10:10};});
+ const left={label:'가상A',color:'#00828A',monthly:months},right={label:'가상B',color:'#DC2626',monthly:months.map((month,i)=>({...month,avg:i===0?110:12}))};
+ assert.equal(c.compareOneYearAverageGap([left,right]),2);
+ assert.equal(c.compareOneYearAverageGap([left,right,{...right,label:'가상C'}]),null);
+ assert.equal(c.compareOneYearAverageGap([{...left,monthly:left.monthly.slice(2)},right]),null);
+ assert.equal(c.compareOneYearAverageGap([left,{...right,monthly:right.monthly.slice(-1)}]),null);
+ vm.runInContext(html.slice(html.indexOf('function chartMulti('),html.indexOf('function cmpSeries(')),c);
+ assert.match(c.chartMulti([left,right]),/class="cmp-year-gap-badge">최근 1년 평균 가격 차이 <strong>2\.0억<\/strong>/);
+ assert.match(html,/\.cmp-summary-table \.cmp-listing-ask-row th,\.cmp-summary-table \.cmp-listing-ask-row td\{background:#FFF8E8\}/);
+ assert.doesNotMatch(html,/\.cmp-summary-table \.cmp-listing-ask-row th\{font-size:/);
+ assert.match(html,/\.cmp-year-gap-badge\{[^}]*border:1px solid #E8B42A[^}]*background:#FFF8E8[^}]*color:#92701E/);
+ assert.doesNotMatch(c.chartMulti([left,right,{...right,label:'가상C'}]),/최근 1년 평균 가격 차이/);
 });
 test('comparison changes use the current calendar month and exact prior months including nine months ago',()=>{
  const c=setup(),base={apt:'가상단지',umd:'가상동',area:84,py:34,floor:10,direct:0,d:1};
