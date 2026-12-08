@@ -5,15 +5,18 @@ import {readFileSync} from 'node:fs';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const context=vm.createContext({});
-vm.runInContext(html.slice(html.indexOf('function listingTrendSortRows('),html.indexOf('function listingTrendPeakMatch(')),context);
+vm.runInContext(html.slice(html.indexOf('function listingTrendRound('),html.indexOf('function listingTrendPeakMatch(')),context);
 
 test('호가 변동은 화면에 표시되는 0.1억 단위 금액으로 먼저 정렬한다',()=>{
  assert.equal(Number((0.05).toFixed(1)),0.1);
  assert.equal(Number((0.45).toFixed(1)),0.5);
+ const binaryEdge=12.5-12.05;
+ assert.equal(context.listingTrendAmountText(binaryEdge,1),'0.5');
+ assert.equal(context.listingTrendRound(binaryEdge),0.5);
  const rows=[
   {name:'0.05억 · 변동률 0.9%',drop:0.05,dropPct:0.9,ask:10.05,prevAsk:10},
   {name:'0.1억 · 변동률 1.4%',drop:0.1,dropPct:1.4,ask:10.1,prevAsk:10},
-  {name:'0.45억 · 변동률 8.2%',drop:0.45,dropPct:8.2,ask:10.45,prevAsk:10},
+  {name:'0.45억 · 변동률 8.2%',drop:binaryEdge,dropPct:8.2,ask:10.45,prevAsk:10},
   {name:'0.5억 · 변동률 4.9%',drop:0.5,dropPct:4.9,ask:10.5,prevAsk:10},
  ];
  const result=context.listingTrendSortRows(rows);

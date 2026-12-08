@@ -9736,9 +9736,11 @@ function listingPreviousPricePoint(points,currentAsk){
   return previous.reduce((best,p)=>p.ask<=best.ask?p:best);
 }
 function listingTrendNameMatch(item,query){const norm=s=>String(s||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();return norm(item.apt).includes(norm(query));}
+function listingTrendRound(value,digits=1){const scale=10**digits;return Math.round((Number(value)+1e-9)*scale)/scale;}
+function listingTrendAmountText(value,digits=1){return listingTrendRound(value,digits).toFixed(digits);}
 function listingTrendSortRows(rows){
   const direction=row=>Math.sign(Number(row.ask)-Number(row.prevAsk));
-  return rows.sort((a,b)=>Number(b.drop.toFixed(1))-Number(a.drop.toFixed(1))||direction(a)-direction(b)||b.dropPct-a.dropPct);
+  return rows.sort((a,b)=>listingTrendRound(b.drop)-listingTrendRound(a.drop)||direction(a)-direction(b)||b.dropPct-a.dropPct);
 }
 function listingTrendPeakMatch(item){return Number.isFinite(item.peak)&&item.peak>0&&Number.isFinite(item.ask)&&item.ask>0&&item.ask<=item.peak;}
 function syncListingTrendBelowPeak(on){
@@ -10795,7 +10797,7 @@ function listingTrendRowHTML(x, i, multiRegion, direction='down', smallPeakDate=
     </div>
     ${smallPeakDate?`<div class="listing-trend-peak">${x.latestSale?.price>0?`<span style="font-size:.85em">(${esc(peakYmLabel(String(x.latestSale.date).slice(0,6)))})</span> <span class="listing-ref-label">최신</span> <b>${x.latestSale.price.toFixed(1)}억</b>${Number.isInteger(x.latestSale.floor)?` <span style="font-size:.85em">(${x.latestSale.floor}층)</span>`:''}`:'최근 실거래 자료 없음'}</div>`:''}
     ${comparisonPeak>0?`<div class="listing-trend-peak">${peakLabel} <b>${comparisonPeak.toFixed(1)}억</b> 대비 ${listingTrendPeakChangeHTML({...x,peak:comparisonPeak})}</div>`:""}
-    <span class="listing-trend-change">${prices}<span class="val" style="margin-left:auto;color:var(--${direction==='up'?'red':direction==='flat'?'sub':'blue'})">${direction==='up'?'▲':direction==='flat'?'보합 ':'▼'}${x.drop.toFixed(precision)}억</span></span>
+    <span class="listing-trend-change">${prices}<span class="val" style="margin-left:auto;color:var(--${direction==='up'?'red':direction==='flat'?'sub':'blue'})">${direction==='up'?'▲':direction==='flat'?'보합 ':'▼'}${listingTrendAmountText(x.drop,precision)}억</span></span>
     ${listingTrendHistoryHTML(x.points, historyId)}</div>`;
 }
 function listingGapPeakHTML(x){
