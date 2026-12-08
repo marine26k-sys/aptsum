@@ -36,7 +36,7 @@ test('무료 자료실은 비즈니스 배너 아래 연결되고 통계 관리�
  assert.ok(mainHtml.indexOf('href="/business"')<mainHtml.indexOf('href="/free"'));
  assert.match(mainHtml,/무료 자료실/);assert.match(redirects,/^\/free \/materials\.html 200$/m);assert.match(redirects,/^\/materials \/free 301!$/m);
  assert.match(materialsHtml,/<link rel="canonical" href="https:\/\/aptsum\.kr\/free">/);
- assert.match(materialsHtml,/자료 이용에 관한 문의는 <a href="mailto:aptsum\.biz@gmail\.com"[^>]*>이용 문의<\/a>/);
+ assert.match(materialsHtml,/자료 이용에 관한 문의는 <a href="mailto:aptsum\.biz@gmail\.com"[^>]*>이메일<\/a>/);
  assert.match(statsHtml,/id="materialsUploadForm"/);assert.match(statsHtml,/initMaterialsAdmin\(\)/);
  assert.match(materialsHtml,/class="logo"[^]*class="brand-mark"[^]*class="brand-copy"[^]*무료 자료실/);
  assert.match(materialsHtml,/\.wrap > header \.logo\{justify-content:flex-start;align-items:flex-start;text-align:left\}/);
