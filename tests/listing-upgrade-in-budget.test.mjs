@@ -125,6 +125,22 @@ test('후보 조건은 최근 1년 월평균 가격차 3억 이상이며 현재 
   assert.doesNotMatch(source,/공통 거래/);
 });
 
+test('거래 자료 요청 실패를 무거래 달로 오인하지 않는다',async()=>{
+  const start=html.indexOf('async function listingUpgradeTradeMonths('),end=html.indexOf('\nfunction listingUpgradePanelHTML(',start);
+  const source=html.slice(start,end);
+  const makeContext=fetch=>vm.createContext({listingUpgradeCache:{history:new Map()},searchAbortController:null,encodeURIComponent,fetch,mergeTradeAndPresaleForRanking:(sale,presale)=>[...sale,...presale]});
+  const notFound=makeContext(async()=>({status:404,ok:false}));
+  vm.runInContext(source,notFound);
+  const empty=await notFound.listingUpgradeTradeMonths('41173',['202612']);
+  assert.deepEqual(Array.from(empty[0].items),[]);
+  const unavailable=makeContext(async url=>url.includes('/analyze/')?({status:503,ok:false}):({status:404,ok:false}));
+  vm.runInContext(source,unavailable);
+  await assert.rejects(unavailable.listingUpgradeTradeMonths('41173',['202612']),/실거래 월 자료를 불러오지 못했습니다/);
+  const networkFailure=makeContext(async()=>{throw new Error('network unavailable');});
+  vm.runInContext(source,networkFailure);
+  await assert.rejects(networkFailure.listingUpgradeTradeMonths('41173',['202612']),/network unavailable/);
+});
+
 test('갈아타기 결과는 실제 갭 축소가 0.5억 이상인 단지만 포함한다',()=>{
   const start=html.indexOf('function listingUpgradeNarrowingEligible(');
   const end=html.indexOf('\nfunction renderListingUpgrade(',start);
@@ -218,4 +234,20 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
   assert.match(output.innerHTML,/과거 1년 평균 갭/);
   assert.match(output.innerHTML,/<div class="rk">/);
   assert.match(output.innerHTML,/class="no top3"/);
+});
+
+test('갈아타기 검색과 결과 완료 시 공용 sticky 헤더 위치로 스크롤한다',()=>{
+  const start=html.indexOf('function scrollListingUpgradeHeader('),end=html.indexOf('\nasync function searchListingUpgradeFromIndividual()',start);
+  const calls=[],header={scrollIntoView:options=>calls.push(options)},output={querySelector:selector=>selector==='.mup-source'?header:null};
+  const ctx=vm.createContext({requestAnimationFrame:callback=>callback()});
+  vm.runInContext(html.slice(start,end),ctx);
+  ctx.scrollListingUpgradeHeader(output);
+  assert.equal(calls.length,1);
+  assert.equal(calls[0].behavior,'smooth');
+  assert.equal(calls[0].block,'start');
+  const search=html.slice(end,html.indexOf('\nfunction listingTrendChoices',end));
+  assert.match(search,/button\.disabled=true;scrollListingUpgradeHeader\(output\)/);
+  assert.equal((search.match(/renderListingUpgrade\([\s\S]*?scrollListingUpgradeHeader\(output\)/g)||[]).length,2);
+  assert.match(html,/\.mup-source\{[^}]*position:sticky;top:0;z-index:5;margin:-16px -16px 8px;padding:15px 18px/);
+  assert.match(html,/\.mup-source\{margin:-13px -13px 8px;padding:15px 14px/);
 });
