@@ -9980,7 +9980,9 @@ function renderListingUpgrade(data,output=document.getElementById('listingUpgrad
 }
 function scrollListingUpgradeHeader(output){
   const target=output?.querySelector('.mup-source')||output;if(!target)return;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>target.scrollIntoView({behavior:'smooth',block:'start'})));
+  // 스크롤 애니메이션 중 기준 헤더가 조회 버튼 위로 지나가며 겹쳐 보이지 않도록
+  // 결과가 완성된 뒤 한 번에 결과 헤더 위치로 이동한다.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>target.scrollIntoView({behavior:'auto',block:'start'})));
 }
 
 // 갈아타기 조회 진행률 — 단계가 끝날 때마다 퍼센트를 올려 보여 준다.
@@ -9997,7 +9999,7 @@ async function searchListingUpgradeFromIndividual(){
   const targets=[...new Map(listingUpgradeRegions.filter(x=>x?.lawd&&!isAllScope(x.lawd)).map(x=>[x.lawd,{lawd:x.lawd,name:x.name||regionNameByLawd(x.lawd)}])).values()];
   if(!targets.length){showError('갈아타기 지역을 한 곳 이상 선택해 주세요.');return;}
   if(targets.length>UPGRADE_REGION_MAX){showError(`갈아타기 지역은 최대 ${UPGRADE_REGION_MAX}곳까지 선택할 수 있습니다.`);return;}
-  button.disabled=true;listingUpgradeProgress(output,5);scrollListingUpgradeHeader(output);
+  button.disabled=true;listingUpgradeProgress(output,5);
   const myToken=++searchToken;beginSearchRequests();
   try{
     await Promise.all([ensureNaverNames(selected.lawd),...targets.map(t=>ensureNaverNames(t.lawd))]);
