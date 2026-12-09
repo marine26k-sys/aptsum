@@ -81,6 +81,7 @@ try {
   #rgPanel{max-height:94dvh}
   #rgPanel .rggrid{gap:3px;margin-bottom:4px}
   #rgPanel .rgitem{padding:4px 7px;font-size:11px}
+  #rgPanel .rgitem:disabled{opacity:.4;cursor:default}
   #rgPanel .rggrp{padding:5px 3px 3px}
 
   html.region-view-loading .wrap{visibility:hidden}
@@ -658,7 +659,6 @@ try {
 #searchBox[data-individual="true"] ~ #favRegions{display:none!important}
 #listingIndividualViews{display:none;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:6px}
 #searchBox[data-individual="true"] #listingIndividualViews{display:grid}
-#listingIndividualViews button{font-size:13px;min-height:36px}
 #listingUpgradeIntro{display:none;margin:6px 0 10px;color:var(--sub);font-size:13px}
 #searchBox[data-individual="true"][data-listing-view="upgrade"] #listingOccupancyFilters{display:none!important}
 #searchBox[data-individual="true"][data-listing-view="upgrade"] #listingUpgradeIntro{display:block}
@@ -2466,7 +2466,10 @@ const REGION_MAX_UNDERVALUE = 5; // 국토부 저평가 비교 표본·조회량
 // "경기 전체"(47개 시군구 일괄 추가)를 허용하는 탭 — 신고가 속보(7일)·금액대별 변동률, 그리고 실매물 엑셀
 // 요약만 읽는 비공개 탭 3종(저평가 실매물·예산별 실매물·네이버 급매, 2026.09 운영자 요청).
 function ggAllAllowed(){return true;}
+const UPGRADE_REGION_MAX=5;
+let listingUpgradePickerOpen=null;
 function regionSelMax(){
+  if(typeof listingUpgradePickerOpen!=='undefined' && listingUpgradePickerOpen)return UPGRADE_REGION_MAX;
   if(isMolitUndervalueMode(mode)) return REGION_MAX_UNDERVALUE;
   // 저평가 모드는 최대 5개, 그 외 분석은 경기 전체 47개까지 선택 가능.
   return isListingMode(mode) ? REGION_MAX : REGION_MAX_RANK;
@@ -2528,6 +2531,10 @@ function addRegion(v){
   })();
   let over = false;
   const max = regionSelMax();
+  if(listingUpgradePickerOpen){
+    const extra=add.filter(t=>!regionSel.some(x=>x.lawd===t.lawd));
+    if(regionSel.length+extra.length>max)return;
+  }
   add.forEach(t=>{
     if(regionSel.some(x=>x.lawd===t.lawd)) return;
     if(regionSel.length >= max){ over = true; return; }
@@ -2604,10 +2611,11 @@ function syncRegionPickBtn(){
   if(el) el.textContent = regionPickerLabel();
 }
 function buildRegionPicker(){
-  const multi = (mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise');
+  const multi = !!listingUpgradePickerOpen || (mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise');
   const q = (document.getElementById('rgSearch').value||'').trim();
   const body = document.getElementById('rgBody');
-  document.getElementById('rgTitle').textContent = multi ? `지역 선택 (최대 ${regionSelMax()}개)` : '지역 선택';
+  const upgrade=typeof listingUpgradePickerOpen!=='undefined' && listingUpgradePickerOpen;
+  document.getElementById('rgTitle').textContent = upgrade ? `갈아타기 지역 (${regionSel.length}/${regionSelMax()})` : multi ? `지역 선택 (최대 ${regionSelMax()}개)` : '지역 선택';
   document.getElementById('rgFt').style.display = multi ? '' : 'none';
   const picked = new Set(regionSel.map(x=>x.lawd));
   let html = '';
@@ -2627,21 +2635,24 @@ function buildRegionPicker(){
       if((multi || cmpPickerRow) && !q){
         if(g==='경기'){
           // 경기 전체를 허용한 탭에서는 경기 그룹 맨 앞에 47개 시군구 일괄 추가 버튼을 노출한다.
-          if(i===0 && ggAllAllowed() && !isMolitUndervalueMode(mode)){
+          if(i===0 && !upgrade && ggAllAllowed() && !isMolitUndervalueMode(mode)){
             prefix += `<button type="button" class="rgitem rgcityall" onclick="pickRegion('${ALL_PREFIX}경기')">+ 경기 전체</button>`;
           }
           const sp = n.indexOf(' ');
           const city = sp>-1 ? n.slice(0,sp) : null;
           if(city && city!==ggPickerLastCity && GG_MULTI_CITIES.includes(city)){
-            prefix += `<button type="button" class="rgitem rgcityall" onclick="pickRegion('${CITYALL_PREFIX}${esc(city)}')">+ ${esc(city)}시 전체</button>`;
+            const extra=upgrade?lawdsOfScope(CITYALL_PREFIX+city).filter(x=>!picked.has(x.lawd)):[];
+            const blocked=upgrade&&(!extra.length||picked.size+extra.length>regionSelMax());
+            prefix += `<button type="button" class="rgitem rgcityall"${blocked?' disabled':''} onclick="pickRegion('${CITYALL_PREFIX}${esc(city)}')">+ ${esc(city)}시 전체</button>`;
           }
           ggPickerLastCity = city;
-        } else if(i===0 && !isMolitUndervalueMode(mode)){
+        } else if(i===0 && !upgrade && !isMolitUndervalueMode(mode)){
           prefix = `<button type="button" class="rgitem rgcityall" onclick="pickRegion('${ALL_PREFIX}${esc(g)}')">+ ${esc(PROVINCE_DISPLAY[g]||g)} 전체</button>`;
         }
       }
       const on = multi ? picked.has(c) : (cmpPickerRow ? cmpPickerRow.value===c : sel.value===c);
-      return prefix + `<button type="button" class="rgitem${g==='경기' && !n.includes(' ') && n.endsWith('시')?' rgstandalonecity':''}${on?' sel':''}" onclick="pickRegion('${esc(c)}')"><span class="tick">✓</span>${esc(n)}</button>`;
+      const disabled=upgrade&&!on&&picked.size>=regionSelMax();
+      return prefix + `<button type="button"${disabled?' disabled':''} class="rgitem${g==='경기' && !n.includes(' ') && n.endsWith('시')?' rgstandalonecity':''}${on?' sel':''}" onclick="pickRegion('${esc(c)}')"><span class="tick">✓</span>${esc(n)}</button>`;
     }).join('') + `</div>`;
   });
   body.innerHTML = html || '<div class="rng" style="padding:12px 4px">검색 결과가 없습니다</div>';
@@ -2671,7 +2682,7 @@ function pickRegion(v){
     closeRegionPicker(); // cmpPickerRow=null 리셋은 closeRegionPicker 안에서 처리
     return;
   }
-  if(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
+  if(listingUpgradePickerOpen||mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
     // 복수 선택: 이미 담긴 지역을 다시 누르면 해제(토글). 패널은 계속 열어둔다.
     if(!isAllScope(v) && regionSel.some(x=>x.lawd===v)) removeRegion(v);
     else addRegion(v);
@@ -9784,7 +9795,7 @@ function listingTrendUploadApply(){
   search({silentScroll:true});
 }
 const listingUpgradeCache={history:new Map()};
-let listingUpgradeRegions=[],listingUpgradeAreaChoice='',listingUpgradePickerOpen=null,listingIndividualView='complex';
+let listingUpgradeRegions=[],listingUpgradeAreaChoice='',listingIndividualView='complex';
 function listingUpgradeNameKey(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/아파트$/,'').replace(/[^0-9a-z가-힣]/g,'');}
 function listingUpgradeArea(value){const n=Number(value);return Number.isFinite(n)&&n>0?Math.floor(n):null;}
 function listingUpgradeAliases(lawd,item){return [...new Set([item.apt,naverNameOf(lawd,item.apt,item.umd)].filter(Boolean).map(listingUpgradeNameKey))];}
@@ -9828,7 +9839,7 @@ function listingUpgradePanelHTML(data){
   const chips=listingUpgradeRegions.map(x=>`<span class="mup-region-chip">${esc(x.name)}<button type="button" aria-label="${esc(x.name)} 제거" onclick="listingUpgradeRemoveRegion('${esc(x.lawd)}')">×</button></span>`).join('');
   return `<section class="mup-panel" id="listingUpgradePanel"><div class="mup-panel-head"><div><h3>갈아타기</h3><p>${esc(sourceLabel)} · 같은 전용면적 기준으로 최근 1년 월별 평균 실거래 가격차가 3억 이상이었던 단지 중, 현재 최저 실매물 가격차가 줄어든 후보를 찾습니다.</p></div></div>
     <div class="mup-controls"><label>현재 평형<select id="listingUpgradeArea" aria-label="현재 단지 평형" onchange="listingUpgradeAreaChoice=this.value;renderListingUpgradeForm()">${areas.map(x=>`<option value="${x.area}"${String(x.area)===String(listingUpgradeAreaChoice)?' selected':''}>${x.py}평 (전용 ${x.area}㎡)</option>`).join('')}</select></label>
-    <div class="mup-targets"><div class="mup-targets-title">갈아타기 지역 <span>여러 지역 선택 가능</span></div><button type="button" class="mup-pick" onclick="listingUpgradePickRegions()">＋ 지역 선택</button><div class="mup-region-chips">${chips||'<span class="mup-placeholder">비교할 지역을 선택해 주세요.</span>'}</div></div></div>
+    <div class="mup-targets"><div class="mup-targets-title">갈아타기 지역 <span>최대 ${UPGRADE_REGION_MAX}곳 · ${listingUpgradeRegions.length}곳 선택</span></div><button type="button" class="mup-pick" onclick="listingUpgradePickRegions()">＋ 지역 선택</button><div class="mup-region-chips">${chips||'<span class="mup-placeholder">현재 단지가 있는 지역도 선택할 수 있습니다.</span>'}</div></div></div>
     <button type="button" class="mup-run" onclick="searchListingUpgradeFromIndividual()">갈아타기 후보 찾기</button><div class="mup-output" id="listingUpgradeOutput" aria-live="polite"></div></section>`;
 }
 function renderListingUpgradeForm(){const panel=document.getElementById('listingUpgradePanel');if(panel)panel.outerHTML=listingUpgradePanelHTML(lastData)||'';}
@@ -9869,7 +9880,7 @@ function renderListingUpgrade(data,output=document.getElementById('listingUpgrad
   const rows=(data.rows||[]).map((row,index)=>`<article class="mup-row"><span class="mup-row-rank">${index+1}</span><div class="mup-row-main"><div class="mup-row-title"><div class="mup-row-name">${listingNameHTML({apt:row.target.apt,umd:row.target.umd,lawd:row.target.lawd,gu:row.target.region,url:row.target.url},true)}</div><b class="mup-row-ask">${listingUpgradeAsk(row.target.ask)}</b></div><div class="mup-row-region">${esc(row.target.region)} ${esc(row.target.umd||'')} · ${Math.round(Number(row.target.py)||Number(row.target.area)/3.3058)}평 (전용 ${esc(String(row.target.area??row.target.ex))}㎡)</div><div class="mup-row-gap">과거 평균 갭 ${listingUpgradePrice(row.averageGap)} <span>→</span> 현재 갭 ${listingUpgradePrice(row.currentGap)} <b>${listingUpgradePrice(row.narrowed)} 축소</b></div><div class="mup-row-coverage">최근 1년 중 ${row.coverage}개월 공통 거래 기준</div></div></article>`).join('');
   const source=data.source;
   const sourceSummary=source?`<div class="mup-source">현재 단지 <b>${esc(source.apt)}</b> · 전용 ${esc(String(source.area))}㎡ · 중층 이상 최저 실매물 <b>${listingUpgradeAsk(source.ask)}</b></div>`:'';
-  output.innerHTML=`${sourceSummary}${rows||'<div class="mup-empty">선택한 지역에서 조건에 맞는 단지를 찾지 못했습니다. 최근 1년 공통 거래가 3개월 이상이고, 평균 실거래 가격차가 3억 이상이며, 현재 최저 실매물 가격차가 줄어든 단지가 표시됩니다.</div>'}<div class="mup-method">현재 단지와 다른 지역의 같은 전용면적을 비교합니다. 최근 1년 중 두 단지 모두 거래가 있었던 달의 월평균 실거래 가격차를 계산하며, 1층·직거래는 제외합니다. 평균 가격차 3억 이상이고 현재 중층 이상 최저 실매물 가격차가 줄어든 단지를 축소 폭이 큰 순으로 보여줍니다. 층수는 결과에 표시하지 않습니다.</div>`;
+  output.innerHTML=`${sourceSummary}${rows||'<div class="mup-empty">선택한 지역에서 조건에 맞는 단지를 찾지 못했습니다. 최근 1년 공통 거래가 3개월 이상이고, 평균 실거래 가격차가 3억 이상이며, 현재 최저 실매물 가격차가 줄어든 단지가 표시됩니다.</div>'}<div class="mup-method">선택한 지역에서 내 단지를 제외하고 같은 전용면적끼리 비교합니다. 최근 1년 중 두 단지 모두 거래가 있었던 달의 월평균 실거래 가격차를 계산하며, 1층·직거래는 제외합니다. 평균 가격차 3억 이상이고 현재 중층 이상 최저 실매물 가격차가 줄어든 단지를 축소 폭이 큰 순으로 보여줍니다. 층수는 결과에 표시하지 않습니다.</div>`;
 }
 
 async function searchListingUpgradeFromIndividual(){
@@ -9878,9 +9889,9 @@ async function searchListingUpgradeFromIndividual(){
   const area=listingUpgradeArea(document.getElementById('listingUpgradeArea')?.value);
   if(!area){showError('현재 단지의 평형을 선택해 주세요.');return;}
   listingUpgradeAreaChoice=String(area);
-  const targets=[...new Map(listingUpgradeRegions.filter(x=>x?.lawd&&!isAllScope(x.lawd)&&x.lawd!==selected.lawd).map(x=>[x.lawd,{lawd:x.lawd,name:x.name||regionNameByLawd(x.lawd)}])).values()];
-  if(!targets.length){showError('현재 단지와 다른 지역을 한 곳 이상 선택해 주세요.');return;}
-  if(targets.length>5){showError('갈아타기 지역은 한 번에 최대 5곳까지 비교할 수 있습니다.');return;}
+  const targets=[...new Map(listingUpgradeRegions.filter(x=>x?.lawd&&!isAllScope(x.lawd)).map(x=>[x.lawd,{lawd:x.lawd,name:x.name||regionNameByLawd(x.lawd)}])).values()];
+  if(!targets.length){showError('갈아타기 지역을 한 곳 이상 선택해 주세요.');return;}
+  if(targets.length>UPGRADE_REGION_MAX){showError(`갈아타기 지역은 최대 ${UPGRADE_REGION_MAX}곳까지 선택할 수 있습니다.`);return;}
   output.innerHTML='<div class="mup-empty">실거래와 실매물을 비교하고 있습니다…</div>';button.disabled=true;
   const myToken=++searchToken;beginSearchRequests();
   try{
@@ -9893,19 +9904,26 @@ async function searchListingUpgradeFromIndividual(){
     source.region=regionNameByLawd(selected.lawd);
     const listingResults=await Promise.all(targets.map(async target=>({target,data:await fetchListings(target.lawd,null,{occupancy:'available',floorScope:'mid'})})));
     if(myToken!==searchToken)return;
-    const candidateIndexes=new Map(),candidates=[];let asOf=sourceData.asOf||null;
+    const indexes=new Map([[selected.lawd,sourceIndex]]),candidates=[];let asOf=sourceData.asOf||null;
     for(const {target,data:result} of listingResults){
       if(result.asOf&&(!asOf||result.asOf>asOf))asOf=result.asOf;
-      const index=listingUpgradeEntityIndex(target.lawd,result.items||[],area);candidateIndexes.set(target.lawd,index);
-      for(const item of index.entities.values())candidates.push({...item,region:target.name});
+      // 같은 지역이면 기준 단지와 후보를 한 색인에 넣어 양쪽 거래를 모두 연결한다.
+      const sameRegion=target.lawd===selected.lawd;
+      const items=sameRegion?[...sourceData.items,...(result.items||[])]:result.items;
+      const index=listingUpgradeEntityIndex(target.lawd,items,area);
+      indexes.set(target.lawd,index);
+      for(const item of index.entities.values()){
+        if(item.entityKey===source.entityKey || (sameRegion&&selected.nid&&String(item.nid)===String(selected.nid)))continue;
+        candidates.push({...item,region:target.name});
+      }
     }
     if(!candidates.length){renderListingUpgrade({rows:[],source},output);return;}
     const monthKeys=lastMonthsYm(12).slice().reverse();
-    const tradeResults=await Promise.all([...new Set([selected.lawd,...targets.map(x=>x.lawd)])].map(async lawd=>({lawd,months:await listingUpgradeTradeMonths(lawd,monthKeys)})));
+    const tradeResults=await Promise.all([...indexes.keys()].map(async lawd=>({lawd,months:await listingUpgradeTradeMonths(lawd,monthKeys)})));
     if(myToken!==searchToken)return;
     const eligibleKeys=new Set([source.entityKey,...candidates.map(x=>x.entityKey)]),monthlyByEntity=new Map();
     for(const {lawd,months} of tradeResults){
-      const index=lawd===selected.lawd?sourceIndex:candidateIndexes.get(lawd);
+      const index=indexes.get(lawd);
       if(!index)continue;
       for(const month of months)for(const trade of month.items){
         if(Number(trade.direct)>0||Number(trade.floor)===1)continue;
@@ -9922,7 +9940,7 @@ async function searchListingUpgradeFromIndividual(){
       for(let i=0;i<monthKeys.length;i++)if(Number.isFinite(sourceMonthly[i])&&Number.isFinite(targetMonthly[i]))monthlyGaps.push(Math.abs(sourceMonthly[i]-targetMonthly[i]));
       if(monthlyGaps.length<3)continue;
       const averageGap=monthlyGaps.reduce((sum,gap)=>sum+gap,0)/monthlyGaps.length;
-      if(averageGap<3)continue;
+      if(averageGap<3-1e-9)continue;
       const currentGap=Math.abs(Number(source.ask)-Number(candidate.ask)),narrowed=averageGap-currentGap;
       if(narrowed>0.001)rows.push({source,target:candidate,averageGap,currentGap,narrowed,coverage:monthlyGaps.length});
     }

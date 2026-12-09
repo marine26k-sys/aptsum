@@ -21,7 +21,7 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
   const source=html.slice(start,end);
   const ctx=vm.createContext({
     listingUpgradeArea:value=>Number(value)>0?Math.floor(Number(value)):null,
-    listingUpgradeAreaChoice:'84',listingUpgradeRegions:[{lawd:'11680',name:'강남구'}],
+    UPGRADE_REGION_MAX:5,listingUpgradeAreaChoice:'84',listingUpgradeRegions:[{lawd:'11680',name:'강남구'}],
     listingNameSelected:null,esc:value=>String(value),
   });
   vm.runInContext(source,ctx);
@@ -30,9 +30,32 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
   assert.match(panel,/현재 단지 평형/);
   assert.match(panel,/34평 \(전용 84㎡\)/);
   assert.match(panel,/강남구/);
+  assert.match(panel,/최대 5곳 · 1곳 선택/);
   assert.match(panel,/갈아타기 후보 찾기/);
   assert.match(panel,/월별 평균 실거래 가격차가 3억 이상/);
   assert.doesNotMatch(panel,/급지|상급지|층/);
+});
+
+test('갈아타기 지역 선택은 다른 탭과 같은 알약 크기를 쓰고 같은 지역을 포함해 최대 5곳을 고른다',()=>{
+  assert.match(html,/id="listingIndividualViews" class="listing-choice-pills"/);
+  assert.doesNotMatch(html,/#listingIndividualViews button\{font-size:13px;min-height:36px\}/);
+  assert.match(html,/const UPGRADE_REGION_MAX=5/);
+  assert.match(html,/갈아타기 지역 \(\$\{regionSel.length\}\/\$\{regionSelMax\(\)\}\)/);
+  assert.match(html,/listingUpgradeRegions\.filter\(x=>x\?\.lawd&&!isAllScope\(x\.lawd\)\)/);
+  assert.doesNotMatch(html,/listingUpgradeRegions\.filter\(x=>x\?\.lawd&&!isAllScope\(x\.lawd\)&&x\.lawd!==selected\.lawd\)/);
+
+  const start=html.indexOf('function pickRegion(v){');
+  const end=html.indexOf('\n}',start)+2;
+  const context=vm.createContext({
+    listingUpgradePickerOpen:{},mode:'listingfavorites',cmpPickerRow:null,regionSel:[],
+    isAllScope:()=>false,addRegion:v=>context.regionSel.push({lawd:v}),removeRegion:()=>{},
+    buildRegionPicker:()=>{},syncRegionPickBtn:()=>{},saveNativeRegionResult:()=>{},
+    sel:{value:''},closeRegionPicker:()=>{context.closed=true;},
+  });
+  vm.runInContext(html.slice(start,end),context);
+  vm.runInContext("pickRegion('41173')",context);
+  assert.equal(context.regionSel[0].lawd,'41173');
+  assert.equal(context.closed,undefined);
 });
 
 test('후보 비교는 급지표 없이 이름·동·전용면적으로 단지를 연결한다',()=>{
