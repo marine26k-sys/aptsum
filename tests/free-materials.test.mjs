@@ -5,19 +5,23 @@ import { handleMaterials, MAX_FILE_SIZE } from '../netlify/functions/materials.m
 import { sign, STATS_COOKIE_NAME } from '../shared/sessions.mjs';
 
 const mainHtml=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const applyHtml=readFileSync(new URL('../apply.html',import.meta.url),'utf8');
 const statsHtml=readFileSync(new URL('../stats.html',import.meta.url),'utf8');
 const materialsHtml=readFileSync(new URL('../materials.html',import.meta.url),'utf8');
 const redirects=readFileSync(new URL('../_redirects',import.meta.url),'utf8');
 const secret='synthetic-materials-session-secret';
 function memoryStore(){
  const values=new Map();
+ const metadata=new Map();
  return {
   values,
   async list({prefix=''}){return {blobs:[...values.keys()].filter(key=>key.startsWith(prefix)).map(key=>({key}))};},
   async get(key,{type}={}){const value=values.get(key);if(value===undefined)return null;if(type==='json')return structuredClone(value);return value;},
-  async set(key,value){values.set(key,value);},
+  async getMetadata(key){return values.has(key)?{etag:'synthetic-etag',metadata:structuredClone(metadata.get(key)||{})}:null;},
+  async getWithMetadata(key,{type}={}){const value=values.get(key);return value===undefined?null:{data:type==='blob'?value:value,etag:'synthetic-etag',metadata:structuredClone(metadata.get(key)||{})};},
+  async set(key,value,options={}){values.set(key,value);if(options.metadata)metadata.set(key,structuredClone(options.metadata));},
   async setJSON(key,value){values.set(key,structuredClone(value));},
-  async delete(key){values.delete(key);},
+  async delete(key){values.delete(key);metadata.delete(key);},
  };
 }
 function request(path='/api/materials',{method='GET',body,headers={}}={}){
@@ -31,18 +35,51 @@ function uploadRequest(file,{filename='무료자료.pdf',headers=adminHeaders()}
  const form=new FormData();form.append('file',file,filename);
  return request('/api/materials',{method:'POST',body:form,headers});
 }
+function sampleUploadRequest(file,{filename='선별 샘플.html',headers=adminHeaders()}={}){
+ const form=new FormData();form.append('kind','selection-sample');form.append('file',file,filename);
+ return request('/api/materials',{method:'POST',body:form,headers});
+}
 
 test('무료 자료실은 비즈니스 배너 아래 연결되고 통계 관리자 화면에서 파일을 관리한다',()=>{
  assert.ok(mainHtml.indexOf('href="/business"')<mainHtml.indexOf('href="/free"'));
+ assert.match(applyHtml,/href="\/api\/materials\?sample=1"/);
+ assert.match(applyHtml,/fetch\('\/api\/materials\?sample=info'/);
  assert.match(mainHtml,/무료 자료실/);assert.match(redirects,/^\/free \/materials\.html 200$/m);assert.match(redirects,/^\/materials \/free 301!$/m);
  assert.match(materialsHtml,/<link rel="canonical" href="https:\/\/aptsum\.kr\/free">/);
  assert.doesNotMatch(materialsHtml,/자료 이용에 관한 문의|이용 문의|이메일로 연락해 주세요/);
  assert.match(statsHtml,/id="materialsUploadForm"/);assert.match(statsHtml,/initMaterialsAdmin\(\)/);
+ assert.match(statsHtml,/id="selectionSampleForm"/);assert.match(statsHtml,/initSelectionSampleAdmin\(\)/);
  assert.match(materialsHtml,/class="logo"[^]*class="brand-mark"[^]*class="brand-copy"[^]*무료 자료실/);
  assert.match(materialsHtml,/\.wrap > header \.logo\{justify-content:flex-start;align-items:flex-start;text-align:left\}/);
  assert.doesNotMatch(mainHtml,/href="\/materials"[^]*?aria-hidden="true">↓/);
  assert.match(statsHtml,/accept="\.html,\.htm,/);
  assert.match(materialsHtml,/\/api\/materials\?download=\$\{encodeURIComponent\(file\.id\)\}/);
+});
+
+test('실매물 신청 샘플은 관리자 업로드 파일을 보여주고 등록 파일이 없으면 기본 샘플로 돌아간다',async()=>{
+ const store=memoryStore();
+ const fallback=await handleMaterials(request('/api/materials?sample=1'),{secret,accessCode:'synthetic-code',store});
+ assert.equal(fallback.status,302);assert.equal(fallback.headers.get('location'),'https://aptsum.test/samples/selection-sample.html');
+ const defaultLabel=await handleMaterials(request('/api/materials?sample=info'),{secret,accessCode:'synthetic-code',store});
+ assert.equal((await defaultLabel.json()).name,null);
+ const privateMeta=await handleMaterials(request('/api/materials?sample=meta'),{secret,accessCode:'synthetic-code',store});
+ assert.equal(privateMeta.status,401);
+ const uploaded=await handleMaterials(sampleUploadRequest(new Blob(['<h1>새 샘플</h1><script>document.title="샘플"</script>'])),{secret,accessCode:'synthetic-code',store});
+ assert.equal(uploaded.status,200);const {file}=await uploaded.json();assert.equal(file.name,'선별 샘플.html');
+ const adminMeta=await handleMaterials(request('/api/materials?sample=meta',{headers:adminHeaders()}),{secret,accessCode:'synthetic-code',store});
+ assert.deepEqual((await adminMeta.json()).file,file);
+ const publicLabel=await handleMaterials(request('/api/materials?sample=info'),{secret,accessCode:'synthetic-code',store});
+ assert.equal((await publicLabel.json()).name,file.name);
+ const preview=await handleMaterials(request('/api/materials?sample=1'),{secret,accessCode:'synthetic-code',store});
+ assert.equal(preview.status,200);assert.equal(await preview.text(),'<h1>새 샘플</h1><script>document.title="샘플"</script>');
+ assert.equal(preview.headers.get('content-type'),'text/html; charset=utf-8');
+ assert.equal(preview.headers.get('content-disposition'),'inline; filename="selection-sample.html"');assert.match(preview.headers.get('content-security-policy'),/sandbox allow-scripts/);
+ const badType=await handleMaterials(sampleUploadRequest(new Blob(['x']),{filename:'sample.pdf'}),{secret,accessCode:'synthetic-code',store});
+ assert.equal(badType.status,415);
+ const reset=await handleMaterials(request('/api/materials',{method:'POST',headers:{...adminHeaders(),'content-type':'application/json'},body:JSON.stringify({action:'delete-sample'})}),{secret,accessCode:'synthetic-code',store});
+ assert.equal(reset.status,200);
+ const restored=await handleMaterials(request('/api/materials?sample=1'),{secret,accessCode:'synthetic-code',store});
+ assert.equal(restored.status,302);assert.equal(restored.headers.get('location'),'https://aptsum.test/samples/selection-sample.html');
 });
 
 test('무료 자료 목록과 파일 다운로드는 공개되고 저장된 원본 바이트를 반환한다',async()=>{

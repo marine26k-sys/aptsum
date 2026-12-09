@@ -10,6 +10,7 @@ export const config = {
 export const MAX_FILE_SIZE = 4 * 1024 * 1024;
 const META_PREFIX = "meta:";
 const FILE_PREFIX = "file:";
+const SAMPLE_KEY = "sample:selection";
 const TYPES = new Map([
   ["pdf", "application/pdf"],
   ["xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
@@ -62,6 +63,23 @@ async function listMaterials(store) {
   return files;
 }
 
+function sampleFileMetadata(metadata) {
+  if (!metadata || typeof metadata.name !== "string" || !Number.isFinite(Number(metadata.size))) return null;
+  return { name: metadata.name, size: Number(metadata.size), uploadedAt: String(metadata.uploadedAt || "") };
+}
+
+function selectionSampleHeaders(file) {
+  return {
+    "Cache-Control": "no-store",
+    "Content-Type": "text/html; charset=utf-8",
+    'Content-Disposition': 'inline; filename="selection-sample.html"',
+    "Content-Length": String(file.size),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https:; font-src data: https:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  };
+}
+
 function sameOrigin(request) {
   const origin = request.headers.get("origin");
   if (!origin) return true;
@@ -78,6 +96,22 @@ export async function handleMaterials(request, {
 
   if (request.method === "GET") {
     try {
+      const sample = url.searchParams.get("sample");
+      if (sample === "meta") {
+        if (!secret || !hasValidStatsSession(request, secret)) return json({ error: "stats_auth_required" }, 401);
+        const record = await store.getMetadata(SAMPLE_KEY, { consistency: "strong" });
+        return json({ file: sampleFileMetadata(record?.metadata), source: record ? "uploaded" : "static" });
+      }
+      if (sample === "info") {
+        const record = await store.getMetadata(SAMPLE_KEY, { consistency: "strong" });
+        return json({ name: sampleFileMetadata(record?.metadata)?.name || null });
+      }
+      if (sample === "1") {
+        const record = await store.getWithMetadata(SAMPLE_KEY, { type: "blob", consistency: "strong" });
+        const file = sampleFileMetadata(record?.metadata);
+        if (!record || !file) return Response.redirect(new URL("/samples/selection-sample.html", url.origin), 302);
+        return new Response(record.data.stream(), { headers: selectionSampleHeaders(file) });
+      }
       const id = url.searchParams.get("download");
       if (!id) return json({ files: await listMaterials(store) }, 200, {
         "Cache-Control": "public, max-age=0, must-revalidate",
@@ -107,6 +141,14 @@ export async function handleMaterials(request, {
       if (!file || typeof file.arrayBuffer !== "function") return json({ error: "file_required" }, 400);
       const name = cleanFilename(file.name);
       const extension = name.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+      if (form.get("kind") === "selection-sample") {
+        if (!extension || !["html", "htm"].includes(extension)) return json({ error: "sample_file_type_not_allowed" }, 415);
+        if (!file.size) return json({ error: "empty_file" }, 400);
+        if (file.size > MAX_FILE_SIZE) return json({ error: "file_too_large", maxBytes: MAX_FILE_SIZE }, 413);
+        const item = { name, size: file.size, uploadedAt: new Date().toISOString() };
+        await store.set(SAMPLE_KEY, new Blob([await file.arrayBuffer()], { type: "text/html; charset=utf-8" }), { metadata: item });
+        return json({ file: item }, 200);
+      }
       if (!extension || !TYPES.has(extension)) return json({ error: "file_type_not_allowed" }, 415);
       if (!file.size) return json({ error: "empty_file" }, 400);
       if (file.size > MAX_FILE_SIZE) return json({ error: "file_too_large", maxBytes: MAX_FILE_SIZE }, 413);
@@ -124,6 +166,10 @@ export async function handleMaterials(request, {
     }
 
     const body = await request.json().catch(() => null);
+    if (body?.action === "delete-sample") {
+      await store.delete(SAMPLE_KEY);
+      return json({ ok: true, source: "static" });
+    }
     if (body?.action !== "delete" || !/^[0-9a-f-]{36}$/i.test(String(body?.id || ""))) return json({ error: "invalid_request" }, 400);
     const key = `${META_PREFIX}${body.id}`;
     const item = await store.get(key, { type: "json", consistency: "strong" });

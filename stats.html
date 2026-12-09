@@ -171,6 +171,7 @@ async function load(){
     loadListingMeta();
     initSubscribers();
     initApplications();
+    initSelectionSampleAdmin();
     initMaterialsAdmin();
   }catch(e){
     showStatsLoadError(e.message || "연결 오류");
@@ -239,6 +240,61 @@ function initMaterialsAdmin(){
   loadMaterialsAdmin();
 }
 
+let selectionSampleFile=null;
+let selectionSampleRequestVersion=0;
+function renderSelectionSampleAdmin(){
+  const current=$("#selectionSampleCurrent");if(!current)return;
+  if(!selectionSampleFile){
+    current.innerHTML='관리자 등록 파일 없음 · 현재 기본 샘플을 사용 중입니다.';
+    return;
+  }
+  current.innerHTML=`현재 파일: <a href="/api/materials?sample=1" target="_blank" rel="noopener" style="color:var(--navy);font-weight:700">${esc(selectionSampleFile.name)}</a> · ${materialSize(selectionSampleFile.size)} · ${new Date(selectionSampleFile.uploadedAt).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})}<button type="button" id="selectionSampleReset" style="margin-left:8px;padding:4px 7px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#b33;font:inherit;font-size:10px;font-weight:700;cursor:pointer">기본 샘플로 되돌리기</button>`;
+}
+async function loadSelectionSampleAdmin(){
+  const current=$("#selectionSampleCurrent");if(!current)return;
+  const version=++selectionSampleRequestVersion;
+  try{
+    const res=await fetch("/api/materials?sample=meta",{cache:"no-store",credentials:"same-origin"});
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(res.status===401?"관리자 인증이 만료됐습니다. 새로고침 후 다시 로그인하세요.":"샘플 파일 상태를 불러오지 못했습니다.");
+    if(version!==selectionSampleRequestVersion)return;
+    selectionSampleFile=data.file||null;renderSelectionSampleAdmin();
+  }catch(error){if(version===selectionSampleRequestVersion)current.textContent=error.message||"샘플 파일 상태를 불러오지 못했습니다.";}
+}
+function initSelectionSampleAdmin(){
+  const form=$("#selectionSampleForm"),current=$("#selectionSampleCurrent"),status=$("#selectionSampleStatus");
+  if(!form||!current||!status)return;
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const input=$("#selectionSampleFile"),file=input.files?.[0],button=form.querySelector("button[type=submit]");
+    if(!file){status.textContent="올릴 HTML 샘플 파일을 선택하세요.";return;}
+    if(file.size>MATERIAL_MAX_BYTES){status.textContent="파일은 4MB 이하로 선택해 주세요.";return;}
+    const payload=new FormData();payload.append("kind","selection-sample");payload.append("file",file);
+    button.disabled=true;status.textContent="샘플 파일 업로드 중…";
+    try{
+      const res=await fetch("/api/materials",{method:"POST",cache:"no-store",credentials:"same-origin",body:payload});
+      const data=await res.json().catch(()=>({}));
+      if(res.status===401)throw new Error("관리자 인증이 만료됐습니다. 새로고침 후 다시 로그인하세요.");
+      if(!res.ok)throw new Error(data.error==="sample_file_type_not_allowed"?"HTML 파일만 올릴 수 있습니다.":data.error==="file_too_large"?"파일은 4MB 이하로 선택해 주세요.":"샘플 파일을 저장하지 못했습니다. 잠시 후 다시 시도하세요.");
+      selectionSampleRequestVersion++;selectionSampleFile=data.file||null;renderSelectionSampleAdmin();form.reset();
+      status.textContent="샘플 파일을 저장했습니다. 신청 페이지 버튼에 바로 반영됩니다.";
+    }catch(error){status.textContent=error.message||"샘플 파일을 저장하지 못했습니다.";}
+    finally{button.disabled=false;}
+  });
+  current.addEventListener("click",async event=>{
+    const button=event.target.closest("#selectionSampleReset");if(!button)return;
+    if(!confirm("관리 중인 샘플 파일을 삭제하고 기본 샘플로 되돌릴까요?"))return;
+    button.disabled=true;
+    try{
+      const res=await fetch("/api/materials",{method:"POST",cache:"no-store",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({action:"delete-sample"})});
+      if(res.status===401)throw new Error("관리자 인증이 만료됐습니다. 새로고침 후 다시 로그인하세요.");
+      if(!res.ok)throw new Error("샘플 파일을 되돌리지 못했습니다. 다시 시도하세요.");
+      selectionSampleRequestVersion++;selectionSampleFile=null;renderSelectionSampleAdmin();status.textContent="기본 샘플로 되돌렸습니다.";
+    }catch(error){status.textContent=error.message||"샘플 파일을 되돌리지 못했습니다.";button.disabled=false;}
+  });
+  loadSelectionSampleAdmin();
+}
+
 function render(d){
   const maxTrend = Math.max(...d.trend.map(t => t.count), 1);
   const todayStr = d.trend[d.trend.length - 1].date;
@@ -294,6 +350,18 @@ function render(d){
       </label>
       <div id="listingStatus" role="status" style="min-height:18px;margin-top:8px;font-size:12px;color:var(--ink);white-space:pre-line"></div>
       <div style="font-size:10px;color:var(--sub);margin-top:6px;line-height:1.6">엑셀은 이 브라우저 안에서만 읽고, 단지·전용면적별 요약(최근 3년 실거래 최고가, 입주가능·세안고·분양권 각각 중층 이상 및 저층 포함 최저 호가)만 서버에 저장합니다. 새로 올리면 이전 데이터를 통째로 교체합니다.</div>
+    </div>
+
+    <div class="card" id="selectionSampleAdminCard">
+      <div class="card-title">실매물 신청 샘플 관리</div>
+      <div id="selectionSampleCurrent" style="font-size:12px;color:var(--sub);margin-bottom:10px">현재 샘플 상태 확인 중…</div>
+      <form id="selectionSampleForm" style="display:grid;gap:8px">
+        <label for="selectionSampleFile" style="display:block;padding:11px 12px;border:1.5px dashed var(--line);border-radius:10px;text-align:center;font-size:12.5px;font-weight:700;color:var(--teal-dark);cursor:pointer">샘플 HTML 파일 선택 (최대 4MB)</label>
+        <input id="selectionSampleFile" type="file" accept=".html,.htm" required style="font:inherit;font-size:12px">
+        <button type="submit" style="padding:9px 12px;border:0;border-radius:8px;background:var(--teal);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer">샘플 등록 · 교체</button>
+      </form>
+      <div id="selectionSampleStatus" role="status" style="min-height:18px;margin-top:8px;font-size:11px;color:var(--teal-dark);white-space:pre-line"></div>
+      <div style="font-size:10px;color:var(--sub);margin-top:7px;line-height:1.6">등록한 HTML은 실매물 신청 화면에서 누구나 볼 수 있습니다. 등록 파일이 없으면 기본 샘플이 표시됩니다.</div>
     </div>
 
     <div class="card" id="materialsAdminCard">
@@ -675,7 +743,7 @@ function initApplications(){
 // 같은 사람이 같은 탭을 하루에 여러 번 눌러도 1회 — 그래서 방문자 수로 나누면 "눌러 본 사람 비율"이 된다.
 const TAB_LABELS = [
   ["네이버 · 실매물", [["tabLBG","금액대별"],["tabLUR","급매물"],["tabLIC","단지 호가"]]],
-  ["네이버 · 분석", [["tabLTRD","호가 변동"],["tabLPL","저평가"],["tabLGAP","평형 갭"]]],
+  ["네이버 · 분석", [["tabLTRD","호가 변동"],["tabLPL","저평가"],["tabLGAP","갈아타기"]]],
   ["네이버 · 발급", [["tabApply","개인 맞춤 단지 선별 + 실매물 탭 이용"]]],
   ["국토부 · 실거래", [["tabC","단지 분석"],["tabCmp","단지 비교"],["tabR","단지 랭킹"],["tabNH","신고가"]]],
   ["국토부 · 분석", [["tabRegionalChange","아파트 통계"],["tabUV","저평가"],["tabTM","급지 분석"]]],
