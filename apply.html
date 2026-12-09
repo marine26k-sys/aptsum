@@ -257,6 +257,17 @@ async function loadApplyTrialRegion(){
 }
 loadApplyTrialRegion();
 
+async function loadSelectionSampleLabel(){
+  const label=$('#selectionSample .sample-button-detail');if(!label)return;
+  try{
+    const response=await fetch('/api/materials?sample=info',{cache:'no-store'});
+    const data=await response.json().catch(()=>({}));
+    const filename=String(data?.name||'').trim();
+    if(response.ok&&filename)label.textContent=filename.replace(/\.html?$/i,'');
+  }catch{}
+}
+loadSelectionSampleLabel();
+
 let products = [
   {id:'listings',name:'네이버 실매물 이용권',price:4900,days:30,includesMail:false,paymentEnabled:false,payUrl:''},
   {id:'selection',name:'실매물 이용권 + 아파트썸 단지 선별 메일',price:9900,days:30,includesMail:true,paymentEnabled:false,payUrl:''},

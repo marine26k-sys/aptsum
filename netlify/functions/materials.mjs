@@ -102,6 +102,10 @@ export async function handleMaterials(request, {
         const record = await store.getMetadata(SAMPLE_KEY, { consistency: "strong" });
         return json({ file: sampleFileMetadata(record?.metadata), source: record ? "uploaded" : "static" });
       }
+      if (sample === "info") {
+        const record = await store.getMetadata(SAMPLE_KEY, { consistency: "strong" });
+        return json({ name: sampleFileMetadata(record?.metadata)?.name || null });
+      }
       if (sample === "1") {
         const record = await store.getWithMetadata(SAMPLE_KEY, { type: "blob", consistency: "strong" });
         const file = sampleFileMetadata(record?.metadata);
