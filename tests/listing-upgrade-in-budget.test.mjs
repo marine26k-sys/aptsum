@@ -5,14 +5,21 @@ import vm from 'node:vm';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 
-test('단지 호가 첫 화면에서 조회 전부터 갈아타기를 선택할 수 있다',()=>{
-  assert.doesNotMatch(html,/id="tabLMUP"|listingupgrade|\/move-up/);
-  const controls=html.slice(html.indexOf('id="searchBox"'),html.indexOf('id="listingOccupancyFilters"'));
-  assert.match(controls,/id="listingIndividualViews"/);
-  assert.match(controls,/setListingIndividualView\('complex'\)/);
-  assert.match(controls,/setListingIndividualView\('upgrade'\)/);
-  assert.match(html,/#searchBox\[data-individual="true"\] #listingIndividualViews\{display:flex/);
-  assert.equal(html.match(/id="listingIndividualViews"/g).length,1);
+test('평형 갭과 갈아타기는 갈아타기 메뉴 아래 두 알약으로 묶고 갈아타기를 기본 선택한다',()=>{
+  assert.match(html,/id="tabLGAP" href="\/naver-complex\?view=upgrade"[^>]*>[\s\S]*?갈아타기<\/a>/);
+  const tabs=html.slice(html.indexOf('id="listingCombinedViews"'),html.indexOf('</nav>',html.indexOf('id="listingCombinedViews"')));
+  assert.match(tabs,/data-view="listinggap" href="\/area-gap" aria-selected="false">평형 갭/);
+  assert.match(tabs,/data-view="upgrade" href="\/naver-complex\?view=upgrade" aria-selected="true">갈아타기/);
+  assert.match(html,/listingMoveUpParent=requestedMode==='listingbudget'&&p\.get\('view'\)==='upgrade'/);
+  assert.match(html,/m==='listinggap'\|\|\(m==='listingbudget'&&listingMoveUpParent\)/);
+  assert.match(html,/#searchBox\[data-mode="listinggap"\] #listingCombinedViews,#searchBox\[data-moveup-parent="true"\] #listingCombinedViews\{display:flex\}/);
+  assert.match(readFileSync(new URL('../stats.html',import.meta.url),'utf8'),/\["tabLGAP","갈아타기"\]/);
+});
+
+test('단지 호가 화면에는 갈아타기 전환을 중복 노출하지 않는다',()=>{
+  assert.doesNotMatch(html,/id="listingIndividualViews"|setListingIndividualView\(/);
+  assert.match(html,/id="listingCombinedViews" class="listing-tab-pills" role="tablist"/);
+  assert.match(html,/#searchBox\[data-moveup-parent="true"\] #listingCombinedViews\{display:flex\}/);
 });
 
 test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여러 비교 지역을 보여준다',()=>{
@@ -37,7 +44,7 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
 });
 
 test('갈아타기 지역 선택은 다른 탭과 같은 알약 크기를 쓰고 같은 지역을 포함해 최대 5곳을 고른다',()=>{
-  assert.match(html,/id="listingIndividualViews" class="listing-tab-pills" role="tablist"/);
+  assert.match(html,/id="listingCombinedViews" class="listing-tab-pills" role="tablist"/);
   assert.match(html,/\.analysis-mode-nav \[role=tab\],\.listing-tab-pills \[role=tab\]/);
   assert.match(html,/\.analysis-mode-nav \[role=tab\]\[aria-selected=true\],\.listing-tab-pills \[role=tab\]\[aria-selected=true\]/);
   assert.match(html,/const UPGRADE_REGION_MAX=5/);

@@ -52,7 +52,7 @@ try {
   .analysis-mode-nav{display:none}
   html.region-ranking-mode .analysis-mode-nav,html.undervalue-mode .analysis-mode-nav{display:flex}
   .analysis-mode-nav [role=tablist],.listing-tab-pills{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
-  .analysis-mode-nav [role=tab],.listing-tab-pills [role=tab]{flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;cursor:pointer}
+  .analysis-mode-nav [role=tab],.listing-tab-pills [role=tab]{display:block;flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;text-decoration:none;cursor:pointer}
   .analysis-mode-nav [role=tab][aria-selected=true],.listing-tab-pills [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
   .newhigh-mode-nav{display:none}
   html.newhigh-mode .newhigh-mode-nav{display:flex}
@@ -655,10 +655,10 @@ try {
 #searchBox[data-mode="listingfavorites"] #regionChips,
 #searchBox[data-mode="listingfavorites"] #favRegions{display:none!important}
 /* 단지 호가와 갈아타기는 같은 단지 검색창을 사용한다. */
-#searchBox[data-individual="true"] > :not(#listingIndividualSearch):not(#listingOccupancyFilters):not(#listingIndividualViews){display:none!important}
+#searchBox[data-individual="true"] > :not(#listingIndividualSearch):not(#listingOccupancyFilters):not(#listingCombinedViews){display:none!important}
 #searchBox[data-individual="true"] ~ #favRegions{display:none!important}
-#listingIndividualViews{display:none;margin-bottom:6px}
-#searchBox[data-individual="true"] #listingIndividualViews{display:flex}
+#listingCombinedViews{display:none;margin-bottom:6px}
+#searchBox[data-mode="listinggap"] #listingCombinedViews,#searchBox[data-moveup-parent="true"] #listingCombinedViews{display:flex}
 #listingUpgradeIntro{display:none;margin:6px 0 10px;color:var(--sub);font-size:13px}
 #searchBox[data-individual="true"][data-listing-view="upgrade"] #listingOccupancyFilters{display:none!important}
 #searchBox[data-individual="true"][data-listing-view="upgrade"] #listingUpgradeIntro{display:block}
@@ -1052,7 +1052,7 @@ try {
       <div class="tab-grp-tabs">
         <a class="tab subscriber" id="tabLTRD" href="/naver-change"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M5 9l5 5 4-3 5 7"/></svg>호가 변동</a>
         <a class="tab subscriber" id="tabLPL" href="/listing-value"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg>저평가</a>
-        <a class="tab subscriber" id="tabLGAP" href="/area-gap"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg>평형 갭</a>
+        <a class="tab subscriber" id="tabLGAP" href="/naver-complex?view=upgrade"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg>갈아타기</a>
       </div>
     </div>
     <div class="tab-grp" id="listingIssueGroup" style="display:none">
@@ -1175,10 +1175,10 @@ try {
   </div>
 
   <div class="search-box" id="searchBox">
-    <div id="listingIndividualViews" class="listing-tab-pills" role="tablist" aria-label="단지 호가 보기">
-      <button type="button" role="tab" data-view="complex" aria-selected="true" onclick="setListingIndividualView('complex')">단지 호가</button>
-      <button type="button" role="tab" data-view="upgrade" aria-selected="false" onclick="setListingIndividualView('upgrade')">갈아타기</button>
-    </div>
+    <nav id="listingCombinedViews" class="listing-tab-pills" role="tablist" aria-label="갈아타기 분석 선택">
+      <a role="tab" data-view="listinggap" href="/area-gap" aria-selected="false">평형 갭</a>
+      <a role="tab" data-view="upgrade" href="/naver-complex?view=upgrade" aria-selected="true">갈아타기</a>
+    </nav>
     <div id="listingSearchTrial" hidden style="text-align:right;margin:0 0 8px"><span id="listingSearchTrialText" style="display:inline-block;padding:3px 9px;border-radius:10px;background:#39FF14;color:#0B3D02;font-size:11px;font-weight:800">강남구 무료체험</span></div>
     <div class="row2" id="singleRow">
       <select id="lawd" style="flex:1;min-width:0"></select>
@@ -1705,6 +1705,7 @@ function captureViewInputs(){
     nh7: newHighWeekOnly, // "신고가 속보 (7일)" 보기 여부 — newhigh와 같은 mode를 공유하므로 뒤로가기 복원 시 따로 저장
     cmp: [...document.querySelectorAll('.cmp-row')].map(r=>({lawd:r.querySelector('select').value, name:r.querySelector('input').value})),
     cmpAreas:mode==='compare'&&typeof lastData!=='undefined'?captureCompareAreas(lastData):{},
+    listingMoveUpParent,
     regionSel: regionSel.slice() // 지역 랭킹·저평가·신고가의 칩(복수 지역) 선택 상태 — sel.value만으론 복수 선택이 안 잡힘(2026.07 발견)
   };
 }
@@ -1724,6 +1725,7 @@ function buildShareURL(inp){
   const p = new URLSearchParams();
   const route = window.APTSUM_TAB_ROUTES.modeToPath[inp.mode];
   const individualListing=isIndividualListing();
+  if(inp.mode==='listingbudget'&&individualListing&&inp.listingMoveUpParent)p.set('view','upgrade');
   if(individualListing&&['listingtrend','listingrise'].includes(inp.mode))p.set('individual','1');
   if(!route)p.set('m', inp.mode);
   const months=inp.mode==='region' ? analysisMonthsForMode(inp.mode, inp.mN) : String(inp.mN);
@@ -1795,6 +1797,7 @@ async function initFromURL(){
   // 기간별 변동률·연간 저평가(동일 권역) 세 탭이 누락돼 공유 링크가 단지 분석으로 열리는 버그가 있었음,
   // 2026.09 수정) 목록 하나만 관리하면 되는 형태로 바꿈 — 새 탭 추가 시 여기에 이름만 넣으면 된다.
   const requestedMode = URL_MODES.includes(m) ? m : 'complex';
+  listingMoveUpParent=requestedMode==='listingbudget'&&p.get('view')==='upgrade';
   newHighWeekOnly = requestedMode==='newhigh' && window.APTSUM_TAB_ROUTES.isNewHighWeekURL();
   if(needsSubscriberSession(requestedMode) || isListingMode(requestedMode)) await aptsumSubscriberGate.ready;
   if(requestedMode==='region')regionRankView=p.get('rrv')==='pyprice'?'pyprice':'complex';
@@ -2290,6 +2293,7 @@ function restoreView(vi){
     return;
   }
   const inp = v.inputs;
+  listingMoveUpParent=!!inp.listingMoveUpParent;
   if(inp.mode==='region')regionRankView=inp.regionRankView==='pyprice'?'pyprice':'complex';
   newHighWeekOnly = !!inp.nh7; // setMode()보다 먼저 복원 — renderNewHigh가 이 값을 읽어 탭 활성 표시·필터링에 쓰므로
   if(!setMode(inp.mode, true)){
@@ -3269,6 +3273,7 @@ function setMode(m, fromRestore){
   closeExpandedComplexMap();
   const floatingHead=document.getElementById('cmpSummaryFloatingHead');if(floatingHead)floatingHead.hidden=true;
   mode = m;
+  if(m!=='listingbudget'||!isIndividualListing())listingMoveUpParent=false;
   syncNewHighModePicker();
   // 단지 검색 목록은 약 3MB라 입력 후 처음 요청하면 로딩 문구가 오래 보인다.
   // 단지분석/비교 화면에 들어올 때 미리 받아, 사용자가 입력할 때는 검색만 하도록 한다.
@@ -3291,7 +3296,7 @@ function setMode(m, fromRestore){
   for(const id of ['adArea','staticAdArea'])document.getElementById(id).replaceChildren();
   document.documentElement.classList.remove('analysis-menu');document.documentElement.classList.add('analysis-page');
   const currentTab=[...document.querySelectorAll('.tabs a.tab[href]')].find(a=>{try{const u=new URL(a.href);return modeFromURL(a.href)===(m==='listingrise'?'listingtrend':m)&&(m!=='listingbudget'||isIndividualListing(a.href)===isIndividualListing())&&(m!=='newhigh'||window.APTSUM_TAB_ROUTES.isNewHighWeekURL(a.href)===newHighWeekOnly);}catch{return false;}});
-  document.querySelector('.brand-description').textContent=m==='compare'?'단지 비교':m==='newhigh'?(newHighWeekOnly?'신고가 속보':'신고가'):currentTab?.textContent.trim()||'실거래 · 실매물 · 아파트 분석';
+  document.querySelector('.brand-description').textContent=m==='compare'?'단지 비교':m==='newhigh'?(newHighWeekOnly?'신고가 속보':'신고가'):(m==='listinggap'||(m==='listingbudget'&&listingMoveUpParent)?'갈아타기':currentTab?.textContent.trim()||'실거래 · 실매물 · 아파트 분석');
   if(['shortval','longpeak','inversion'].includes(m)) document.querySelector('.brand-description').textContent='저평가';
   syncAnalysisModeHeader();
 
@@ -3308,10 +3313,10 @@ function setMode(m, fromRestore){
   document.getElementById('tabLPL').classList.toggle('on', m==='longpeaklisting');
   document.getElementById('tabLFAV').classList.toggle('on', m==='listingfavorites');
   document.getElementById('tabLBG').classList.toggle('on', m==='listingbudget'&&!isIndividualListing());
-  document.getElementById('tabLIC').classList.toggle('on', m==='listingbudget'&&isIndividualListing());
+  document.getElementById('tabLIC').classList.toggle('on', m==='listingbudget'&&isIndividualListing()&&!listingMoveUpParent);
   document.getElementById('tabLUR').classList.toggle('on', m==='listingurgent');
   document.getElementById('tabLTRD').classList.toggle('on', m==='listingtrend'||m==='listingrise');
-  document.getElementById('tabLGAP').classList.toggle('on', m==='listinggap');
+  document.getElementById('tabLGAP').classList.toggle('on', m==='listinggap'||(m==='listingbudget'&&listingMoveUpParent));
   document.getElementById('tabLASK')?.classList.toggle('on', m==='listingaskmap');
   document.getElementById('tabGap').classList.toggle('on', m==='gap');
   document.getElementById('tabSub').classList.toggle('on', m==='subway');
@@ -3392,19 +3397,22 @@ function setMode(m, fromRestore){
   updateListingComplexSearchHelp(isListingTrial());
   const individualListing=isIndividualListing();
   if(m==='listingbudget'&&individualListing&&!fromRestore){listingUpgradeRegions=[];listingUpgradeAreaChoice='';}
-  if(m!=='listingbudget'||!individualListing||!fromRestore)listingIndividualView='complex';
+  listingIndividualView=m==='listingbudget'&&individualListing&&listingMoveUpParent?'upgrade':'complex';
   syncListingIndividualView();
   document.getElementById('searchBox').dataset.individual=String(m==='listingbudget'&&individualListing);
+  document.getElementById('searchBox').dataset.moveupParent=String(m==='listingbudget'&&individualListing&&listingMoveUpParent);
+  syncListingCombinedViews();
   syncListingSearchTrialBadge(isListingTrial());
   const nameSupported=['listingbudget','listingtrend','listingrise'].includes(m);
   document.getElementById('listingIndividualSearch').style.display=nameSupported&&individualListing?'':'none';
-  if(m==='listingbudget'&&individualListing){document.querySelector('.brand-description').textContent='단지 호가';renderListingRecentComplexes();}
+  if(m==='listingbudget'&&individualListing){document.querySelector('.brand-description').textContent=listingMoveUpParent?'갈아타기':'단지 호가';renderListingRecentComplexes();}
   document.getElementById('listingBudgetFavorites').style.display = m==='listingbudget' ? '' : 'none';
   if(m==='listingbudget')renderListingBudgetFavorites();
   document.getElementById('listingOccupancyFilters').style.display = isListingMode(m) ? '' : 'none';
   const presaleOption=document.getElementById('listingPresaleOption');
   presaleOption.hidden=presaleOption.disabled=m!=='listingbudget';
   document.getElementById('listingOccupancy').value=normalizeListingOccupancy(document.getElementById('listingOccupancy').value,m);
+  if(m==='listingbudget'&&individualListing&&listingMoveUpParent)document.getElementById('listingOccupancy').value='available';
   syncListingOccupancyPills();
   if(typeof syncListingGapInvestmentFilter==='function')syncListingGapInvestmentFilter();
   document.getElementById('listingGapFilters').style.display = m==='listinggap' ? '' : 'none';
@@ -9796,6 +9804,7 @@ function listingTrendUploadApply(){
 }
 const listingUpgradeCache={history:new Map()};
 let listingUpgradeRegions=[],listingUpgradeAreaChoice='',listingIndividualView='complex';
+let listingMoveUpParent=false;
 function listingUpgradeNameKey(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/아파트$/,'').replace(/[^0-9a-z가-힣]/g,'');}
 function listingUpgradeArea(value){const n=Number(value);return Number.isFinite(n)&&n>0?Math.floor(n):null;}
 function listingUpgradeAliases(lawd,item){return [...new Set([item.apt,naverNameOf(lawd,item.apt,item.umd)].filter(Boolean).map(listingUpgradeNameKey))];}
@@ -9860,26 +9869,14 @@ function renderListingUpgradeForm(){const panel=document.getElementById('listing
 function syncListingIndividualView(){
   const upgrade=listingIndividualView==='upgrade';
   document.getElementById('searchBox').dataset.listingView=listingIndividualView;
-  for(const button of document.querySelectorAll('#listingIndividualViews button')){
-    button.setAttribute('aria-selected',String(button.dataset.view===listingIndividualView));
-  }
   document.getElementById('listingNameDialogTitle').textContent=upgrade?'내 단지 검색':'단지 개별 검색';
   const prices=document.getElementById('listingIndividualPrices'),finder=document.getElementById('listingIndividualUpgrade');
   if(prices)prices.hidden=upgrade;
   if(finder)finder.hidden=!upgrade;
 }
-function setListingIndividualView(view){
-  if(view===listingIndividualView)return;
-  listingIndividualView=view==='upgrade'?'upgrade':'complex';
-  document.getElementById('error').classList.remove('on');
-  syncListingIndividualView();
-  if(listingIndividualView==='upgrade'&&listingOccupancy()!=='available'){
-    const reload=!!lastData?.individual;
-    setListingOccupancy('available');
-    if(reload)search({silentScroll:true});
-  }else if(listingIndividualView==='complex'&&lastData?.individual){
-    requestAnimationFrame(fitListingTrendPrices);
-  }
+function syncListingCombinedViews(){
+  const active=mode==='listinggap'?'listinggap':(mode==='listingbudget'&&listingMoveUpParent?'upgrade':'');
+  for(const button of document.querySelectorAll('#listingCombinedViews [role="tab"]'))button.setAttribute('aria-selected',String(button.dataset.view===active));
 }
 function listingUpgradePickRegions(){
   if(!lastData?.individual)return;
