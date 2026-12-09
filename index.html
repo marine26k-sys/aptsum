@@ -3324,7 +3324,7 @@ function setMode(m, fromRestore){
   for(const id of ['adArea','staticAdArea'])document.getElementById(id).replaceChildren();
   document.documentElement.classList.remove('analysis-menu');document.documentElement.classList.add('analysis-page');
   const currentTab=[...document.querySelectorAll('.tabs a.tab[href]')].find(a=>{try{const u=new URL(a.href);return modeFromURL(a.href)===(m==='listingrise'?'listingtrend':m)&&(m!=='listingbudget'||isIndividualListing(a.href)===isIndividualListing())&&(m!=='newhigh'||window.APTSUM_TAB_ROUTES.isNewHighWeekURL(a.href)===newHighWeekOnly);}catch{return false;}});
-  document.querySelector('.brand-description').textContent=m==='compare'?'단지 비교':m==='newhigh'?(newHighWeekOnly?'신고가 속보':'신고가'):(m==='listinggap'||(m==='listingbudget'&&listingMoveUpParent)?'갈아타기':currentTab?.textContent.trim()||'실거래 · 실매물 · 아파트 분석');
+  document.querySelector('.brand-description').textContent=m==='compare'?'단지 비교':m==='newhigh'?(newHighWeekOnly?'신고가 속보':'신고가'):(m==='listinggap'?'평형 갭':(m==='listingbudget'&&listingMoveUpParent?'갈아타기':currentTab?.textContent.trim()||'실거래 · 실매물 · 아파트 분석'));
   if(['shortval','longpeak','inversion'].includes(m)) document.querySelector('.brand-description').textContent='저평가';
   syncAnalysisModeHeader();
 
