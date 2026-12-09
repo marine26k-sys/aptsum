@@ -39,7 +39,7 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
   const ctx=vm.createContext({
     listingUpgradeArea:value=>Number(value)>0?Math.floor(Number(value)):null,
     UPGRADE_REGION_MAX:5,listingUpgradeAreaChoice:'84',listingUpgradeRegions:[{lawd:'11680',name:'강남구'}],
-    listingNameSelected:null,esc:value=>String(value),
+    listingNameSelected:null,esc:value=>String(value),regionScopeLabel:items=>items.map(item=>item.name).join(' · '),
   });
   vm.runInContext(source,ctx);
   const panel=ctx.listingUpgradePanelHTML({individual:true,nameSearch:true,individualTarget:{apt:'현재 단지',region:'안양시',umd:'비산동'},rows:[{ex:59,py:25},{ex:84,py:34}]});
@@ -48,9 +48,9 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
   assert.match(panel,/34평 \(전용 84㎡\)/);
   assert.match(panel,/강남구/);
   assert.match(panel,/최대 5곳 · 1곳 선택/);
+  assert.match(panel,/기준 단지/);
   assert.match(panel,/갈아타기 후보 찾기/);
-  assert.match(panel,/과거 1년 평균 갭이 3억 이상/);
-  assert.doesNotMatch(panel,/급지|상급지|층/);
+  assert.doesNotMatch(panel,/과거 1년 평균 갭/);
 });
 
 test('갈아타기 지역 선택은 다른 탭과 같은 알약 크기를 쓰고 같은 지역을 포함해 최대 5곳을 고른다',()=>{
@@ -58,7 +58,7 @@ test('갈아타기 지역 선택은 다른 탭과 같은 알약 크기를 쓰고
   assert.match(html,/\.analysis-mode-nav \[role=tab\],\.listing-tab-pills \[role=tab\]/);
   assert.match(html,/\.analysis-mode-nav \[role=tab\]\[aria-selected=true\],\.listing-tab-pills \[role=tab\]\[aria-selected=true\]/);
   assert.match(html,/const UPGRADE_REGION_MAX=5/);
-  assert.match(html,/갈아타기 지역 \(\$\{regionSel.length\}\/\$\{regionSelMax\(\)\}\)/);
+  assert.match(html,/multi \? `지역 선택 \(최대 \$\{regionSelMax\(\)\}개\)` : '지역 선택'/);
   assert.match(html,/listingUpgradeRegions\.filter\(x=>x\?\.lawd&&!isAllScope\(x\.lawd\)\)/);
   assert.doesNotMatch(html,/listingUpgradeRegions\.filter\(x=>x\?\.lawd&&!isAllScope\(x\.lawd\)&&x\.lawd!==selected\.lawd\)/);
 
@@ -223,8 +223,8 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
   assert.match(output.innerHTML,/mup-source-brand[\s\S]*아파트썸/);
   assert.match(output.innerHTML,/<h2>현재 단지<\/h2>/);
   assert.match(output.innerHTML,/34평 \(전용 84㎡\)[\s\S]*mup-source-ask\">9\.2억/);
-  assert.match(output.innerHTML,/mup-chip">입주가능/);
-  assert.match(output.innerHTML,/mup-chip">중층이상 실매물/);
+  assert.match(output.innerHTML,/mup-source-conditions"><span>입주가능<\/span><span>중층이상 실매물<\/span>/);
+  assert.doesNotMatch(output.innerHTML,/mup-chip/);
   assert.match(html,/#?\.card-hd\{[^}]*position:sticky;top:0;z-index:5/);
   assert.match(output.innerHTML,/후보 단지/);
   const candidateHeading=output.innerHTML.slice(output.innerHTML.indexOf('mup-row-heading'),output.innerHTML.indexOf('mup-row-region'));
@@ -234,7 +234,7 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
   assert.match(output.innerHTML,/1\.1억/);
   assert.match(output.innerHTML,/갭 2\.6억 축소/);
   assert.doesNotMatch(output.innerHTML,/월별 시세 비교/);
-  assert.match(output.innerHTML,/과거 1년 평균 갭/);
+  assert.match(output.innerHTML,/최근 1년 평균 갭/);
   assert.match(output.innerHTML,/<div class="rk">/);
   assert.match(output.innerHTML,/class="no top3"/);
 });
