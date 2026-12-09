@@ -32,7 +32,7 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
   assert.match(panel,/강남구/);
   assert.match(panel,/최대 5곳 · 1곳 선택/);
   assert.match(panel,/갈아타기 후보 찾기/);
-  assert.match(panel,/월별 평균 실거래 가격차가 3억 이상/);
+  assert.match(panel,/과거 1년 평균 갭이 3억 이상/);
   assert.doesNotMatch(panel,/급지|상급지|층/);
 });
 
@@ -92,6 +92,29 @@ test('후보 조건은 최근 1년 월평균 가격차 3억 이상이며 현재 
   assert.match(source,/narrowed>0\.001/);
   assert.match(source,/floorScope:'mid'/);
   assert.match(source,/Number\(trade\.direct\)>0\|\|Number\(trade\.floor\)===1/);
+  assert.match(source,/lastMonthsYm\(73\)/);
+  assert.match(source,/listingUpgradeMonthlySeries\(key,monthKeys,historyMonthKeys,monthlyByEntity\)/);
+  assert.doesNotMatch(source,/공통 거래/);
+});
+
+test('거래가 없는 달은 직전 월평균 시세를 이어 과거 1년 평균 갭을 계산한다',()=>{
+  const start=html.indexOf('function listingUpgradeMonthlySeries(');
+  const end=html.indexOf('\nasync function listingUpgradeTradeMonths(',start);
+  const ctx=vm.createContext({});
+  vm.runInContext(html.slice(start,end),ctx);
+  const history=['202601','202602','202603','202604'];
+  const months=history.slice(1);
+  const monthly=new Map([
+    ['source',new Map([['202601',[10]],['202603',[12]]])],
+    ['target',new Map([['202601',[14]],['202603',[15]]])],
+  ]);
+  const source=ctx.listingUpgradeMonthlySeries('source',months,history,monthly);
+  const target=ctx.listingUpgradeMonthlySeries('target',months,history,monthly);
+  assert.deepEqual(Array.from(source),[10,12,12]);
+  assert.deepEqual(Array.from(target),[14,15,15]);
+  const monthlyGaps=Array.from(source,(price,index)=>Math.abs(price-target[index]));
+  assert.deepEqual(monthlyGaps,[4,3,3]);
+  assert.equal(monthlyGaps.reduce((sum,gap)=>sum+gap,0)/monthlyGaps.length,10/3);
 });
 
 test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격을 보여준다',()=>{
@@ -114,7 +137,8 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
   assert.match(output.innerHTML,/3\.7억/);
   assert.match(output.innerHTML,/1\.1억/);
   assert.match(output.innerHTML,/2\.6억 축소/);
-  assert.match(output.innerHTML,/공통 거래 8개월/);
+  assert.match(output.innerHTML,/월별 시세 비교 8개월/);
+  assert.match(output.innerHTML,/과거 1년 평균 갭/);
   assert.match(output.innerHTML,/<div class="rk">/);
   assert.match(output.innerHTML,/class="no top3"/);
 });
