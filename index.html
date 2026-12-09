@@ -1404,7 +1404,7 @@ try {
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px"><b id="listingNameDialogTitle">단지 개별 검색</b><span id="listingNameTrialBadge" hidden style="flex:none;padding:3px 9px;border-radius:10px;background:#39FF14;color:#0B3D02;font-size:11px;font-weight:800;white-space:nowrap">강남구 무료체험</span></div>
       <div id="listingUpgradeIntro" role="note">
         <div class="listing-upgrade-guide-title"><span>갈아타기</span><strong>내 단지보다 비싸면서, 가격 차이가 줄어든 단지를 찾아요</strong></div>
-        <div class="listing-upgrade-guide-flow"><span>과거 1년 평균 갭 <b>3억 이상</b></span><i aria-hidden="true">→</i><span>현재 최저 실매물 갭 <b>축소</b></span></div>
+        <div class="listing-upgrade-guide-flow"><span>과거 1년 평균 갭 <b>3억 이상</b></span><i aria-hidden="true">→</i><span>현재 최저 실매물 갭 <b>0.5억 이상 축소</b></span></div>
         <p class="listing-upgrade-guide-foot">내 단지를 조회하면 비교합니다 · 후보 매물은 입주 가능, 중층 이상 기준</p>
       </div>
       <input class="q" id="listingNameQuery" type="search" maxlength="80" placeholder="단지명 검색 (예: 동아 / 성수동 동아)" aria-label="단지명 검색" oninput="listingNameChanged()" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();search()}" style="width:100%;box-sizing:border-box" autocomplete="off">
@@ -9897,12 +9897,13 @@ function listingUpgradePickRegions(){
 function listingUpgradeRemoveRegion(lawd){listingUpgradeRegions=listingUpgradeRegions.filter(x=>x.lawd!==lawd);renderListingUpgradeForm();}
 function listingUpgradePrice(value){const n=Number(value);if(!Number.isFinite(n))return '-';const rounded=Math.round(Math.abs(n)*100)/100,display=rounded<=0.05?rounded.toFixed(2):(Math.round(rounded*10)/10).toFixed(1);return `${display}억`;}
 function listingUpgradeAsk(value){const n=Number(value);if(!Number.isFinite(n))return '-';return `${n.toFixed(2).replace(/0+$/,'').replace(/\.$/,'')}억`;}
+function listingUpgradeNarrowingEligible(value){const n=Number(value);return Number.isFinite(n)&&n>=0.5-1e-9;}
 function renderListingUpgrade(data,output=document.getElementById('listingUpgradeOutput')){
   if(!output)return;
   const rows=(data.rows||[]).map((row,index)=>`<article class="mup-row"><div class="rk"><span class="no${index<3?' top3':''}">${index+1}</span><span class="nm"><span class="mup-row-heading"><span class="mup-row-name">${listingNameHTML({apt:row.target.apt,umd:row.target.umd,lawd:row.target.lawd,gu:row.target.region,url:row.target.url},true)}</span><b class="mup-row-ask">${listingUpgradeAsk(row.target.ask)}</b></span><small class="mup-row-region">${esc(row.target.region)} ${esc(row.target.umd||'')} · ${Math.round(Number(row.target.py)||Number(row.target.area)/3.3058)}평 (전용 ${esc(String(row.target.area??row.target.ex))}㎡)</small></span></div><div class="mup-row-gap"><span>과거 1년 평균 갭 ${listingUpgradePrice(row.averageGap)} → 현재 갭 ${listingUpgradePrice(row.currentGap)}</span><b>갭 ${listingUpgradePrice(row.narrowed)} 축소</b></div></article>`).join('');
   const source=data.source;
   const sourceSummary=source?`<div class="mup-source">현재 단지 <b>${esc(source.apt)}</b> · 전용 ${esc(String(source.area))}㎡ · 중층 이상 최저 실매물 <b>${listingUpgradeAsk(source.ask)}</b></div>`:'';
-  output.innerHTML=`${sourceSummary}${rows||'<div class="mup-empty">선택한 지역에서 조건에 맞는 단지를 찾지 못했습니다. 과거 1년 평균 갭이 3억 이상이었고, 현재 최저 실매물가가 내 단지보다 높으면서 가격 차이가 줄어든 단지가 표시됩니다.</div>'}<div class="mup-method">현재 평형의 중층 이상 최저 실매물을 기준으로 삼고, 후보 단지는 평형 제한 없이 찾습니다. 과거 1년 동안 두 단지의 월평균 실거래 시세 차이를 월별로 계산해 평균 갭을 구합니다. 거래가 없는 달은 단지 분석과 같이 직전 확인된 월평균 시세를 이어 계산하며, 1층·직거래는 제외합니다. 평균 갭이 3억 이상이었고 현재 후보 단지의 최저 실매물가가 더 높으면서 갭이 줄어든 경우를 축소 폭이 큰 순으로 보여줍니다. 층수는 결과에 표시하지 않습니다.</div>`;
+  output.innerHTML=`${sourceSummary}${rows||'<div class="mup-empty">조건에 맞는 단지가 없습니다. 과거 1년 평균 갭 3억 이상, 현재 최저 실매물가가 더 높은 단지 중 갭이 0.5억 이상 줄어든 경우만 표시합니다.</div>'}<div class="mup-method">현재 평형의 중층 이상 최저 실매물을 기준으로 삼고, 후보 단지는 평형 제한 없이 찾습니다. 과거 1년 동안 두 단지의 월평균 실거래 시세 차이를 월별로 계산해 평균 갭을 구합니다. 거래가 없는 달은 단지 분석과 같이 직전 확인된 월평균 시세를 이어 계산하며, 1층·직거래는 제외합니다. 과거 평균 갭이 3억 이상이고 현재 후보 단지의 최저 실매물가가 더 높으며 갭이 0.5억 이상 줄어든 단지만 축소 폭이 큰 순으로 보여줍니다. 층수는 결과에 표시하지 않습니다.</div>`;
 }
 
 async function searchListingUpgradeFromIndividual(){
@@ -9966,7 +9967,7 @@ async function searchListingUpgradeFromIndividual(){
       if(averageGap<3-1e-9)continue;
       if(Number(candidate.ask)<=Number(source.ask))continue;
       const currentGap=Number(candidate.ask)-Number(source.ask),narrowed=averageGap-currentGap;
-      if(narrowed>0.001)rows.push({source,target:candidate,averageGap,currentGap,narrowed,coverage:monthlyGaps.length});
+      if(listingUpgradeNarrowingEligible(narrowed))rows.push({source,target:candidate,averageGap,currentGap,narrowed,coverage:monthlyGaps.length});
     }
     rows.sort((a,b)=>b.narrowed-a.narrowed||b.averageGap-a.averageGap||a.target.ask-b.target.ask);
     renderListingUpgrade({rows,source,asOf},output);

@@ -21,7 +21,7 @@ test('갈아타기 안내는 핵심 조건을 강조해 보여준다',()=>{
   const guide=html.slice(start,end);
   assert.match(guide,/내 단지보다 비싸면서, 가격 차이가 줄어든 단지/);
   assert.match(guide,/과거 1년 평균 갭 <b>3억 이상<\/b>/);
-  assert.match(guide,/현재 최저 실매물 갭 <b>축소<\/b>/);
+  assert.match(guide,/현재 최저 실매물 갭 <b>0\.5억 이상 축소<\/b>/);
   assert.match(guide,/중층 이상 기준/);
 });
 
@@ -105,12 +105,23 @@ test('후보 조건은 최근 1년 월평균 가격차 3억 이상이며 현재 
   const source=html.slice(start,end);
   assert.match(source,/averageGap<3/);
   assert.match(source,/if\(Number\(candidate\.ask\)<=Number\(source\.ask\)\)continue/);
-  assert.match(source,/narrowed>0\.001/);
+  assert.match(source,/listingUpgradeNarrowingEligible\(narrowed\)/);
   assert.match(source,/floorScope:'mid'/);
   assert.match(source,/Number\(trade\.direct\)>0\|\|Number\(trade\.floor\)===1/);
   assert.match(source,/lastMonthsYm\(73\)/);
   assert.match(source,/listingUpgradeMonthlySeries\(key,monthKeys,historyMonthKeys,monthlyByEntity\)/);
   assert.doesNotMatch(source,/공통 거래/);
+});
+
+test('갈아타기 결과는 실제 갭 축소가 0.5억 이상인 단지만 포함한다',()=>{
+  const start=html.indexOf('function listingUpgradeNarrowingEligible(');
+  const end=html.indexOf('\nfunction renderListingUpgrade(',start);
+  const ctx=vm.createContext({});
+  vm.runInContext(html.slice(start,end),ctx);
+  assert.equal(ctx.listingUpgradeNarrowingEligible(0.49),false);
+  assert.equal(ctx.listingUpgradeNarrowingEligible(0.5),true);
+  assert.equal(ctx.listingUpgradeNarrowingEligible(0.7),true);
+  assert.equal(ctx.listingUpgradeNarrowingEligible(Number.NaN),false);
 });
 
 test('거래가 없는 달은 직전 월평균 시세를 이어 과거 1년 평균 갭을 계산한다',()=>{
