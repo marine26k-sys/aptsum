@@ -10,7 +10,9 @@ test('갈아타기는 별도 탭이나 별도 경로 없이 단지 호가 결과
   const start=html.indexOf('function renderListingBudget(d,limit=100){');
   const end=html.indexOf('\nfunction renderLongPeak(d){',start);
   const render=html.slice(start,end);
-  assert.match(render,/\$\{d\.individual\?listingUpgradePanelHTML\(d\):''\}/);
+  assert.match(render,/listing-individual-pills/);
+  assert.match(render,/setListingIndividualView\('upgrade'\)/);
+  assert.match(render,/d\.individual&&listingIndividualView==='upgrade' \? `\$\{individualViewPills\}\$\{listingUpgradePanelHTML\(d\)\}`/);
 });
 
 test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여러 비교 지역을 보여준다',()=>{
@@ -29,25 +31,56 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
   assert.match(panel,/34평 \(전용 84㎡\)/);
   assert.match(panel,/강남구/);
   assert.match(panel,/갈아타기 후보 찾기/);
-  assert.doesNotMatch(panel,/층/);
+  assert.match(panel,/월별 평균 실거래 가격차가 3억 이상/);
+  assert.doesNotMatch(panel,/급지|상급지|층/);
 });
 
-test('급지 연결은 해당 구와 같은 전용면적만 연결한다',()=>{
-  const start=html.indexOf('function listingUpgradeTierIndex(');
-  const end=html.indexOf('\nfunction listingUpgradePanelHTML(',start);
+test('후보 비교는 급지표 없이 이름·동·전용면적으로 단지를 연결한다',()=>{
+  const start=html.indexOf('function listingUpgradeNameKey(');
+  const end=html.indexOf('async function listingUpgradeTradeMonths(',start);
   const source=html.slice(start,end);
   const ctx=vm.createContext({
-    listingUpgradeNameKey:value=>String(value||'').replace(/\s/g,'').toLowerCase(),
-    listingUpgradeArea:value=>Number(value)>0?Math.floor(Number(value)):null,
-    naverNameOf:(_lawd,name)=>name,
+    naverNameOf:(_lawd,name)=>name==='별칭'?'후보단지':name,
   });
   vm.runInContext(source,ctx);
-  const index=ctx.listingUpgradeTierIndex({complexes:[
-    {gu:'동안구',dong:'비산동',nm:'후보단지',ar:84,g:2,ppy:1},
-    {gu:'동안구',dong:'비산동',nm:'후보단지',ar:59,g:2,ppy:2},
-    {gu:'강남구',dong:'비산동',nm:'후보단지',ar:84,g:1,ppy:3},
-  ]},'41173','안양 동안구');
-  assert.equal(ctx.listingUpgradeFindTier(index,'41173',{apt:'후보단지',umd:'비산동'},84).g,2);
-  assert.equal(ctx.listingUpgradeFindTier(index,'41173',{apt:'후보단지',umd:'비산동'},59).g,2);
-  assert.equal(ctx.listingUpgradeFindTier(index,'41173',{apt:'후보단지',umd:'비산동'},72),null);
+  const index=ctx.listingUpgradeEntityIndex('41173',[
+    {apt:'후보단지',umd:'비산동',ex:84,ask:10},
+    {apt:'다른평형',umd:'비산동',ex:59,ask:8},
+  ],84);
+  assert.ok(ctx.listingUpgradeFindEntity(index,'41173',{apt:'별칭',umd:'비산동'},84));
+  assert.equal(ctx.listingUpgradeFindEntity(index,'41173',{apt:'후보단지',umd:'비산동'},59),null);
+  assert.doesNotMatch(source,/tier-map|listingUpgradeTier|급지/);
+});
+
+test('후보 조건은 최근 1년 월평균 가격차 3억 이상이며 현재 격차가 더 좁아진 조합이다',()=>{
+  const start=html.indexOf('async function searchListingUpgradeFromIndividual(){');
+  const end=html.indexOf('\nfunction ',start+10);
+  const source=html.slice(start,end);
+  assert.match(source,/averageGap<3/);
+  assert.match(source,/narrowed>0\.001/);
+  assert.match(source,/floorScope:'mid'/);
+  assert.match(source,/Number\(trade\.direct\)>0\|\|Number\(trade\.floor\)===1/);
+});
+
+test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격을 보여준다',()=>{
+  const start=html.indexOf('function listingUpgradePrice(');
+  const end=html.indexOf('\nasync function searchListingUpgradeFromIndividual()',start);
+  const source=html.slice(start,end);
+  const output={innerHTML:''};
+  const ctx=vm.createContext({
+    listingNameHTML:item=>item.apt,
+    esc:value=>String(value),
+    document:{getElementById:()=>output},
+  });
+  vm.runInContext(source,ctx);
+  ctx.renderListingUpgrade({source:{apt:'현재 단지',area:84,ask:9.2},rows:[{
+    target:{apt:'후보 단지',umd:'중앙동',lawd:'41111',region:'수원시',area:84,py:34,ask:8.1},
+    averageGap:3.7,currentGap:1.1,narrowed:2.6,coverage:8,
+  }]},output);
+  assert.match(output.innerHTML,/현재 단지/);
+  assert.match(output.innerHTML,/후보 단지/);
+  assert.match(output.innerHTML,/3\.7억/);
+  assert.match(output.innerHTML,/1\.1억/);
+  assert.match(output.innerHTML,/2\.6억 축소/);
+  assert.match(output.innerHTML,/8개월 공통 거래 기준/);
 });
