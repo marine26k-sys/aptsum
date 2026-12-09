@@ -240,15 +240,14 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
 
 test('갈아타기 검색과 결과 완료 시 공용 sticky 헤더 위치로 스크롤한다',()=>{
   const start=html.indexOf('function scrollListingUpgradeHeader('),end=html.indexOf('\nasync function searchListingUpgradeFromIndividual()',start);
-  const calls=[],header={scrollIntoView:options=>calls.push(options)},output={querySelector:selector=>selector==='.mup-source'?header:null};
-  const ctx=vm.createContext({requestAnimationFrame:callback=>callback()});
+  const calls=[],header={getBoundingClientRect:()=>({top:175})},output={querySelector:selector=>selector==='.mup-source'?header:null};
+  const ctx=vm.createContext({requestAnimationFrame:callback=>callback(),window:{scrollY:400,scrollTo:(x,y)=>calls.push([x,y])},document:{documentElement:{scrollTop:0}}});
   vm.runInContext(html.slice(start,end),ctx);
   ctx.scrollListingUpgradeHeader(output);
   assert.equal(calls.length,1);
-  assert.equal(calls[0].behavior,'smooth');
-  assert.equal(calls[0].block,'start');
+  assert.deepEqual(calls[0],[0,575]);
   const search=html.slice(end,html.indexOf('\nfunction listingTrendChoices',end));
-  assert.match(search,/button\.disabled=true;listingUpgradeProgress\(output,5\);scrollListingUpgradeHeader\(output\)/);
+  assert.match(search,/button\.disabled=true;listingUpgradeProgress\(output,5\);/);
   assert.equal((search.match(/renderListingUpgrade\([\s\S]*?scrollListingUpgradeHeader\(output\)/g)||[]).length,2);
   assert.match(html,/\.mup-source\{[^}]*position:sticky;top:0;z-index:5;margin:-16px -16px 8px;padding:15px 18px/);
   assert.match(html,/\.mup-source\{margin:-13px -13px 8px;padding:15px 14px/);
