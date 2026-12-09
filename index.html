@@ -9727,7 +9727,7 @@ function listingOccupancyApply(){
 }
 function enforceListingTrialLawd(lawd){if(isListingTrial()&&!listingTrialAllows(lawd))throw Object.assign(new Error(`무료 체험은 ${currentListingTrialLabel()}만 조회할 수 있습니다.`),{auth:true});}
 async function fetchListings(lawd,complex=null,options={}){
-  enforceListingTrialLawd(lawd);
+  if(!options.skipTrial)enforceListingTrialLawd(lawd);
   const occupancy=options.occupancy||listingOccupancy(),floorScope=options.floorScope||listingFloor(),key=`${lawd}:${occupancy}:${floorScope}`;
   if(listingMem[key]&&!complex) return listingMem[key];
   const params=new URLSearchParams({lawd,occupancy,floorScope});
@@ -9739,8 +9739,8 @@ async function fetchListings(lawd,complex=null,options={}){
   if(!complex)listingMem[key]=data;
   return data;
 }
-async function fetchListingHistory(lawd){
-  enforceListingTrialLawd(lawd);
+async function fetchListingHistory(lawd,options={}){
+  if(!options.skipTrial)enforceListingTrialLawd(lawd);
   const occupancy=listingOccupancy(), key=`${lawd}:${occupancy}`;
   if(listingHistoryMem[key]) return listingHistoryMem[key];
   const r = await fetch(`/api/listings?lawd=${encodeURIComponent(lawd)}&history=1&detail=1&occupancy=${occupancy}`, { credentials:'same-origin', cache:'no-store', signal:typeof searchAbortController==='undefined'?undefined:searchAbortController?.signal });
@@ -10763,6 +10763,7 @@ async function searchListingTab(myToken, lawd, tabMode, silentScroll){
   const individual=tabMode==='listingbudget'&&isIndividualListing();
   if(individual&&!listingNameActive()){openListingNameSearch();showError('단지명을 입력하고 검색해 주세요.');return;}
   const nameSearch=tabMode==='listingbudget'&&listingNameActive();
+  const skipTrial=tabMode==='listingaskmap';
   let targets=nameSearch?[]:(tabMode==='listingaskmap'?listingAskMapTargets(lawd):(regionSel.length ? regionSel.slice()
     : (isAllScope(lawd) ? lawdsOfScope(lawd) : [{ lawd, name: sel.options[sel.selectedIndex].textContent }])));
   showLookupProgress(0,1);
@@ -10776,18 +10777,18 @@ async function searchListingTab(myToken, lawd, tabMode, silentScroll){
     let asOf = null;
     await Promise.all(lookupProgressMap(targets,async t=>{
       try{
-        const d = await fetchListings(t.lawd,nameSearch?{nid:t.nid,umd:t.umd}:null);
+        const d = await fetchListings(t.lawd,nameSearch?{nid:t.nid,umd:t.umd}:null,skipTrial?{skipTrial:true}:{});
         if(listingFloor()==='all'&&d.floorDataAvailable===false)throw new Error('저층 포함 자료가 없어 엑셀 재업로드가 필요합니다.');
         if(d.asOf && (!asOf || d.asOf > asOf)) asOf = d.asOf;
         let newKeys=null;
         if(newOnly){
-          const history=await fetchListingHistory(t.lawd);
+          const history=await fetchListingHistory(t.lawd,skipTrial?{skipTrial:true}:{});
           newKeys=listingBudgetNewKeys(d,history.snapshots||[]);
           if(!newKeys)uncomparable.push(t.name);
         }
         let previousByKey=null;
         if(tabMode==='listingaskmap'){
-          const history=await fetchListingHistory(t.lawd);
+          const history=await fetchListingHistory(t.lawd,skipTrial?{skipTrial:true}:{});
           const snapshots=history.snapshots||[];
           const foundIdx=snapshots.findIndex(s=>s.uploadId===d.uploadId);
           const idx=foundIdx>=0?foundIdx:snapshots.length-1;
