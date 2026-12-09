@@ -9887,14 +9887,14 @@ function listingUpgradePanelHTML(data){
   if(!areas.length)return '';
   const source=data.individualTarget||listingNameSelected||{};
   const choice=Number(listingUpgradeAreaChoice),chosen=Number.isFinite(choice)&&choice>0?areas.find(x=>x.area===choice)||null:null;
-  const areaLabel=chosen?`${chosen.py}평 (전용 ${chosen.area}㎡)`:'전체';
+  const areaLabel=chosen?`${chosen.py}평 (전용 ${chosen.area}㎡)`:'평형을 선택해 주세요';
   const sourceLabel=[source.apt,source.region,source.umd].filter(Boolean).join(' · ');
   const chips=listingUpgradeRegions.map(x=>`<span class="mup-region-chip">${esc(x.name)}<button type="button" aria-label="${esc(x.name)} 제거" onclick="listingUpgradeRemoveRegion('${esc(x.lawd)}')">×</button></span>`).join('');
-  const areaPills=[{area:null,label:'전체'},...areas.map(x=>({area:x.area,label:`${x.py}평`}))].map(item=>{const pressed=item.area===null?chosen===null:Boolean(chosen&&chosen.area===item.area);return `<button type="button" data-area="${item.area===null?'all':item.area}" aria-pressed="${pressed}" onclick="listingUpgradeSelectArea('${item.area===null?'all':item.area}')">${item.label}</button>`;}).join('');
+  const areaPills=areas.map(item=>`<button type="button" data-area="${item.area}" aria-pressed="${Boolean(chosen&&chosen.area===item.area)}" onclick="listingUpgradeSelectArea('${item.area}')">${item.py}평</button>`).join('');
   return `<section class="mup-panel" id="listingUpgradePanel"><div class="mup-panel-head"><div><h3>갈아타기</h3><p>${esc(sourceLabel)} · 선택한 평형의 최저 실매물을 기준으로, 후보 단지는 평형 제한 없이 비교합니다. 과거 1년 평균 갭이 3억 이상이었고 현재는 차이가 줄어든 더 비싼 단지를 찾습니다.</p></div></div>
     <div class="mup-controls"><div class="mup-targets"><div class="mup-targets-title">갈아타기 지역 <span>최대 ${UPGRADE_REGION_MAX}곳 · ${listingUpgradeRegions.length}곳 선택</span></div><button type="button" class="mup-pick" onclick="listingUpgradePickRegions()">＋ 지역 선택</button><div class="mup-region-chips">${chips||'<span class="mup-placeholder">현재 단지가 있는 지역도 선택할 수 있습니다.</span>'}</div></div>
     <div class="mup-area-control"><div class="ls-hd"><span>현재 단지 평형</span><b id="listingUpgradeAreaText">${areaLabel}</b></div><div class="mup-area-pills" role="group" aria-label="현재 단지 평형">${areaPills}</div></div></div>
-    <button type="button" class="mup-run" onclick="searchListingUpgradeFromIndividual()">갈아타기 후보 찾기</button><div class="mup-output" id="listingUpgradeOutput" aria-live="polite"></div></section>`;
+    <button type="button" class="mup-run"${chosen?'':' disabled'} onclick="searchListingUpgradeFromIndividual()">갈아타기 후보 찾기</button><div class="mup-output" id="listingUpgradeOutput" aria-live="polite"></div></section>`;
 }
 function renderListingUpgradeForm(){const panel=document.getElementById('listingUpgradePanel');if(panel)panel.outerHTML=listingUpgradePanelHTML(lastData)||'';}
 function listingUpgradeSelectArea(value){
@@ -9902,9 +9902,10 @@ function listingUpgradeSelectArea(value){
   listingUpgradeAreaChoice=area;
   const rows=(typeof lastData!=='undefined'&&lastData?.rows)||[];
   const chosen=area===null?null:rows.find(row=>listingUpgradeArea(row.ex??row.area)===area)||null;
-  const label=chosen?`${Number(chosen.py)||Math.round(area/3.3058)}평 (전용 ${area}㎡)`:'전체';
+  const label=chosen?`${Number(chosen.py)||Math.round(area/3.3058)}평 (전용 ${area}㎡)`:'평형을 선택해 주세요';
   const text=document.getElementById('listingUpgradeAreaText');if(text)text.textContent=label;
-  for(const button of document.querySelectorAll('#listingUpgradePanel [data-area]')){const key=button.dataset.area;button.setAttribute('aria-pressed',String(key==='all'?area===null:Number(key)===area));}
+  const run=document.querySelector('#listingUpgradePanel .mup-run');if(run)run.disabled=area===null;
+  for(const button of document.querySelectorAll('#listingUpgradePanel [data-area]')){button.setAttribute('aria-pressed',String(Number(button.dataset.area)===area));}
 }
 function syncListingIndividualView(){
   const upgrade=listingIndividualView==='upgrade';
@@ -9946,6 +9947,7 @@ async function searchListingUpgradeFromIndividual(){
   const output=document.getElementById('listingUpgradeOutput'),button=document.querySelector('#listingUpgradePanel .mup-run'),data=lastData,selected=data?.individualTarget||listingNameSelected;
   if(!data?.individual||!selected){showError('단지 호가에서 현재 단지를 먼저 조회해 주세요.');return;}
   const areaChoice=Number(listingUpgradeAreaChoice),areaPick=Number.isFinite(areaChoice)&&areaChoice>0?areaChoice:null;
+  if(areaPick===null){showError('현재 단지의 평형을 먼저 선택해 주세요.');return;}
   const targets=[...new Map(listingUpgradeRegions.filter(x=>x?.lawd&&!isAllScope(x.lawd)).map(x=>[x.lawd,{lawd:x.lawd,name:x.name||regionNameByLawd(x.lawd)}])).values()];
   if(!targets.length){showError('갈아타기 지역을 한 곳 이상 선택해 주세요.');return;}
   if(targets.length>UPGRADE_REGION_MAX){showError(`갈아타기 지역은 최대 ${UPGRADE_REGION_MAX}곳까지 선택할 수 있습니다.`);return;}
@@ -9957,11 +9959,11 @@ async function searchListingUpgradeFromIndividual(){
     const sourceData=await fetchListings(selected.lawd,{nid:selected.nid,umd:selected.umd},{occupancy:'available',floorScope:'mid'});
     const sourceHistoryIndex=listingUpgradeEntityIndex(selected.lawd,sourceData.items||[]);
     const availableAreas=new Set([...sourceHistoryIndex.entities.values()].map(item=>listingUpgradeArea(item.ex??item.area)).filter(area=>area!==null));
-    const chosenArea=areaPick!==null&&availableAreas.has(areaPick)?areaPick:null;
-    listingUpgradeAreaChoice=chosenArea;
+    const chosenArea=availableAreas.has(areaPick)?areaPick:null;
+    if(chosenArea===null)throw new Error(`${areaPick}㎡ 평형의 중층 이상 매물을 찾지 못했습니다. 다른 평형을 선택해 주세요.`);
     const sources=[...sourceHistoryIndex.entities.values()].filter(item=>chosenArea===null||listingUpgradeArea(item.ex??item.area)===chosenArea).map(item=>({...item,region:regionNameByLawd(selected.lawd)}));
     if(!sources.length)throw new Error(chosenArea===null?'현재 단지에서 중층 이상 매물을 찾지 못했습니다.':`현재 단지에서 ${chosenArea}㎡ 평형의 중층 이상 매물을 찾지 못했습니다.`);
-    const areaRange=chosenArea===null?'전체':`${Math.round(Number(sources[0]?.py)||chosenArea/3.3058)}평 (전용 ${chosenArea}㎡)`;
+    const areaRange=`${Math.round(Number(sources[0]?.py)||chosenArea/3.3058)}평 (전용 ${chosenArea}㎡)`;
     const sourceHistoryKeys=new Set(sources.map(item=>item.entityKey));
     const listingResults=await Promise.all(targets.map(async target=>({target,data:await fetchListings(target.lawd,null,{occupancy:'available',floorScope:'mid'})})));
     if(myToken!==searchToken)return;
