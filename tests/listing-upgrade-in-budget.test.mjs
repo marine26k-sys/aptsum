@@ -11,6 +11,7 @@ test('평형 갭과 갈아타기는 갈아타기 메뉴 아래 두 알약으로 
   assert.match(tabs,/data-view="upgrade" href="\/naver-complex\?view=upgrade" aria-selected="true">갈아타기[\s\S]*data-view="listinggap" href="\/area-gap" aria-selected="false">평형 갭/);
   assert.match(html,/listingMoveUpParent=requestedMode==='listingbudget'&&p\.get\('view'\)==='upgrade'/);
   assert.match(html,/m==='listinggap'\|\|\(m==='listingbudget'&&listingMoveUpParent\)/);
+  assert.match(html,/m==='listinggap'\?'평형 갭':\(m==='listingbudget'&&listingMoveUpParent\?'갈아타기'/);
   assert.match(html,/#searchBox\[data-mode="listinggap"\] #listingCombinedViews,#searchBox\[data-moveup-parent="true"\] #listingCombinedViews\{display:flex\}/);
   assert.match(readFileSync(new URL('../stats.html',import.meta.url),'utf8'),/\["tabLGAP","갈아타기"\]/);
 });
@@ -19,10 +20,10 @@ test('갈아타기 안내는 핵심 조건을 강조해 보여준다',()=>{
   const start=html.indexOf('id="listingUpgradeIntro"');
   const end=html.indexOf('</div>',html.indexOf('listing-upgrade-guide-foot',start));
   const guide=html.slice(start,end);
-  assert.match(guide,/내 단지보다 비싸면서, 가격 차이가 줄어든 단지/);
-  assert.match(guide,/과거 1년 평균 갭 <b>3억 이상<\/b>/);
+  assert.match(guide,/내 단지보다 상위 급지로 갈아타기/);
+  assert.match(guide,/최근 1년 평균 갭 <b>3억 이상<\/b>/);
   assert.match(guide,/현재 최저 실매물 갭 <b>0\.5억 이상 축소<\/b>/);
-  assert.match(guide,/중층 이상 기준/);
+  assert.match(guide,/중층 이상 실매물 기준/);
 });
 
 test('단지 호가 화면에는 갈아타기 전환을 중복 노출하지 않는다',()=>{
@@ -38,7 +39,7 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
   const ctx=vm.createContext({
     listingUpgradeArea:value=>Number(value)>0?Math.floor(Number(value)):null,
     UPGRADE_REGION_MAX:5,listingUpgradeAreaChoice:'84',listingUpgradeRegions:[{lawd:'11680',name:'강남구'}],
-    listingNameSelected:null,esc:value=>String(value),
+    listingNameSelected:null,esc:value=>String(value),regionScopeLabel:items=>items.map(item=>item.name).join(' · '),
   });
   vm.runInContext(source,ctx);
   const panel=ctx.listingUpgradePanelHTML({individual:true,nameSearch:true,individualTarget:{apt:'현재 단지',region:'안양시',umd:'비산동'},rows:[{ex:59,py:25},{ex:84,py:34}]});
@@ -47,9 +48,9 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
   assert.match(panel,/34평 \(전용 84㎡\)/);
   assert.match(panel,/강남구/);
   assert.match(panel,/최대 5곳 · 1곳 선택/);
+  assert.match(panel,/기준 단지/);
   assert.match(panel,/갈아타기 후보 찾기/);
-  assert.match(panel,/과거 1년 평균 갭이 3억 이상/);
-  assert.doesNotMatch(panel,/급지|상급지|층/);
+  assert.doesNotMatch(panel,/과거 1년 평균 갭/);
 });
 
 test('갈아타기 지역 선택은 다른 탭과 같은 알약 크기를 쓰고 같은 지역을 포함해 최대 5곳을 고른다',()=>{
@@ -57,7 +58,7 @@ test('갈아타기 지역 선택은 다른 탭과 같은 알약 크기를 쓰고
   assert.match(html,/\.analysis-mode-nav \[role=tab\],\.listing-tab-pills \[role=tab\]/);
   assert.match(html,/\.analysis-mode-nav \[role=tab\]\[aria-selected=true\],\.listing-tab-pills \[role=tab\]\[aria-selected=true\]/);
   assert.match(html,/const UPGRADE_REGION_MAX=5/);
-  assert.match(html,/갈아타기 지역 \(\$\{regionSel.length\}\/\$\{regionSelMax\(\)\}\)/);
+  assert.match(html,/multi \? `지역 선택 \(최대 \$\{regionSelMax\(\)\}개\)` : '지역 선택'/);
   assert.match(html,/listingUpgradeRegions\.filter\(x=>x\?\.lawd&&!isAllScope\(x\.lawd\)\)/);
   assert.doesNotMatch(html,/listingUpgradeRegions\.filter\(x=>x\?\.lawd&&!isAllScope\(x\.lawd\)&&x\.lawd!==selected\.lawd\)/);
 
@@ -222,8 +223,8 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
   assert.match(output.innerHTML,/mup-source-brand[\s\S]*아파트썸/);
   assert.match(output.innerHTML,/<h2>현재 단지<\/h2>/);
   assert.match(output.innerHTML,/34평 \(전용 84㎡\)[\s\S]*mup-source-ask\">9\.2억/);
-  assert.match(output.innerHTML,/mup-chip">입주가능/);
-  assert.match(output.innerHTML,/mup-chip">중층이상 실매물/);
+  assert.match(output.innerHTML,/mup-source-conditions"><span>입주가능<\/span><span>중층이상 실매물<\/span>/);
+  assert.doesNotMatch(output.innerHTML,/mup-chip/);
   assert.match(html,/#?\.card-hd\{[^}]*position:sticky;top:0;z-index:5/);
   assert.match(output.innerHTML,/후보 단지/);
   const candidateHeading=output.innerHTML.slice(output.innerHTML.indexOf('mup-row-heading'),output.innerHTML.indexOf('mup-row-region'));
@@ -233,23 +234,22 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
   assert.match(output.innerHTML,/1\.1억/);
   assert.match(output.innerHTML,/갭 2\.6억 축소/);
   assert.doesNotMatch(output.innerHTML,/월별 시세 비교/);
-  assert.match(output.innerHTML,/과거 1년 평균 갭/);
+  assert.match(output.innerHTML,/최근 1년 평균 갭/);
   assert.match(output.innerHTML,/<div class="rk">/);
   assert.match(output.innerHTML,/class="no top3"/);
 });
 
 test('갈아타기 검색과 결과 완료 시 공용 sticky 헤더 위치로 스크롤한다',()=>{
   const start=html.indexOf('function scrollListingUpgradeHeader('),end=html.indexOf('\nasync function searchListingUpgradeFromIndividual()',start);
-  const calls=[],header={scrollIntoView:options=>calls.push(options)},output={querySelector:selector=>selector==='.mup-source'?header:null};
-  const ctx=vm.createContext({requestAnimationFrame:callback=>callback()});
+  const calls=[],header={getBoundingClientRect:()=>({top:175})},output={querySelector:selector=>selector==='.mup-source'?header:null};
+  const ctx=vm.createContext({requestAnimationFrame:callback=>callback(),window:{scrollY:400,scrollTo:(x,y)=>calls.push([x,y])},document:{documentElement:{scrollTop:0}}});
   vm.runInContext(html.slice(start,end),ctx);
   ctx.scrollListingUpgradeHeader(output);
   assert.equal(calls.length,1);
-  assert.equal(calls[0].behavior,'smooth');
-  assert.equal(calls[0].block,'start');
+  assert.deepEqual(calls[0],[0,575]);
   const search=html.slice(end,html.indexOf('\nfunction listingTrendChoices',end));
-  assert.match(search,/button\.disabled=true;listingUpgradeProgress\(output,5\);scrollListingUpgradeHeader\(output\)/);
+  assert.match(search,/button\.disabled=true;listingUpgradeProgress\(output,5\);/);
   assert.equal((search.match(/renderListingUpgrade\([\s\S]*?scrollListingUpgradeHeader\(output\)/g)||[]).length,2);
-  assert.match(html,/\.mup-source\{[^}]*position:sticky;top:0;z-index:5;margin:-16px -16px 8px;padding:15px 18px/);
-  assert.match(html,/\.mup-source\{margin:-13px -13px 8px;padding:15px 14px/);
+  assert.match(html,/\.mup-source\{[^}]*position:sticky;top:0;z-index:5;margin:10px -16px 8px;padding:15px 18px/);
+  assert.match(html,/\.mup-source\{margin:10px -13px 8px;padding:15px 14px/);
 });
