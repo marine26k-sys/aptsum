@@ -1649,6 +1649,8 @@ let lookupProgressToken=-1,lookupProgressValue=0;
 let lookupProgressTasks=new Map(),lookupProgressTaskToken=-1,lookupProgressTaskId=0;
 function lookupPercent(done,total){return Math.min(95,Math.floor(95*done/Math.max(1,total)));}
 function showLookupProgress(done,total){
+  // 조회가 끝난 뒤(로딩이 닫힌 뒤) 늦게 도착한 병렬 요청의 진행률이 버튼을 '조회 중… N%'로 되돌리지 않게 한다.
+  if(document.getElementById('loading')?.classList?.contains('on')===false)return;
   if(lookupProgressToken!==searchToken){lookupProgressToken=searchToken;lookupProgressValue=0;lookupProgressTasks=new Map();lookupProgressTaskToken=searchToken;}
   lookupProgressValue=Math.max(lookupProgressValue,lookupPercent(done,total));
   const label='조회 중… '+lookupProgressValue+'%';
