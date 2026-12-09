@@ -194,11 +194,16 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
     document:{getElementById:()=>output},
   });
   vm.runInContext(source,ctx);
-  ctx.renderListingUpgrade({source:{apt:'현재 단지',area:84,ask:9.2},rows:[{
+  ctx.renderListingUpgrade({source:{apt:'현재 단지',area:84,py:34,ask:9.2},rows:[{
     target:{apt:'후보 단지',umd:'중앙동',lawd:'41111',region:'수원시',area:84,py:34,ask:8.1},
     averageGap:3.7,currentGap:1.1,narrowed:2.6,coverage:8,
   }]},output);
   assert.match(output.innerHTML,/현재 단지/);
+  assert.match(output.innerHTML,/34평 \(전용 84㎡\)/);
+  assert.match(output.innerHTML,/mup-source-heading/);
+  assert.match(output.innerHTML,/mup-source-price">9\.2억/);
+  assert.ok(output.innerHTML.indexOf('mup-source-name')<output.innerHTML.indexOf('mup-source-size'));
+  assert.ok(output.innerHTML.indexOf('mup-source-size')<output.innerHTML.indexOf('mup-source-price'));
   assert.match(output.innerHTML,/후보 단지/);
   assert.match(output.innerHTML,/3\.7억/);
   assert.match(output.innerHTML,/1\.1억/);
