@@ -3407,7 +3407,7 @@ function setMode(m, fromRestore){
   document.getElementById('listingNameTrialBadge').hidden=!isListingTrial();
   updateListingComplexSearchHelp(isListingTrial());
   const individualListing=isIndividualListing();
-  if(m==='listingbudget'&&individualListing&&!fromRestore){listingUpgradeRegions=[];listingUpgradePyeongBands=[];listingUpgradeAreaSourceKey='';}
+  if(m==='listingbudget'&&individualListing&&!fromRestore){listingUpgradeRegions=[];listingUpgradeAreaChoice=null;}
   listingIndividualView=m==='listingbudget'&&individualListing&&listingMoveUpParent?'upgrade':'complex';
   syncListingIndividualView();
   document.getElementById('searchBox').dataset.individual=String(m==='listingbudget'&&individualListing);
@@ -9814,7 +9814,7 @@ function listingTrendUploadApply(){
   search({silentScroll:true});
 }
 const listingUpgradeCache={history:new Map()};
-let listingUpgradeRegions=[],listingUpgradePyeongBands=[],listingUpgradeAreaSourceKey='',listingIndividualView='complex';
+let listingUpgradeRegions=[],listingUpgradeAreaChoice=null,listingIndividualView='complex';
 let listingMoveUpParent=false;
 function listingUpgradeNameKey(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/아파트$/,'').replace(/[^0-9a-z가-힣]/g,'');}
 function listingUpgradeArea(value){const n=Number(value);return Number.isFinite(n)&&n>0?Math.floor(n):null;}
@@ -9885,26 +9885,26 @@ function listingUpgradePanelHTML(data){
   if(!data?.individual||!data.nameSearch)return '';
   const areas=[...new Map((data.rows||[]).filter(x=>listingUpgradeArea(x.ex??x.area)!==null).map(x=>{const area=listingUpgradeArea(x.ex??x.area);return [area,{area,py:Number(x.py)||Math.round(area/3.3058)}]})).values()].sort((a,b)=>a.area-b.area);
   if(!areas.length)return '';
-  const source=data.individualTarget||listingNameSelected||{},areaSourceKey=`${source.lawd||''}|${source.nid||''}|${source.apt||''}`;
-  if(listingUpgradeAreaSourceKey&&listingUpgradeAreaSourceKey!==areaSourceKey)listingUpgradePyeongBands=[];
-  listingUpgradeAreaSourceKey=areaSourceKey;
-  const rangeLabel=listingUpgradePyeongBands.length?listingUpgradePyeongBands.slice().sort((a,b)=>a-b).map(x=>`${x}평대`).join(' · '):'전체';
+  const source=data.individualTarget||listingNameSelected||{};
+  const choice=Number(listingUpgradeAreaChoice),chosen=Number.isFinite(choice)&&choice>0?areas.find(x=>x.area===choice)||null:null;
+  const areaLabel=chosen?`${chosen.py}평 (전용 ${chosen.area}㎡)`:'전체';
   const sourceLabel=[source.apt,source.region,source.umd].filter(Boolean).join(' · ');
   const chips=listingUpgradeRegions.map(x=>`<span class="mup-region-chip">${esc(x.name)}<button type="button" aria-label="${esc(x.name)} 제거" onclick="listingUpgradeRemoveRegion('${esc(x.lawd)}')">×</button></span>`).join('');
-  const areaPills=[['all','전체'],[10,'10평대'],[20,'20평대'],[30,'30평대'],[40,'40평대'],[50,'50평대']].map(([value,label])=>`<button type="button" data-area-band="${value}" aria-pressed="${value==='all'?!listingUpgradePyeongBands.length:listingUpgradePyeongBands.includes(value)}" onclick="listingUpgradeTogglePyeongBand('${value}')">${label}</button>`).join('');
-  return `<section class="mup-panel" id="listingUpgradePanel"><div class="mup-panel-head"><div><h3>갈아타기</h3><p>${esc(sourceLabel)} · 선택한 평형대의 최저 실매물을 기준으로, 후보 단지는 평형 제한 없이 비교합니다. 과거 1년 평균 갭이 3억 이상이었고 현재는 차이가 줄어든 더 비싼 단지를 찾습니다.</p></div></div>
+  const areaPills=[{area:null,label:'전체'},...areas.map(x=>({area:x.area,label:`${x.py}평`}))].map(item=>{const pressed=item.area===null?chosen===null:Boolean(chosen&&chosen.area===item.area);return `<button type="button" data-area="${item.area===null?'all':item.area}" aria-pressed="${pressed}" onclick="listingUpgradeSelectArea('${item.area===null?'all':item.area}')">${item.label}</button>`;}).join('');
+  return `<section class="mup-panel" id="listingUpgradePanel"><div class="mup-panel-head"><div><h3>갈아타기</h3><p>${esc(sourceLabel)} · 선택한 평형의 최저 실매물을 기준으로, 후보 단지는 평형 제한 없이 비교합니다. 과거 1년 평균 갭이 3억 이상이었고 현재는 차이가 줄어든 더 비싼 단지를 찾습니다.</p></div></div>
     <div class="mup-controls"><div class="mup-targets"><div class="mup-targets-title">갈아타기 지역 <span>최대 ${UPGRADE_REGION_MAX}곳 · ${listingUpgradeRegions.length}곳 선택</span></div><button type="button" class="mup-pick" onclick="listingUpgradePickRegions()">＋ 지역 선택</button><div class="mup-region-chips">${chips||'<span class="mup-placeholder">현재 단지가 있는 지역도 선택할 수 있습니다.</span>'}</div></div>
-    <div class="mup-area-control"><div class="ls-hd"><span>평형</span><b id="listingUpgradeAreaText">${rangeLabel}</b></div><div class="mup-area-pills" role="group" aria-label="현재 단지 평형대">${areaPills}</div></div></div>
+    <div class="mup-area-control"><div class="ls-hd"><span>현재 단지 평형</span><b id="listingUpgradeAreaText">${areaLabel}</b></div><div class="mup-area-pills" role="group" aria-label="현재 단지 평형">${areaPills}</div></div></div>
     <button type="button" class="mup-run" onclick="searchListingUpgradeFromIndividual()">갈아타기 후보 찾기</button><div class="mup-output" id="listingUpgradeOutput" aria-live="polite"></div></section>`;
 }
 function renderListingUpgradeForm(){const panel=document.getElementById('listingUpgradePanel');if(panel)panel.outerHTML=listingUpgradePanelHTML(lastData)||'';}
-function listingUpgradeTogglePyeongBand(value){
-  const all=value==='all',band=Number(value);
-  if(all)listingUpgradePyeongBands=[];
-  else if(Number.isFinite(band)&&band>=10&&band<=50){if(!listingUpgradePyeongBands.length)listingUpgradePyeongBands=[band];else listingUpgradePyeongBands=listingUpgradePyeongBands.includes(band)?listingUpgradePyeongBands.filter(x=>x!==band):[...listingUpgradePyeongBands,band];}
-  const label=listingUpgradePyeongBands.length?listingUpgradePyeongBands.slice().sort((a,b)=>a-b).map(x=>`${x}평대`).join(' · '):'전체';
+function listingUpgradeSelectArea(value){
+  const area=value==='all'?null:listingUpgradeArea(value);
+  listingUpgradeAreaChoice=area;
+  const rows=(typeof lastData!=='undefined'&&lastData?.rows)||[];
+  const chosen=area===null?null:rows.find(row=>listingUpgradeArea(row.ex??row.area)===area)||null;
+  const label=chosen?`${Number(chosen.py)||Math.round(area/3.3058)}평 (전용 ${area}㎡)`:'전체';
   const text=document.getElementById('listingUpgradeAreaText');if(text)text.textContent=label;
-  for(const button of document.querySelectorAll('#listingUpgradePanel [data-area-band]')){const key=button.dataset.areaBand;button.setAttribute('aria-pressed',String(key==='all'?!listingUpgradePyeongBands.length:listingUpgradePyeongBands.includes(Number(key))));}
+  for(const button of document.querySelectorAll('#listingUpgradePanel [data-area]')){const key=button.dataset.area;button.setAttribute('aria-pressed',String(key==='all'?area===null:Number(key)===area));}
 }
 function syncListingIndividualView(){
   const upgrade=listingIndividualView==='upgrade';
@@ -9928,23 +9928,24 @@ function listingUpgradeAsk(value){const n=Number(value);if(!Number.isFinite(n))r
 function listingUpgradeNarrowingEligible(value){const n=Number(value);return Number.isFinite(n)&&n>=0.5-1e-9;}
 function renderListingUpgrade(data,output=document.getElementById('listingUpgradeOutput')){
   if(!output)return;
-  const rows=(data.rows||[]).map((row,index)=>{const targetPyeong=Number(row.target.py),targetSize=`${targetPyeong>0?`${Math.round(targetPyeong)}평 `:''}(전용 ${esc(String(row.target.area??row.target.ex))}㎡)`,sourcePyeong=Number(row.source.py);return `<article class="mup-row"><div class="rk"><span class="no${index<3?' top3':''}">${index+1}</span><span class="nm"><span class="mup-row-heading"><span class="mup-row-name">${listingNameHTML({apt:row.target.apt,umd:row.target.umd,lawd:row.target.lawd,gu:row.target.region,url:row.target.url},true)}</span><span class="mup-row-size">${targetSize}</span><b class="mup-row-ask">${listingUpgradeAsk(row.target.ask)}</b></span><small class="mup-row-region">${esc(row.target.region)} ${esc(row.target.umd||'')}</small></span></div><div class="mup-row-gap"><span>기준 ${sourcePyeong>0?`${sourcePyeong}평 · `:''}과거 1년 평균 갭 ${listingUpgradePrice(row.averageGap)} → 현재 갭 ${listingUpgradePrice(row.currentGap)}</span><b>갭 ${listingUpgradePrice(row.narrowed)} 축소</b></div></article>`;}).join('');
+  const rows=(data.rows||[]).map((row,index)=>{const targetPyeong=Number(row.target.py),targetSize=`${targetPyeong>0?`${Math.round(targetPyeong)}평 `:''}(전용 ${esc(String(row.target.area??row.target.ex))}㎡)`,sourcePyeong=Number((row.source||data.source||(data.sources||[])[0]||{}).py);return `<article class="mup-row"><div class="rk"><span class="no${index<3?' top3':''}">${index+1}</span><span class="nm"><span class="mup-row-heading"><span class="mup-row-name">${listingNameHTML({apt:row.target.apt,umd:row.target.umd,lawd:row.target.lawd,gu:row.target.region,url:row.target.url},true)}</span><span class="mup-row-size">${targetSize}</span><b class="mup-row-ask">${listingUpgradeAsk(row.target.ask)}</b></span><small class="mup-row-region">${esc(row.target.region)} ${esc(row.target.umd||'')}</small></span></div><div class="mup-row-gap"><span>기준 ${sourcePyeong>0?`${sourcePyeong}평 · `:''}과거 1년 평균 갭 ${listingUpgradePrice(row.averageGap)} → 현재 갭 ${listingUpgradePrice(row.currentGap)}</span><b>갭 ${listingUpgradePrice(row.narrowed)} 축소</b></div></article>`;}).join('');
   const sources=data.sources|| (data.source?[data.source]:[]),source=sources[0];
   const sourcePyeongs=[...new Set(sources.map(x=>Number(x.py)).filter(x=>x>0))].sort((a,b)=>a-b);
-  const sourceSizes=sourcePyeongs.length===0?'평형 정보 없음':sourcePyeongs.length===1?`${sourcePyeongs[0]}평`:`${sourcePyeongs[0]}~${sourcePyeongs.at(-1)}평`;
+  const sourceAreas=[...new Set(sources.map(x=>Number(x.ex??x.area)).filter(x=>x>0))].sort((a,b)=>a-b);
+  const sourceSizes=sourcePyeongs.length===0?'평형 정보 없음':(sourcePyeongs.length===1&&sourceAreas.length===1)?`${sourcePyeongs[0]}평 (전용 ${sourceAreas[0]}㎡)`:`${sourcePyeongs[0]}~${sourcePyeongs.at(-1)}평`;
   const sourceAsks=sources.map(x=>Number(x.ask)).filter(x=>x>0),askLabel=sourceAsks.length?sourceAsks.length===1?listingUpgradeAsk(sourceAsks[0]):`${listingUpgradeAsk(Math.min(...sourceAsks))}~${listingUpgradeAsk(Math.max(...sourceAsks))}`:'-';
-  const sourceSummary=source?`<div class="card-hd mup-source"><div class="mup-source-top"><span class="mup-source-brand"><span class="mup-source-bars" aria-hidden="true"><i></i><i></i><i></i></span>아파트썸</span><span class="mup-source-badge">갈아타기 기준</span><span></span></div><h2>${esc(source.apt)}</h2><div class="meta">${sourceSizes} · 선택 평형대 ${esc(String(data.areaRange||'전체'))} · 중층 이상 최저 실매물 <strong>${askLabel}</strong></div>${data.asOf?`<div class="mup-source-date">기준일 ${esc(data.asOf)}</div>`:''}</div>`:'';
-  output.innerHTML=`${sourceSummary}${rows?listingLinkLegend():''}${rows||'<div class="mup-empty">조건에 맞는 단지가 없습니다. 과거 1년 평균 갭 3억 이상, 현재 최저 실매물가가 더 높은 단지 중 갭이 0.5억 이상 줄어든 경우만 표시합니다.</div>'}<div class="mup-method">선택한 평형대에서 중층 이상 최저 실매물을 기준으로 삼고, 후보 단지는 평형 제한 없이 평형별로 비교합니다. 과거 1년 동안 두 단지의 월별 평균 실거래 가격 차이를 단지 비교 탭과 같은 12개월 기준으로 계산합니다. 거래가 없는 달은 직전 월평균 시세를 이어 표시하며 직거래·저가 이상치는 제외합니다. 과거 평균 갭이 3억 이상이고 현재 후보 단지의 최저 실매물가가 더 높으며 갭이 0.5억 이상 줄어든 단지만 축소 폭이 큰 순으로 보여줍니다. 층수는 결과에 표시하지 않습니다.</div>`;
+  const sourceSummary=source?`<div class="card-hd mup-source"><div class="mup-source-top"><span class="mup-source-brand"><span class="mup-source-bars" aria-hidden="true"><i></i><i></i><i></i></span>아파트썸</span><span class="mup-source-badge">갈아타기 기준</span><span></span></div><h2>${esc(source.apt)}</h2><div class="meta">${sourceSizes} · 선택 평형 ${esc(String(data.areaRange||'전체'))} · 중층 이상 최저 실매물 <strong>${askLabel}</strong></div>${data.asOf?`<div class="mup-source-date">기준일 ${esc(data.asOf)}</div>`:''}</div>`:'';
+  output.innerHTML=`${sourceSummary}${rows?listingLinkLegend():''}${rows||'<div class="mup-empty">조건에 맞는 단지가 없습니다. 과거 1년 평균 갭 3억 이상, 현재 최저 실매물가가 더 높은 단지 중 갭이 0.5억 이상 줄어든 경우만 표시합니다.</div>'}<div class="mup-method">선택한 평형에서 중층 이상 최저 실매물을 기준으로 삼고, 후보 단지는 평형 제한 없이 평형별로 비교합니다. 과거 1년 동안 두 단지의 월별 평균 실거래 가격 차이를 단지 비교 탭과 같은 12개월 기준으로 계산합니다. 거래가 없는 달은 직전 월평균 시세를 이어 표시하며 직거래·저가 이상치는 제외합니다. 과거 평균 갭이 3억 이상이고 현재 후보 단지의 최저 실매물가가 더 높으며 갭이 0.5억 이상 줄어든 단지만 축소 폭이 큰 순으로 보여줍니다. 층수는 결과에 표시하지 않습니다.</div>`;
 }
 function scrollListingUpgradeHeader(output){
   const target=output?.querySelector('.mup-source')||output;if(!target)return;
-  requestAnimationFrame(()=>requestAnimationFrame(()=>target.scrollIntoView({behavior:'auto',block:'start'})));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>target.scrollIntoView({behavior:'smooth',block:'start'})));
 }
 
 async function searchListingUpgradeFromIndividual(){
   const output=document.getElementById('listingUpgradeOutput'),button=document.querySelector('#listingUpgradePanel .mup-run'),data=lastData,selected=data?.individualTarget||listingNameSelected;
   if(!data?.individual||!selected){showError('단지 호가에서 현재 단지를 먼저 조회해 주세요.');return;}
-  const selectedBands=listingUpgradePyeongBands.slice(),areaRange=selectedBands.length?selectedBands.slice().sort((a,b)=>a-b).map(x=>`${x}평대`).join(' · '):'전체';
+  const areaChoice=Number(listingUpgradeAreaChoice),areaPick=Number.isFinite(areaChoice)&&areaChoice>0?areaChoice:null;
   const targets=[...new Map(listingUpgradeRegions.filter(x=>x?.lawd&&!isAllScope(x.lawd)).map(x=>[x.lawd,{lawd:x.lawd,name:x.name||regionNameByLawd(x.lawd)}])).values()];
   if(!targets.length){showError('갈아타기 지역을 한 곳 이상 선택해 주세요.');return;}
   if(targets.length>UPGRADE_REGION_MAX){showError(`갈아타기 지역은 최대 ${UPGRADE_REGION_MAX}곳까지 선택할 수 있습니다.`);return;}
@@ -9955,8 +9956,12 @@ async function searchListingUpgradeFromIndividual(){
     if(myToken!==searchToken)return;
     const sourceData=await fetchListings(selected.lawd,{nid:selected.nid,umd:selected.umd},{occupancy:'available',floorScope:'mid'});
     const sourceHistoryIndex=listingUpgradeEntityIndex(selected.lawd,sourceData.items||[]);
-    const sources=[...sourceHistoryIndex.entities.values()].filter(item=>!selectedBands.length||selectedBands.some(band=>Number(item.py)>=band&&Number(item.py)<band+10)).map(item=>({...item,region:regionNameByLawd(selected.lawd)}));
-    if(!sources.length)throw new Error(`현재 단지에서 선택한 평형대의 중층 이상 매물을 찾지 못했습니다.`);
+    const availableAreas=new Set([...sourceHistoryIndex.entities.values()].map(item=>listingUpgradeArea(item.ex??item.area)).filter(area=>area!==null));
+    const chosenArea=areaPick!==null&&availableAreas.has(areaPick)?areaPick:null;
+    listingUpgradeAreaChoice=chosenArea;
+    const sources=[...sourceHistoryIndex.entities.values()].filter(item=>chosenArea===null||listingUpgradeArea(item.ex??item.area)===chosenArea).map(item=>({...item,region:regionNameByLawd(selected.lawd)}));
+    if(!sources.length)throw new Error(chosenArea===null?'현재 단지에서 중층 이상 매물을 찾지 못했습니다.':`현재 단지에서 ${chosenArea}㎡ 평형의 중층 이상 매물을 찾지 못했습니다.`);
+    const areaRange=chosenArea===null?'전체':`${Math.round(Number(sources[0]?.py)||chosenArea/3.3058)}평 (전용 ${chosenArea}㎡)`;
     const sourceHistoryKeys=new Set(sources.map(item=>item.entityKey));
     const listingResults=await Promise.all(targets.map(async target=>({target,data:await fetchListings(target.lawd,null,{occupancy:'available',floorScope:'mid'})})));
     if(myToken!==searchToken)return;
@@ -9994,7 +9999,8 @@ async function searchListingUpgradeFromIndividual(){
       const sourceMonthly=monthlyFor(source.entityKey);
       for(const candidate of candidates){
         const targetMonthly=monthlyFor(candidate.entityKey),averageGap=compareOneYearAverageGap([{monthly:sourceMonthly},{monthly:targetMonthly}]);
-        if(!Number.isFinite(averageGap)||averageGap<3-1e-9||Number(candidate.ask)<=Number(source.ask))continue;
+        if(!Number.isFinite(averageGap)||averageGap<3-1e-9)continue;
+        if(Number(candidate.ask)<=Number(source.ask))continue;
         const currentGap=Number(candidate.ask)-Number(source.ask),narrowed=averageGap-currentGap;
         if(listingUpgradeNarrowingEligible(narrowed))rows.push({source,target:candidate,averageGap,currentGap,narrowed,coverage:12});
       }
