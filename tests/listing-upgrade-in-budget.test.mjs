@@ -114,5 +114,7 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
   assert.match(output.innerHTML,/3\.7억/);
   assert.match(output.innerHTML,/1\.1억/);
   assert.match(output.innerHTML,/2\.6억 축소/);
-  assert.match(output.innerHTML,/8개월 공통 거래 기준/);
+  assert.match(output.innerHTML,/공통 거래 8개월/);
+  assert.match(output.innerHTML,/<div class="rk">/);
+  assert.match(output.innerHTML,/class="no top3"/);
 });
