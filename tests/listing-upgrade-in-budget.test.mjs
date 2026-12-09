@@ -8,8 +8,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 test('평형 갭과 갈아타기는 갈아타기 메뉴 아래 두 알약으로 묶고 갈아타기를 기본 선택한다',()=>{
   assert.match(html,/id="tabLGAP" href="\/naver-complex\?view=upgrade"[^>]*>[\s\S]*?갈아타기<\/a>/);
   const tabs=html.slice(html.indexOf('id="listingCombinedViews"'),html.indexOf('</nav>',html.indexOf('id="listingCombinedViews"')));
-  assert.match(tabs,/data-view="listinggap" href="\/area-gap" aria-selected="false">평형 갭/);
-  assert.match(tabs,/data-view="upgrade" href="\/naver-complex\?view=upgrade" aria-selected="true">갈아타기/);
+  assert.match(tabs,/data-view="upgrade" href="\/naver-complex\?view=upgrade" aria-selected="true">갈아타기[\s\S]*data-view="listinggap" href="\/area-gap" aria-selected="false">평형 갭/);
   assert.match(html,/listingMoveUpParent=requestedMode==='listingbudget'&&p\.get\('view'\)==='upgrade'/);
   assert.match(html,/m==='listinggap'\|\|\(m==='listingbudget'&&listingMoveUpParent\)/);
   assert.match(html,/#searchBox\[data-mode="listinggap"\] #listingCombinedViews,#searchBox\[data-moveup-parent="true"\] #listingCombinedViews\{display:flex\}/);
