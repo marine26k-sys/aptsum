@@ -19,10 +19,10 @@ test('갈아타기 안내는 핵심 조건을 강조해 보여준다',()=>{
   const start=html.indexOf('id="listingUpgradeIntro"');
   const end=html.indexOf('</div>',html.indexOf('listing-upgrade-guide-foot',start));
   const guide=html.slice(start,end);
-  assert.match(guide,/내 단지보다 비싸면서, 가격 차이가 줄어든 단지/);
-  assert.match(guide,/과거 1년 평균 갭 <b>3억 이상<\/b>/);
+  assert.match(guide,/내 단지보다 상위 급지로 갈아타기/);
+  assert.match(guide,/최근 1년 평균 갭 <b>3억 이상<\/b>/);
   assert.match(guide,/현재 최저 실매물 갭 <b>0\.5억 이상 축소<\/b>/);
-  assert.match(guide,/중층 이상 기준/);
+  assert.match(guide,/중층 이상 실매물 기준/);
 });
 
 test('단지 호가 화면에는 갈아타기 전환을 중복 노출하지 않는다',()=>{
