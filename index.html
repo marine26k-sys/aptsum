@@ -675,6 +675,7 @@ try {
 .mup-source-tags{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;margin-top:6px;color:#fff;font-size:11px;font-weight:600;opacity:.8}
 .mup-source-tags span+span::before{content:"·";margin:0 5px 0 0;opacity:.65}
 .mup-source-legend{margin-top:8px}
+.mup-progress b{color:var(--teal-dark);font-size:13px;font-weight:900;font-variant-numeric:tabular-nums}
 .mup-source-loc{margin-top:4px;color:#fff;font-size:12px;font-weight:600;line-height:1.4;opacity:.78}
 .mup-source-size{display:inline-block;padding:3px 8px;border-radius:999px;background:#E8F6F7;color:#0A5A60;font-size:12px;font-weight:900;line-height:1.3;vertical-align:1px}.mup-row{padding:10px 0;border-bottom:1px dashed var(--line)}.mup-row:last-of-type{border-bottom:none}.mup-row .rk{align-items:flex-start;padding:0;border:0}.mup-row .rk .no.top3{background:var(--teal);color:#fff}.mup-row .nm{gap:2px}.mup-row-heading{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}.mup-row-ask{flex:none;margin-left:auto;color:var(--teal-dark);font-size:13px;font-weight:800;white-space:nowrap}.mup-row-name{flex:1;min-width:0;overflow:hidden;color:var(--navy);font-size:12px;font-weight:700;text-overflow:ellipsis}.mup-row-name .nm-title{max-width:100%}.mup-row-size{flex:none;padding:2px 5px;border-radius:999px;background:var(--teal-light-soft);color:var(--sub);font-size:10px;font-weight:700;white-space:nowrap}.mup-row-region{display:block;margin-top:2px;color:var(--sub);font-size:11px;line-height:1.35}.mup-row-gap{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:6px 0 0 27px;color:var(--teal-dark);font-size:11px;font-weight:800;line-height:1.4}.mup-gap-lines{display:grid;grid-template-columns:auto auto;column-gap:10px;row-gap:1px;align-items:baseline;min-width:0}.mup-gap-line{display:contents}
 .mup-gap-line em{color:var(--sub);font-style:normal;font-size:10.5px;font-weight:700;white-space:nowrap}
@@ -9977,6 +9978,12 @@ function scrollListingUpgradeHeader(output){
   requestAnimationFrame(()=>requestAnimationFrame(()=>target.scrollIntoView({behavior:'smooth',block:'start'})));
 }
 
+// 갈아타기 조회 진행률 — 단계가 끝날 때마다 퍼센트를 올려 보여 준다.
+function listingUpgradeProgress(output,pct){
+  if(!output)return;
+  const n=Math.max(0,Math.min(100,Math.round(pct)));
+  output.innerHTML=`<div class="mup-empty mup-progress">실거래와 실매물을 비교하고 있습니다… <b>${n}%</b></div>`;
+}
 async function searchListingUpgradeFromIndividual(){
   const output=document.getElementById('listingUpgradeOutput'),button=document.querySelector('#listingUpgradePanel .mup-run'),data=lastData,selected=data?.individualTarget||listingNameSelected;
   if(!data?.individual||!selected){showError('단지 호가에서 현재 단지를 먼저 조회해 주세요.');return;}
@@ -9985,12 +9992,14 @@ async function searchListingUpgradeFromIndividual(){
   const targets=[...new Map(listingUpgradeRegions.filter(x=>x?.lawd&&!isAllScope(x.lawd)).map(x=>[x.lawd,{lawd:x.lawd,name:x.name||regionNameByLawd(x.lawd)}])).values()];
   if(!targets.length){showError('갈아타기 지역을 한 곳 이상 선택해 주세요.');return;}
   if(targets.length>UPGRADE_REGION_MAX){showError(`갈아타기 지역은 최대 ${UPGRADE_REGION_MAX}곳까지 선택할 수 있습니다.`);return;}
-  output.innerHTML='<div class="mup-empty">실거래와 실매물을 비교하고 있습니다…</div>';button.disabled=true;scrollListingUpgradeHeader(output);
+  button.disabled=true;listingUpgradeProgress(output,5);scrollListingUpgradeHeader(output);
   const myToken=++searchToken;beginSearchRequests();
   try{
     await Promise.all([ensureNaverNames(selected.lawd),...targets.map(t=>ensureNaverNames(t.lawd))]);
     if(myToken!==searchToken)return;
+    listingUpgradeProgress(output,15);
     const sourceData=await fetchListings(selected.lawd,{nid:selected.nid,umd:selected.umd},{occupancy:'available',floorScope:'mid'});
+    if(myToken===searchToken)listingUpgradeProgress(output,30);
     const sourceHistoryIndex=listingUpgradeEntityIndex(selected.lawd,sourceData.items||[]);
     const availableAreas=new Set([...sourceHistoryIndex.entities.values()].map(item=>listingUpgradeArea(item.ex??item.area)).filter(area=>area!==null));
     const chosenArea=availableAreas.has(areaPick)?areaPick:null;
@@ -9999,7 +10008,12 @@ async function searchListingUpgradeFromIndividual(){
     if(!sources.length)throw new Error(chosenArea===null?'현재 단지에서 중층 이상 매물을 찾지 못했습니다.':`현재 단지에서 ${chosenArea}㎡ 평형의 중층 이상 매물을 찾지 못했습니다.`);
     const areaRange=`${Math.round(Number(sources[0]?.py)||chosenArea/3.3058)}평 (전용 ${chosenArea}㎡)`;
     const sourceHistoryKeys=new Set(sources.map(item=>item.entityKey));
-    const listingResults=await Promise.all(targets.map(async target=>({target,data:await fetchListings(target.lawd,null,{occupancy:'available',floorScope:'mid'})})));
+    let listingDone=0;
+    const listingResults=await Promise.all(targets.map(async target=>{
+      const result=await fetchListings(target.lawd,null,{occupancy:'available',floorScope:'mid'});
+      listingDone+=1;if(myToken===searchToken)listingUpgradeProgress(output,30+20*listingDone/targets.length);
+      return {target,data:result};
+    }));
     if(myToken!==searchToken)return;
     const indexes=new Map([[selected.lawd,sourceHistoryIndex]]),candidates=[];let asOf=sourceData.asOf||null;
     for(const {target,data:result} of listingResults){
@@ -10017,7 +10031,12 @@ async function searchListingUpgradeFromIndividual(){
     }
     if(!candidates.length){renderListingUpgrade({rows:[],sources,areaRange,asOf},output);scrollListingUpgradeHeader(output);return;}
     const historyMonthKeys=lastMonthsYm(73).slice().reverse(),monthKeys=historyMonthKeys.slice(-12);
-    const tradeResults=await Promise.all([...indexes.keys()].map(async lawd=>({lawd,months:await listingUpgradeTradeMonths(lawd,historyMonthKeys)})));
+    const tradeLawds=[...indexes.keys()];let tradeDone=0;
+    const tradeResults=await Promise.all(tradeLawds.map(async lawd=>{
+      const months=await listingUpgradeTradeMonths(lawd,historyMonthKeys);
+      tradeDone+=1;if(myToken===searchToken)listingUpgradeProgress(output,50+40*tradeDone/tradeLawds.length);
+      return {lawd,months};
+    }));
     if(myToken!==searchToken)return;
     const eligibleKeys=new Set([...sourceHistoryKeys,...candidates.map(x=>x.entityKey)]),monthlyByEntity=new Map();
     for(const {lawd,months} of tradeResults){
@@ -10043,6 +10062,7 @@ async function searchListingUpgradeFromIndividual(){
       }
     }
     rows.sort((a,b)=>b.narrowed-a.narrowed||b.averageGap-a.averageGap||a.target.ask-b.target.ask);
+    if(myToken===searchToken)listingUpgradeProgress(output,95);
     renderListingUpgrade({rows,sources,areaRange,asOf},output);scrollListingUpgradeHeader(output);
   }catch(error){
     if(error.auth)aptsumSubscriberGate.recheck();
