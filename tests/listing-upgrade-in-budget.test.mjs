@@ -15,6 +15,16 @@ test('평형 갭과 갈아타기는 갈아타기 메뉴 아래 두 알약으로 
   assert.match(readFileSync(new URL('../stats.html',import.meta.url),'utf8'),/\["tabLGAP","갈아타기"\]/);
 });
 
+test('갈아타기 안내는 핵심 조건을 강조해 보여준다',()=>{
+  const start=html.indexOf('id="listingUpgradeIntro"');
+  const end=html.indexOf('</div>',html.indexOf('listing-upgrade-guide-foot',start));
+  const guide=html.slice(start,end);
+  assert.match(guide,/내 단지보다 비싸면서, 가격 차이가 줄어든 단지/);
+  assert.match(guide,/과거 1년 평균 갭 <b>3억 이상<\/b>/);
+  assert.match(guide,/현재 최저 실매물 갭 <b>축소<\/b>/);
+  assert.match(guide,/중층 이상 기준/);
+});
+
 test('단지 호가 화면에는 갈아타기 전환을 중복 노출하지 않는다',()=>{
   assert.doesNotMatch(html,/id="listingIndividualViews"|setListingIndividualView\(/);
   assert.match(html,/id="listingCombinedViews" class="listing-tab-pills" role="tablist"/);
@@ -142,8 +152,8 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
   assert.match(output.innerHTML,/후보 단지/);
   assert.match(output.innerHTML,/3\.7억/);
   assert.match(output.innerHTML,/1\.1억/);
-  assert.match(output.innerHTML,/2\.6억 축소/);
-  assert.match(output.innerHTML,/월별 시세 비교 8개월/);
+  assert.match(output.innerHTML,/갭 2\.6억 축소/);
+  assert.doesNotMatch(output.innerHTML,/월별 시세 비교/);
   assert.match(output.innerHTML,/과거 1년 평균 갭/);
   assert.match(output.innerHTML,/<div class="rk">/);
   assert.match(output.innerHTML,/class="no top3"/);
