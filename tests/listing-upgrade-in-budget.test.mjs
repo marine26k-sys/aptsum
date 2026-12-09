@@ -250,6 +250,6 @@ test('갈아타기 검색과 결과 완료 시 공용 sticky 헤더 위치로 �
   const search=html.slice(end,html.indexOf('\nfunction listingTrendChoices',end));
   assert.match(search,/button\.disabled=true;listingUpgradeProgress\(output,5\);/);
   assert.equal((search.match(/renderListingUpgrade\([\s\S]*?scrollListingUpgradeHeader\(output\)/g)||[]).length,2);
-  assert.match(html,/\.mup-source\{[^}]*position:sticky;top:0;z-index:5;margin:-16px -16px 8px;padding:15px 18px/);
-  assert.match(html,/\.mup-source\{margin:-13px -13px 8px;padding:15px 14px/);
+  assert.match(html,/\.mup-source\{[^}]*position:sticky;top:0;z-index:5;margin:10px -16px 8px;padding:15px 18px/);
+  assert.match(html,/\.mup-source\{margin:10px -13px 8px;padding:15px 14px/);
 });
