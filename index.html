@@ -51,9 +51,9 @@ try {
   html.complex-mode .complex-mode-nav{display:flex}
   .analysis-mode-nav{display:none}
   html.region-ranking-mode .analysis-mode-nav,html.undervalue-mode .analysis-mode-nav{display:flex}
-  .analysis-mode-nav [role=tablist]{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
-  .analysis-mode-nav [role=tab]{flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;cursor:pointer}
-  .analysis-mode-nav [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
+  .analysis-mode-nav [role=tablist],.listing-tab-pills{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
+  .analysis-mode-nav [role=tab],.listing-tab-pills [role=tab]{flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;cursor:pointer}
+  .analysis-mode-nav [role=tab][aria-selected=true],.listing-tab-pills [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
   .newhigh-mode-nav{display:none}
   html.newhigh-mode .newhigh-mode-nav{display:flex}
   .newhigh-mode-nav [role=tablist]{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
@@ -657,8 +657,8 @@ try {
 /* 단지 호가와 갈아타기는 같은 단지 검색창을 사용한다. */
 #searchBox[data-individual="true"] > :not(#listingIndividualSearch):not(#listingOccupancyFilters):not(#listingIndividualViews){display:none!important}
 #searchBox[data-individual="true"] ~ #favRegions{display:none!important}
-#listingIndividualViews{display:none;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:6px}
-#searchBox[data-individual="true"] #listingIndividualViews{display:grid}
+#listingIndividualViews{display:none;margin-bottom:6px}
+#searchBox[data-individual="true"] #listingIndividualViews{display:flex}
 #listingUpgradeIntro{display:none;margin:6px 0 10px;color:var(--sub);font-size:13px}
 #searchBox[data-individual="true"][data-listing-view="upgrade"] #listingOccupancyFilters{display:none!important}
 #searchBox[data-individual="true"][data-listing-view="upgrade"] #listingUpgradeIntro{display:block}
@@ -1175,9 +1175,9 @@ try {
   </div>
 
   <div class="search-box" id="searchBox">
-    <div id="listingIndividualViews" class="listing-choice-pills" role="group" aria-label="단지 호가 보기">
-      <button type="button" data-view="complex" aria-pressed="true" onclick="setListingIndividualView('complex')">단지 호가</button>
-      <button type="button" data-view="upgrade" aria-pressed="false" onclick="setListingIndividualView('upgrade')">갈아타기</button>
+    <div id="listingIndividualViews" class="listing-tab-pills" role="tablist" aria-label="단지 호가 보기">
+      <button type="button" role="tab" data-view="complex" aria-selected="true" onclick="setListingIndividualView('complex')">단지 호가</button>
+      <button type="button" role="tab" data-view="upgrade" aria-selected="false" onclick="setListingIndividualView('upgrade')">갈아타기</button>
     </div>
     <div id="listingSearchTrial" hidden style="text-align:right;margin:0 0 8px"><span id="listingSearchTrialText" style="display:inline-block;padding:3px 9px;border-radius:10px;background:#39FF14;color:#0B3D02;font-size:11px;font-weight:800">강남구 무료체험</span></div>
     <div class="row2" id="singleRow">
@@ -9799,23 +9799,27 @@ let listingUpgradeRegions=[],listingUpgradeAreaChoice='',listingIndividualView='
 function listingUpgradeNameKey(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/아파트$/,'').replace(/[^0-9a-z가-힣]/g,'');}
 function listingUpgradeArea(value){const n=Number(value);return Number.isFinite(n)&&n>0?Math.floor(n):null;}
 function listingUpgradeAliases(lawd,item){return [...new Set([item.apt,naverNameOf(lawd,item.apt,item.umd)].filter(Boolean).map(listingUpgradeNameKey))];}
-function listingUpgradeAliasKey(lawd,name,umd,area){return `${lawd}|${listingUpgradeNameKey(name)}|${listingUpgradeNameKey(umd)}|${area}`;}
-function listingUpgradeEntityKey(lawd,item,area){const canonical=naverNameOf(lawd,item.apt,item.umd)||item.apt;return listingUpgradeAliasKey(lawd,canonical,item.umd,area);}
-function listingUpgradeEntityIndex(lawd,items,area){
+function listingUpgradeAliasKey(lawd,name,umd,area){return `${lawd}|${listingUpgradeNameKey(name)}|${listingUpgradeNameKey(umd)}|${area===null?'*':area}`;}
+function listingUpgradeEntityKey(lawd,item,area){const canonical=naverNameOf(lawd,item.apt,item.umd)||item.apt;return listingUpgradeAliasKey(lawd,canonical,item.umd,area===null?'*':area);}
+function listingUpgradeEntityIndex(lawd,items,area=null){
+  const areaScope=listingUpgradeArea(area);
   const entities=new Map(),aliases=new Map();
   for(const item of items||[]){
-    if(listingUpgradeArea(item.ex??item.area)!==area||!(Number(item.ask)>0))continue;
-    const key=listingUpgradeEntityKey(lawd,item,area),previous=entities.get(key);
-    if(!previous||Number(item.ask)<Number(previous.ask))entities.set(key,{...item,lawd,area,entityKey:key});
+    const itemArea=listingUpgradeArea(item.ex??item.area);
+    if(itemArea===null||(areaScope!==null&&itemArea!==areaScope)||!(Number(item.ask)>0))continue;
+    const key=listingUpgradeEntityKey(lawd,item,areaScope),previous=entities.get(key);
+    if(!previous||Number(item.ask)<Number(previous.ask))entities.set(key,{...item,lawd,area:itemArea,entityKey:key});
     for(const name of listingUpgradeAliases(lawd,item)){
-      const alias=listingUpgradeAliasKey(lawd,name,item.umd,area),known=aliases.get(alias);
+      const alias=listingUpgradeAliasKey(lawd,name,item.umd,areaScope),known=aliases.get(alias);
       aliases.set(alias,known===undefined||known===key?key:null);
     }
   }
-  return {entities,aliases};
+  return {entities,aliases,areaScope};
 }
 function listingUpgradeFindEntity(index,lawd,item,area){
-  for(const name of listingUpgradeAliases(lawd,item)){const key=index.aliases.get(listingUpgradeAliasKey(lawd,name,item.umd,area));if(key)return key;}
+  const scope=index.areaScope===null?null:listingUpgradeArea(area??index.areaScope);
+  if(scope!==index.areaScope)return null;
+  for(const name of listingUpgradeAliases(lawd,item)){const key=index.aliases.get(listingUpgradeAliasKey(lawd,name,item.umd,index.areaScope));if(key)return key;}
   return null;
 }
 async function listingUpgradeTradeMonths(lawd,months){
@@ -9837,7 +9841,7 @@ function listingUpgradePanelHTML(data){
   const source=data.individualTarget||listingNameSelected||{};
   const sourceLabel=[source.apt,source.region,source.umd].filter(Boolean).join(' · ');
   const chips=listingUpgradeRegions.map(x=>`<span class="mup-region-chip">${esc(x.name)}<button type="button" aria-label="${esc(x.name)} 제거" onclick="listingUpgradeRemoveRegion('${esc(x.lawd)}')">×</button></span>`).join('');
-  return `<section class="mup-panel" id="listingUpgradePanel"><div class="mup-panel-head"><div><h3>갈아타기</h3><p>${esc(sourceLabel)} · 같은 전용면적 기준으로 최근 1년 월별 평균 실거래 가격차가 3억 이상이었던 단지 중, 현재 최저 실매물 가격차가 줄어든 후보를 찾습니다.</p></div></div>
+  return `<section class="mup-panel" id="listingUpgradePanel"><div class="mup-panel-head"><div><h3>갈아타기</h3><p>${esc(sourceLabel)} · 선택 평형의 최저 실매물을 기준으로, 후보 단지는 평형 제한 없이 비교합니다. 최근 1년 월별 평균 실거래 가격차가 3억 이상이었고 현재는 차이가 줄어든 더 비싼 단지를 찾습니다.</p></div></div>
     <div class="mup-controls"><label>현재 평형<select id="listingUpgradeArea" aria-label="현재 단지 평형" onchange="listingUpgradeAreaChoice=this.value;renderListingUpgradeForm()">${areas.map(x=>`<option value="${x.area}"${String(x.area)===String(listingUpgradeAreaChoice)?' selected':''}>${x.py}평 (전용 ${x.area}㎡)</option>`).join('')}</select></label>
     <div class="mup-targets"><div class="mup-targets-title">갈아타기 지역 <span>최대 ${UPGRADE_REGION_MAX}곳 · ${listingUpgradeRegions.length}곳 선택</span></div><button type="button" class="mup-pick" onclick="listingUpgradePickRegions()">＋ 지역 선택</button><div class="mup-region-chips">${chips||'<span class="mup-placeholder">현재 단지가 있는 지역도 선택할 수 있습니다.</span>'}</div></div></div>
     <button type="button" class="mup-run" onclick="searchListingUpgradeFromIndividual()">갈아타기 후보 찾기</button><div class="mup-output" id="listingUpgradeOutput" aria-live="polite"></div></section>`;
@@ -9847,7 +9851,7 @@ function syncListingIndividualView(){
   const upgrade=listingIndividualView==='upgrade';
   document.getElementById('searchBox').dataset.listingView=listingIndividualView;
   for(const button of document.querySelectorAll('#listingIndividualViews button')){
-    button.setAttribute('aria-pressed',String(button.dataset.view===listingIndividualView));
+    button.setAttribute('aria-selected',String(button.dataset.view===listingIndividualView));
   }
   document.getElementById('listingNameDialogTitle').textContent=upgrade?'내 단지 검색':'단지 개별 검색';
   const prices=document.getElementById('listingIndividualPrices'),finder=document.getElementById('listingIndividualUpgrade');
@@ -9880,7 +9884,7 @@ function renderListingUpgrade(data,output=document.getElementById('listingUpgrad
   const rows=(data.rows||[]).map((row,index)=>`<article class="mup-row"><span class="mup-row-rank">${index+1}</span><div class="mup-row-main"><div class="mup-row-title"><div class="mup-row-name">${listingNameHTML({apt:row.target.apt,umd:row.target.umd,lawd:row.target.lawd,gu:row.target.region,url:row.target.url},true)}</div><b class="mup-row-ask">${listingUpgradeAsk(row.target.ask)}</b></div><div class="mup-row-region">${esc(row.target.region)} ${esc(row.target.umd||'')} · ${Math.round(Number(row.target.py)||Number(row.target.area)/3.3058)}평 (전용 ${esc(String(row.target.area??row.target.ex))}㎡)</div><div class="mup-row-gap">과거 평균 갭 ${listingUpgradePrice(row.averageGap)} <span>→</span> 현재 갭 ${listingUpgradePrice(row.currentGap)} <b>${listingUpgradePrice(row.narrowed)} 축소</b></div><div class="mup-row-coverage">최근 1년 중 ${row.coverage}개월 공통 거래 기준</div></div></article>`).join('');
   const source=data.source;
   const sourceSummary=source?`<div class="mup-source">현재 단지 <b>${esc(source.apt)}</b> · 전용 ${esc(String(source.area))}㎡ · 중층 이상 최저 실매물 <b>${listingUpgradeAsk(source.ask)}</b></div>`:'';
-  output.innerHTML=`${sourceSummary}${rows||'<div class="mup-empty">선택한 지역에서 조건에 맞는 단지를 찾지 못했습니다. 최근 1년 공통 거래가 3개월 이상이고, 평균 실거래 가격차가 3억 이상이며, 현재 최저 실매물 가격차가 줄어든 단지가 표시됩니다.</div>'}<div class="mup-method">선택한 지역에서 내 단지를 제외하고 같은 전용면적끼리 비교합니다. 최근 1년 중 두 단지 모두 거래가 있었던 달의 월평균 실거래 가격차를 계산하며, 1층·직거래는 제외합니다. 평균 가격차 3억 이상이고 현재 중층 이상 최저 실매물 가격차가 줄어든 단지를 축소 폭이 큰 순으로 보여줍니다. 층수는 결과에 표시하지 않습니다.</div>`;
+  output.innerHTML=`${sourceSummary}${rows||'<div class="mup-empty">선택한 지역에서 조건에 맞는 단지를 찾지 못했습니다. 최근 1년 공통 거래가 3개월 이상이고, 평균 실거래 가격차가 3억 이상이었으며, 현재 최저 실매물가가 내 단지보다 높으면서 가격 차이가 줄어든 단지가 표시됩니다.</div>'}<div class="mup-method">현재 평형의 중층 이상 최저 실매물을 기준으로 삼고, 후보 단지는 평형 제한 없이 찾습니다. 최근 1년 중 두 단지 모두 거래가 있었던 달의 단지별 월평균 실거래 가격차를 계산하며, 1층·직거래는 제외합니다. 평균 가격차 3억 이상이었고 현재 후보 단지의 최저 실매물가가 더 높으면서 가격 차이가 줄어든 경우를 축소 폭이 큰 순으로 보여줍니다. 층수는 결과에 표시하지 않습니다.</div>`;
 }
 
 async function searchListingUpgradeFromIndividual(){
@@ -9902,18 +9906,19 @@ async function searchListingUpgradeFromIndividual(){
     const source=sourceIndex.entities.values().next().value;
     if(!source)throw new Error('현재 단지에서 선택한 전용면적의 중층 이상 매물을 찾지 못했습니다.');
     source.region=regionNameByLawd(selected.lawd);
+    const sourceHistoryIndex=listingUpgradeEntityIndex(selected.lawd,sourceData.items||[]),sourceHistoryKey=listingUpgradeEntityKey(selected.lawd,source,null);
     const listingResults=await Promise.all(targets.map(async target=>({target,data:await fetchListings(target.lawd,null,{occupancy:'available',floorScope:'mid'})})));
     if(myToken!==searchToken)return;
-    const indexes=new Map([[selected.lawd,sourceIndex]]),candidates=[];let asOf=sourceData.asOf||null;
+    const indexes=new Map([[selected.lawd,sourceHistoryIndex]]),candidates=[];let asOf=sourceData.asOf||null;
     for(const {target,data:result} of listingResults){
       if(result.asOf&&(!asOf||result.asOf>asOf))asOf=result.asOf;
       // 같은 지역이면 기준 단지와 후보를 한 색인에 넣어 양쪽 거래를 모두 연결한다.
       const sameRegion=target.lawd===selected.lawd;
       const items=sameRegion?[...sourceData.items,...(result.items||[])]:result.items;
-      const index=listingUpgradeEntityIndex(target.lawd,items,area);
+      const index=listingUpgradeEntityIndex(target.lawd,items);
       indexes.set(target.lawd,index);
       for(const item of index.entities.values()){
-        if(item.entityKey===source.entityKey || (sameRegion&&selected.nid&&String(item.nid)===String(selected.nid)))continue;
+        if(item.entityKey===sourceHistoryKey || (sameRegion&&selected.nid&&String(item.nid)===String(selected.nid)))continue;
         candidates.push({...item,region:target.name});
       }
     }
@@ -9921,27 +9926,28 @@ async function searchListingUpgradeFromIndividual(){
     const monthKeys=lastMonthsYm(12).slice().reverse();
     const tradeResults=await Promise.all([...indexes.keys()].map(async lawd=>({lawd,months:await listingUpgradeTradeMonths(lawd,monthKeys)})));
     if(myToken!==searchToken)return;
-    const eligibleKeys=new Set([source.entityKey,...candidates.map(x=>x.entityKey)]),monthlyByEntity=new Map();
+    const eligibleKeys=new Set([sourceHistoryKey,...candidates.map(x=>x.entityKey)]),monthlyByEntity=new Map();
     for(const {lawd,months} of tradeResults){
       const index=indexes.get(lawd);
       if(!index)continue;
       for(const month of months)for(const trade of month.items){
         if(Number(trade.direct)>0||Number(trade.floor)===1)continue;
-        if(listingUpgradeArea(trade.area)!==area||!Number.isFinite(Number(trade.amt)))continue;
-        const key=listingUpgradeFindEntity(index,lawd,trade,area);if(!key||!eligibleKeys.has(key))continue;
+        if(!Number.isFinite(Number(trade.amt)))continue;
+        const key=listingUpgradeFindEntity(index,lawd,trade);if(!key||!eligibleKeys.has(key))continue;
         let byMonth=monthlyByEntity.get(key);if(!byMonth)monthlyByEntity.set(key,byMonth=new Map());
         let values=byMonth.get(month.ym);if(!values)byMonth.set(month.ym,values=[]);values.push(Number(trade.amt));
       }
     }
     const monthlyFor=key=>monthKeys.map(ym=>{const values=monthlyByEntity.get(key)?.get(ym)||[];return values.length?values.reduce((sum,value)=>sum+value,0)/values.length:null;});
-    const sourceMonthly=monthlyFor(source.entityKey),rows=[];
+    const sourceMonthly=monthlyFor(sourceHistoryKey),rows=[];
     for(const candidate of candidates){
       const targetMonthly=monthlyFor(candidate.entityKey),monthlyGaps=[];
       for(let i=0;i<monthKeys.length;i++)if(Number.isFinite(sourceMonthly[i])&&Number.isFinite(targetMonthly[i]))monthlyGaps.push(Math.abs(sourceMonthly[i]-targetMonthly[i]));
       if(monthlyGaps.length<3)continue;
       const averageGap=monthlyGaps.reduce((sum,gap)=>sum+gap,0)/monthlyGaps.length;
       if(averageGap<3-1e-9)continue;
-      const currentGap=Math.abs(Number(source.ask)-Number(candidate.ask)),narrowed=averageGap-currentGap;
+      if(Number(candidate.ask)<=Number(source.ask))continue;
+      const currentGap=Number(candidate.ask)-Number(source.ask),narrowed=averageGap-currentGap;
       if(narrowed>0.001)rows.push({source,target:candidate,averageGap,currentGap,narrowed,coverage:monthlyGaps.length});
     }
     rows.sort((a,b)=>b.narrowed-a.narrowed||b.averageGap-a.averageGap||a.target.ask-b.target.ask);

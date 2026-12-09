@@ -11,7 +11,7 @@ test('단지 호가 첫 화면에서 조회 전부터 갈아타기를 선택할 
   assert.match(controls,/id="listingIndividualViews"/);
   assert.match(controls,/setListingIndividualView\('complex'\)/);
   assert.match(controls,/setListingIndividualView\('upgrade'\)/);
-  assert.match(html,/#searchBox\[data-individual="true"\] #listingIndividualViews\{display:grid/);
+  assert.match(html,/#searchBox\[data-individual="true"\] #listingIndividualViews\{display:flex/);
   assert.equal(html.match(/id="listingIndividualViews"/g).length,1);
 });
 
@@ -37,8 +37,9 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
 });
 
 test('갈아타기 지역 선택은 다른 탭과 같은 알약 크기를 쓰고 같은 지역을 포함해 최대 5곳을 고른다',()=>{
-  assert.match(html,/id="listingIndividualViews" class="listing-choice-pills"/);
-  assert.doesNotMatch(html,/#listingIndividualViews button\{font-size:13px;min-height:36px\}/);
+  assert.match(html,/id="listingIndividualViews" class="listing-tab-pills" role="tablist"/);
+  assert.match(html,/\.analysis-mode-nav \[role=tab\],\.listing-tab-pills \[role=tab\]/);
+  assert.match(html,/\.analysis-mode-nav \[role=tab\]\[aria-selected=true\],\.listing-tab-pills \[role=tab\]\[aria-selected=true\]/);
   assert.match(html,/const UPGRADE_REGION_MAX=5/);
   assert.match(html,/갈아타기 지역 \(\$\{regionSel.length\}\/\$\{regionSelMax\(\)\}\)/);
   assert.match(html,/listingUpgradeRegions\.filter\(x=>x\?\.lawd&&!isAllScope\(x\.lawd\)\)/);
@@ -58,7 +59,7 @@ test('갈아타기 지역 선택은 다른 탭과 같은 알약 크기를 쓰고
   assert.equal(context.closed,undefined);
 });
 
-test('후보 비교는 급지표 없이 이름·동·전용면적으로 단지를 연결한다',()=>{
+test('후보 단지는 이름·동 기준으로 연결하고 평형이 달라도 거래를 묶는다',()=>{
   const start=html.indexOf('function listingUpgradeNameKey(');
   const end=html.indexOf('async function listingUpgradeTradeMonths(',start);
   const source=html.slice(start,end);
@@ -72,6 +73,13 @@ test('후보 비교는 급지표 없이 이름·동·전용면적으로 단지�
   ],84);
   assert.ok(ctx.listingUpgradeFindEntity(index,'41173',{apt:'별칭',umd:'비산동'},84));
   assert.equal(ctx.listingUpgradeFindEntity(index,'41173',{apt:'후보단지',umd:'비산동'},59),null);
+  const anyArea=ctx.listingUpgradeEntityIndex('41173',[
+    {apt:'후보단지',umd:'비산동',ex:84,ask:12},
+    {apt:'후보단지',umd:'비산동',ex:59,ask:9},
+  ]);
+  assert.equal(anyArea.entities.size,1);
+  assert.equal(anyArea.entities.values().next().value.ask,9);
+  assert.equal(ctx.listingUpgradeFindEntity(anyArea,'41173',{apt:'후보단지',umd:'비산동',area:84}),ctx.listingUpgradeFindEntity(anyArea,'41173',{apt:'후보단지',umd:'비산동',area:59}));
   assert.doesNotMatch(source,/tier-map|listingUpgradeTier|급지/);
 });
 
@@ -80,6 +88,7 @@ test('후보 조건은 최근 1년 월평균 가격차 3억 이상이며 현재 
   const end=html.indexOf('\nfunction ',start+10);
   const source=html.slice(start,end);
   assert.match(source,/averageGap<3/);
+  assert.match(source,/if\(Number\(candidate\.ask\)<=Number\(source\.ask\)\)continue/);
   assert.match(source,/narrowed>0\.001/);
   assert.match(source,/floorScope:'mid'/);
   assert.match(source,/Number\(trade\.direct\)>0\|\|Number\(trade\.floor\)===1/);
