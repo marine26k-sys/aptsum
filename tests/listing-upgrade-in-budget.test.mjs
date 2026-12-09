@@ -201,10 +201,12 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
   }]},output);
   assert.match(output.innerHTML,/현재 단지/);
   assert.match(output.innerHTML,/34평 \(전용 84㎡\)/);
-  assert.match(output.innerHTML,/mup-source-heading/);
-  assert.match(output.innerHTML,/mup-source-price">9\.2억/);
-  assert.ok(output.innerHTML.indexOf('mup-source-name')<output.innerHTML.indexOf('mup-source-size'));
-  assert.ok(output.innerHTML.indexOf('mup-source-size')<output.innerHTML.indexOf('mup-source-price'));
+  assert.match(output.innerHTML,/class="card-hd mup-source"/);
+  assert.match(output.innerHTML,/mup-source-badge">갈아타기 기준/);
+  assert.match(output.innerHTML,/mup-source-brand[\s\S]*아파트썸/);
+  assert.match(output.innerHTML,/<h2>현재 단지<\/h2>/);
+  assert.match(output.innerHTML,/34평 \(전용 84㎡\)[\s\S]*중층 이상 최저 실매물 <strong>9\.2억/);
+  assert.match(html,/#?\.card-hd\{[^}]*position:sticky;top:0;z-index:5/);
   assert.match(output.innerHTML,/후보 단지/);
   const candidateHeading=output.innerHTML.slice(output.innerHTML.indexOf('mup-row-heading'),output.innerHTML.indexOf('mup-row-region'));
   assert.match(candidateHeading,/mup-row-name[\s\S]*mup-row-size[\s\S]*mup-row-ask/);
