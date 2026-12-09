@@ -222,8 +222,8 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
   assert.match(output.innerHTML,/mup-source-brand[\s\S]*아파트썸/);
   assert.match(output.innerHTML,/<h2>현재 단지<\/h2>/);
   assert.match(output.innerHTML,/34평 \(전용 84㎡\)[\s\S]*mup-source-ask\">9\.2억/);
-  assert.match(output.innerHTML,/중층 이상 최저 실매물/);
-  assert.match(output.innerHTML,/네이버 실매물 기준 비교/);
+  assert.match(output.innerHTML,/mup-chip">입주가능/);
+  assert.match(output.innerHTML,/mup-chip">중층이상 실매물/);
   assert.match(html,/#?\.card-hd\{[^}]*position:sticky;top:0;z-index:5/);
   assert.match(output.innerHTML,/후보 단지/);
   const candidateHeading=output.innerHTML.slice(output.innerHTML.indexOf('mup-row-heading'),output.innerHTML.indexOf('mup-row-region'));
