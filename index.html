@@ -9901,14 +9901,13 @@ function listingUpgradePanelHTML(data){
   const source=data.individualTarget||listingNameSelected||{};
   const choice=Number(listingUpgradeAreaChoice),chosen=Number.isFinite(choice)&&choice>0?areas.find(x=>x.area===choice)||null:null;
   const areaLabel=chosen?`${chosen.py}평 (전용 ${chosen.area}㎡)`:'평형을 선택해 주세요';
-  const sourceLabel=[source.apt,source.region,source.umd].filter(Boolean).join(' · ');
   const chips=listingUpgradeRegions.map(x=>`<span class="mup-region-chip">${esc(x.name)}<button type="button" aria-label="${esc(x.name)} 제거" onclick="listingUpgradeRemoveRegion('${esc(x.lawd)}')">×</button></span>`).join('');
   const regionLabel=listingUpgradeRegions.length?regionScopeLabel(listingUpgradeRegions):'지역을 선택하세요';
   const areaPills=areas.map(item=>`<button type="button" data-area="${item.area}" aria-pressed="${Boolean(chosen&&chosen.area===item.area)}" onclick="listingUpgradeSelectArea('${item.area}')">${item.py}평</button>`).join('');
   const bands=(typeof listingUpgradePyeongBands!=='undefined'?listingUpgradePyeongBands:[]).slice().sort((a,b)=>a-b);
   const bandLabel=bands.length?bands.map(x=>`${x}평대`).join(' · '):'전체';
   const bandPills=[['all','전체'],[10,'10평대'],[20,'20평대'],[30,'30평대'],[40,'40평대'],[50,'50평대']].map(([value,label])=>{const pressed=value==='all'?!bands.length:bands.includes(value);return `<button type="button" data-band="${value}" aria-pressed="${pressed}" onclick="listingUpgradeToggleBand('${value}')">${label}</button>`;}).join('');
-  return `<section class="mup-panel" id="listingUpgradePanel"><div class="mup-panel-head"><div><h3>갈아타기</h3><p>${esc(sourceLabel)} · 선택한 평형의 최저 실매물을 기준으로, 후보 단지는 선택한 평형대 안에서 평형별로 비교합니다. 과거 1년 평균 갭이 3억 이상이었고 현재는 차이가 줄어든 더 비싼 단지를 찾습니다.</p></div></div>
+  return `<section class="mup-panel" id="listingUpgradePanel"><div class="mup-panel-head"><h3>갈아타기</h3></div>
     <div class="mup-controls">    <div class="mup-area-control"><div class="ls-hd"><span>현재 단지 평형</span><b id="listingUpgradeAreaText">${areaLabel}</b></div><div class="mup-area-pills" role="group" aria-label="현재 단지 평형">${areaPills}</div></div></div>
 <div class="mup-targets"><div class="mup-targets-title">갈아타기 지역 <span>최대 ${UPGRADE_REGION_MAX}곳 · ${listingUpgradeRegions.length}곳 선택</span></div><button type="button" class="rgpick mup-region-select" onclick="listingUpgradePickRegions()"><span>${esc(regionLabel)}</span><b>▼</b></button><div class="mup-region-chips">${chips}</div></div>
     <div class="mup-area-control"><div class="ls-hd"><span>비교할 평형대</span><b id="listingUpgradeBandText">${bandLabel}</b></div><div class="mup-area-pills" role="group" aria-label="비교할 평형대">${bandPills}</div></div>
