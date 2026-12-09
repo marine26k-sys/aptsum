@@ -75,7 +75,7 @@ test('갈아타기 지역 선택은 다른 탭과 같은 알약 크기를 쓰고
   assert.equal(context.closed,undefined);
 });
 
-test('후보 단지는 이름·동 기준으로 연결하고 평형이 달라도 거래를 묶는다',()=>{
+test('후보 단지는 이름·동과 전용면적으로 연결해 평형별로 거래를 분리한다',()=>{
   const start=html.indexOf('function listingUpgradeNameKey(');
   const end=html.indexOf('async function listingUpgradeTradeMonths(',start);
   const source=html.slice(start,end);
@@ -89,13 +89,21 @@ test('후보 단지는 이름·동 기준으로 연결하고 평형이 달라도
   ],84);
   assert.ok(ctx.listingUpgradeFindEntity(index,'41173',{apt:'별칭',umd:'비산동'},84));
   assert.equal(ctx.listingUpgradeFindEntity(index,'41173',{apt:'후보단지',umd:'비산동'},59),null);
+  const selectedSource=ctx.listingUpgradeEntityIndex('41173',[
+    {apt:'현재단지',umd:'비산동',ex:59,ask:24},
+    {apt:'현재단지',umd:'비산동',ex:84,ask:38},
+  ],59);
+  assert.equal(selectedSource.entities.size,1);
+  assert.ok(ctx.listingUpgradeFindEntity(selectedSource,'41173',{apt:'현재단지',umd:'비산동',ex:59}));
+  assert.equal(ctx.listingUpgradeFindEntity(selectedSource,'41173',{apt:'현재단지',umd:'비산동',ex:84}),null);
   const anyArea=ctx.listingUpgradeEntityIndex('41173',[
     {apt:'후보단지',umd:'비산동',ex:84,ask:12},
     {apt:'후보단지',umd:'비산동',ex:59,ask:9},
   ]);
-  assert.equal(anyArea.entities.size,1);
-  assert.equal(anyArea.entities.values().next().value.ask,9);
-  assert.equal(ctx.listingUpgradeFindEntity(anyArea,'41173',{apt:'후보단지',umd:'비산동',area:84}),ctx.listingUpgradeFindEntity(anyArea,'41173',{apt:'후보단지',umd:'비산동',area:59}));
+  assert.equal(anyArea.entities.size,2);
+  assert.equal(anyArea.entities.get(ctx.listingUpgradeFindEntity(anyArea,'41173',{apt:'후보단지',umd:'비산동',ex:84})).ask,12);
+  assert.equal(anyArea.entities.get(ctx.listingUpgradeFindEntity(anyArea,'41173',{apt:'후보단지',umd:'비산동',ex:59})).ask,9);
+  assert.notEqual(ctx.listingUpgradeFindEntity(anyArea,'41173',{apt:'후보단지',umd:'비산동',ex:84}),ctx.listingUpgradeFindEntity(anyArea,'41173',{apt:'후보단지',umd:'비산동',ex:59}));
   assert.doesNotMatch(source,/tier-map|listingUpgradeTier|급지/);
 });
 
@@ -107,9 +115,13 @@ test('후보 조건은 최근 1년 월평균 가격차 3억 이상이며 현재 
   assert.match(source,/if\(Number\(candidate\.ask\)<=Number\(source\.ask\)\)continue/);
   assert.match(source,/listingUpgradeNarrowingEligible\(narrowed\)/);
   assert.match(source,/floorScope:'mid'/);
-  assert.match(source,/Number\(trade\.direct\)>0\|\|Number\(trade\.floor\)===1/);
+  assert.match(source,/compareOneYearAverageGap\(\[\{monthly:sourceMonthly\},\{monthly:targetMonthly\}\]\)/);
+  assert.doesNotMatch(source,/Number\(trade\.floor\)===1/);
   assert.match(source,/lastMonthsYm\(73\)/);
   assert.match(source,/listingUpgradeMonthlySeries\(key,monthKeys,historyMonthKeys,monthlyByEntity\)/);
+  assert.match(source,/listingUpgradeEntityIndex\(target\.lawd,items\)/);
+  const tradeMonths=html.slice(html.indexOf('async function listingUpgradeTradeMonths('),html.indexOf('\nfunction listingUpgradePanelHTML('));
+  assert.match(tradeMonths,/mergeTradeAndPresaleForRanking\(saleItems,presaleItems,lawd\)/);
   assert.doesNotMatch(source,/공통 거래/);
 });
 
@@ -127,21 +139,48 @@ test('갈아타기 결과는 실제 갭 축소가 0.5억 이상인 단지만 포
 test('거래가 없는 달은 직전 월평균 시세를 이어 과거 1년 평균 갭을 계산한다',()=>{
   const start=html.indexOf('function listingUpgradeMonthlySeries(');
   const end=html.indexOf('\nasync function listingUpgradeTradeMonths(',start);
-  const ctx=vm.createContext({});
+  const ctx=vm.createContext({R1:x=>Math.round(x*10)/10,avgA:items=>items.length?items.reduce((sum,item)=>sum+item.amt,0)/items.length:null,ymLabel:ym=>`${ym.slice(2,4)}.${ym.slice(4)}`,priceHistoryMonths:(_trades,months)=>months,fillMonthlyChartGaps:(actual,months)=>{const values=new Map(actual.map(item=>[item.ym,item]));let previous=null;return months.flatMap(ym=>{const key=`${ym.slice(2,4)}.${ym.slice(4)}`,item=values.get(key);if(item){previous=item;return [item];}return previous?[{ym:key,avg:previous.avg,n:0,carriedFrom:previous.ym}]:[];});},markOutliers:trades=>trades.filter(item=>!item.direct)});
   vm.runInContext(html.slice(start,end),ctx);
-  const history=['202601','202602','202603','202604'];
+  const history=['202512','202601','202602','202603','202604'];
   const months=history.slice(1);
   const monthly=new Map([
-    ['source',new Map([['202601',[10]],['202603',[12]]])],
-    ['target',new Map([['202601',[14]],['202603',[15]]])],
+    ['source',[{ym:'202601',d:15,amt:10},{ym:'202603',d:15,amt:12}]],
+    ['target',[{ym:'202601',d:15,amt:14},{ym:'202603',d:15,amt:15}]],
   ]);
   const source=ctx.listingUpgradeMonthlySeries('source',months,history,monthly);
   const target=ctx.listingUpgradeMonthlySeries('target',months,history,monthly);
-  assert.deepEqual(Array.from(source),[10,12,12]);
-  assert.deepEqual(Array.from(target),[14,15,15]);
-  const monthlyGaps=Array.from(source,(price,index)=>Math.abs(price-target[index]));
-  assert.deepEqual(monthlyGaps,[4,3,3]);
-  assert.equal(monthlyGaps.reduce((sum,gap)=>sum+gap,0)/monthlyGaps.length,10/3);
+  assert.deepEqual(Array.from(source,point=>point.avg),[10,10,12,12]);
+  assert.deepEqual(Array.from(target,point=>point.avg),[14,14,15,15]);
+});
+
+test('갈아타기 평균 갭은 단지 비교와 동일한 12개월 계산이며 다른 평형을 섞지 않는다',()=>{
+  const identityStart=html.indexOf('function listingUpgradeNameKey('),identityEnd=html.indexOf('\nfunction listingUpgradeMonthlySeries(',identityStart);
+  const seriesStart=html.indexOf('function listingUpgradeMonthlySeries('),seriesEnd=html.indexOf('\nasync function listingUpgradeTradeMonths(',seriesStart);
+  const compareStart=html.indexOf('function compareOneYearAverageGap('),compareEnd=html.indexOf('\nfunction chartMulti(',compareStart);
+  const months=Array.from({length:13},(_,index)=>{const date=new Date(Date.now()+9*3600000);date.setUTCDate(1);date.setUTCMonth(date.getUTCMonth()-12+index);return date.toISOString().slice(0,7).replace('-','');});
+  const ctx=vm.createContext({
+    naverNameOf:(_lawd,name)=>name,R1:x=>Math.round(x*10)/10,avgA:items=>items.length?items.reduce((sum,item)=>sum+item.amt,0)/items.length:null,
+    ymLabel:ym=>`${ym.slice(2,4)}.${ym.slice(4)}`,priceHistoryMonths:(_trades,history)=>history,
+    fillMonthlyChartGaps:(actual,history)=>{const byMonth=new Map(actual.map(item=>[item.ym,item]));let previous=null;return history.flatMap(ym=>{const label=`${ym.slice(2,4)}.${ym.slice(4)}`,point=byMonth.get(label);if(point){previous=point;return [{...point}];}return previous?[{ym:label,avg:previous.avg,n:0}]:[];});},
+    markOutliers:trades=>trades.filter(trade=>!trade.direct),
+  });
+  vm.runInContext(html.slice(identityStart,identityEnd)+html.slice(seriesStart,seriesEnd)+html.slice(compareStart,compareEnd),ctx);
+  const listings=ctx.listingUpgradeEntityIndex('11170',[
+    {apt:'한남더힐',umd:'한남동',ex:59.99,ask:39.4},
+    {apt:'한남더힐',umd:'한남동',ex:244.98,ask:100},
+  ]);
+  const sourceKey='source',smallKey=ctx.listingUpgradeFindEntity(listings,'11170',{apt:'한남더힐',umd:'한남동',ex:59.99}),largeKey=ctx.listingUpgradeFindEntity(listings,'11170',{apt:'한남더힐',umd:'한남동',ex:244.98});
+  const trades=new Map([
+    [sourceKey,months.slice(1).map(ym=>({ym,d:'15',amt:24.8,area:59.99,apt:'올림픽파크포레온',umd:'둔촌동'}))],
+    [smallKey,months.slice(1).map(ym=>({ym,d:'15',amt:38.3,area:59.99,apt:'한남더힐',umd:'한남동'}))],
+    [largeKey,months.slice(1).map(ym=>({ym,d:'15',amt:100,area:244.98,apt:'한남더힐',umd:'한남동'}))],
+  ]);
+  const sourceSeries=ctx.listingUpgradeMonthlySeries(sourceKey,months.slice(-12),months,trades);
+  const smallSeries=ctx.listingUpgradeMonthlySeries(smallKey,months.slice(-12),months,trades);
+  const largeSeries=ctx.listingUpgradeMonthlySeries(largeKey,months.slice(-12),months,trades);
+  assert.ok(Math.abs(ctx.compareOneYearAverageGap([{monthly:sourceSeries},{monthly:smallSeries}])-13.5)<1e-9);
+  assert.ok(Math.abs(ctx.compareOneYearAverageGap([{monthly:sourceSeries},{monthly:largeSeries}])-75.2)<1e-9);
+  assert.equal(sourceSeries.length,12);
 });
 
 test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격을 보여준다',()=>{

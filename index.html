@@ -9820,45 +9820,58 @@ function listingUpgradeNameKey(value){return String(value||'').normalize('NFKC')
 function listingUpgradeArea(value){const n=Number(value);return Number.isFinite(n)&&n>0?Math.floor(n):null;}
 function listingUpgradeAliases(lawd,item){return [...new Set([item.apt,naverNameOf(lawd,item.apt,item.umd)].filter(Boolean).map(listingUpgradeNameKey))];}
 function listingUpgradeAliasKey(lawd,name,umd,area){return `${lawd}|${listingUpgradeNameKey(name)}|${listingUpgradeNameKey(umd)}|${area===null?'*':area}`;}
-function listingUpgradeEntityKey(lawd,item,area){const canonical=naverNameOf(lawd,item.apt,item.umd)||item.apt;return listingUpgradeAliasKey(lawd,canonical,item.umd,area===null?'*':area);}
+function listingUpgradeEntityKey(lawd,item,area){const canonical=naverNameOf(lawd,item.apt,item.umd)||item.apt,itemArea=area===null?listingUpgradeArea(item.ex??item.area):listingUpgradeArea(area);return listingUpgradeAliasKey(lawd,canonical,item.umd,itemArea);}
 function listingUpgradeEntityIndex(lawd,items,area=null){
   const areaScope=listingUpgradeArea(area);
   const entities=new Map(),aliases=new Map();
   for(const item of items||[]){
     const itemArea=listingUpgradeArea(item.ex??item.area);
     if(itemArea===null||(areaScope!==null&&itemArea!==areaScope)||!(Number(item.ask)>0))continue;
-    const key=listingUpgradeEntityKey(lawd,item,areaScope),previous=entities.get(key);
+    const keyArea=areaScope??itemArea,key=listingUpgradeEntityKey(lawd,item,keyArea),previous=entities.get(key);
     if(!previous||Number(item.ask)<Number(previous.ask))entities.set(key,{...item,lawd,area:itemArea,entityKey:key});
     for(const name of listingUpgradeAliases(lawd,item)){
-      const alias=listingUpgradeAliasKey(lawd,name,item.umd,areaScope),known=aliases.get(alias);
+      const alias=listingUpgradeAliasKey(lawd,name,item.umd,keyArea),known=aliases.get(alias);
       aliases.set(alias,known===undefined||known===key?key:null);
     }
   }
   return {entities,aliases,areaScope};
 }
 function listingUpgradeFindEntity(index,lawd,item,area){
-  const scope=index.areaScope===null?null:listingUpgradeArea(area??index.areaScope);
-  if(scope!==index.areaScope)return null;
-  for(const name of listingUpgradeAliases(lawd,item)){const key=index.aliases.get(listingUpgradeAliasKey(lawd,name,item.umd,index.areaScope));if(key)return key;}
+  const itemArea=listingUpgradeArea(area??item.ex??item.area);
+  if(itemArea===null||(index.areaScope!==null&&itemArea!==index.areaScope))return null;
+  const scope=index.areaScope===null?itemArea:index.areaScope;
+  for(const name of listingUpgradeAliases(lawd,item)){const key=index.aliases.get(listingUpgradeAliasKey(lawd,name,item.umd,scope));if(key)return key;}
   return null;
 }
 function listingUpgradeMonthlySeries(key,months,historyMonths,monthlyByEntity){
-  const actual=monthlyByEntity.get(key)||new Map(),wanted=new Set(months),series=[];
-  let previous=null;
-  for(const ym of historyMonths){
-    const values=actual.get(ym);
-    if(values?.length)previous=Math.round(values.reduce((sum,value)=>sum+value,0)/values.length*10)/10;
-    if(wanted.has(ym))series.push(previous);
-  }
-  return series;
+  const trades=monthlyByEntity.get(key)||[];
+  if(!trades.length)return [];
+  const clean=markOutliers(trades.map(trade=>({...trade})),priceHistoryMonths(trades,historyMonths));
+  const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10),validToday=trade=>{
+    const ym=String(trade.ym||''),day=Number(trade.d);
+    if(!/^\d{6}$/.test(ym)||!Number.isInteger(day)||day<1||day>31)return false;
+    const date=Date.UTC(Number(ym.slice(0,4)),Number(ym.slice(4,6))-1,day),label=new Date(date).toISOString().slice(0,10);
+    return label===`${ym.slice(0,4)}-${ym.slice(4,6)}-${String(day).padStart(2,'0')}`&&label<=today;
+  };
+  const graphHistory=clean.filter(trade=>!trade.direct&&validToday(trade));
+  const graphMonths=[...new Set([...months,...graphHistory.filter(trade=>trade.ym<=months.at(-1)).map(trade=>trade.ym)])].sort();
+  return fillMonthlyChartGaps(graphMonths.map(ym=>{
+    const monthTrades=graphHistory.filter(trade=>trade.ym===ym);
+    return monthTrades.length?{ym:ymLabel(ym),avg:R1(avgA(monthTrades)),n:monthTrades.length}:null;
+  }).filter(Boolean),graphMonths).filter(point=>months.some(ym=>ymLabel(ym)===point.ym));
 }
 async function listingUpgradeTradeMonths(lawd,months){
   const cacheKey=`${lawd}|${months.join(',')}`;
   if(listingUpgradeCache.history.has(cacheKey))return listingUpgradeCache.history.get(cacheKey);
   const rows=Array(months.length);let next=0;
   const worker=async()=>{while(next<months.length){const i=next++,ym=months[i];try{
-    const response=await fetch(`/data/analyze/${encodeURIComponent(lawd)}/${ym}.json`,{cache:'default',signal:searchAbortController?.signal});
-    if(response.ok){const data=await response.json();rows[i]={ym,items:Array.isArray(data.items)?data.items:[]};}else rows[i]={ym,items:[]};
+    const [saleResponse,presaleResponse]=await Promise.all([
+      fetch(`/data/analyze/${encodeURIComponent(lawd)}/${ym}.json`,{cache:'default',signal:searchAbortController?.signal}),
+      fetch(`/data/presale/${encodeURIComponent(lawd)}/${ym}.json`,{cache:'default',signal:searchAbortController?.signal}).catch(error=>{if(error.name==='AbortError')throw error;return null;}),
+    ]);
+    const saleData=saleResponse?.ok?await saleResponse.json():null,presaleData=presaleResponse?.ok?await presaleResponse.json():null;
+    const saleItems=Array.isArray(saleData?.items)?saleData.items:[],presaleItems=Array.isArray(presaleData?.items)?presaleData.items:[];
+    rows[i]={ym,items:mergeTradeAndPresaleForRanking(saleItems,presaleItems,lawd)};
   }catch(error){if(error.name==='AbortError')throw error;rows[i]={ym,items:[]};}}};
   await Promise.all(Array.from({length:Math.min(5,months.length)},worker));
   listingUpgradeCache.history.set(cacheKey,rows);return rows;
@@ -9903,7 +9916,7 @@ function renderListingUpgrade(data,output=document.getElementById('listingUpgrad
   const rows=(data.rows||[]).map((row,index)=>`<article class="mup-row"><div class="rk"><span class="no${index<3?' top3':''}">${index+1}</span><span class="nm"><span class="mup-row-heading"><span class="mup-row-name">${listingNameHTML({apt:row.target.apt,umd:row.target.umd,lawd:row.target.lawd,gu:row.target.region,url:row.target.url},true)}</span><b class="mup-row-ask">${listingUpgradeAsk(row.target.ask)}</b></span><small class="mup-row-region">${esc(row.target.region)} ${esc(row.target.umd||'')} · ${Math.round(Number(row.target.py)||Number(row.target.area)/3.3058)}평 (전용 ${esc(String(row.target.area??row.target.ex))}㎡)</small></span></div><div class="mup-row-gap"><span>과거 1년 평균 갭 ${listingUpgradePrice(row.averageGap)} → 현재 갭 ${listingUpgradePrice(row.currentGap)}</span><b>갭 ${listingUpgradePrice(row.narrowed)} 축소</b></div></article>`).join('');
   const source=data.source;
   const sourceSummary=source?`<div class="mup-source">현재 단지 <b>${esc(source.apt)}</b> · 전용 ${esc(String(source.area))}㎡ · 중층 이상 최저 실매물 <b>${listingUpgradeAsk(source.ask)}</b></div>`:'';
-  output.innerHTML=`${sourceSummary}${rows||'<div class="mup-empty">조건에 맞는 단지가 없습니다. 과거 1년 평균 갭 3억 이상, 현재 최저 실매물가가 더 높은 단지 중 갭이 0.5억 이상 줄어든 경우만 표시합니다.</div>'}<div class="mup-method">현재 평형의 중층 이상 최저 실매물을 기준으로 삼고, 후보 단지는 평형 제한 없이 찾습니다. 과거 1년 동안 두 단지의 월평균 실거래 시세 차이를 월별로 계산해 평균 갭을 구합니다. 거래가 없는 달은 단지 분석과 같이 직전 확인된 월평균 시세를 이어 계산하며, 1층·직거래는 제외합니다. 과거 평균 갭이 3억 이상이고 현재 후보 단지의 최저 실매물가가 더 높으며 갭이 0.5억 이상 줄어든 단지만 축소 폭이 큰 순으로 보여줍니다. 층수는 결과에 표시하지 않습니다.</div>`;
+  output.innerHTML=`${sourceSummary}${rows||'<div class="mup-empty">조건에 맞는 단지가 없습니다. 과거 1년 평균 갭 3억 이상, 현재 최저 실매물가가 더 높은 단지 중 갭이 0.5억 이상 줄어든 경우만 표시합니다.</div>'}<div class="mup-method">현재 평형의 중층 이상 최저 실매물을 기준으로 삼고, 후보 단지는 평형 제한 없이 평형별로 비교합니다. 과거 1년 동안 두 단지의 월별 평균 실거래 가격 차이를 단지 비교 탭과 같은 12개월 기준으로 계산합니다. 거래가 없는 달은 직전 월평균 시세를 이어 표시하며 직거래·저가 이상치는 제외합니다. 과거 평균 갭이 3억 이상이고 현재 후보 단지의 최저 실매물가가 더 높으며 갭이 0.5억 이상 줄어든 단지만 축소 폭이 큰 순으로 보여줍니다. 층수는 결과에 표시하지 않습니다.</div>`;
 }
 
 async function searchListingUpgradeFromIndividual(){
@@ -9925,7 +9938,7 @@ async function searchListingUpgradeFromIndividual(){
     const source=sourceIndex.entities.values().next().value;
     if(!source)throw new Error('현재 단지에서 선택한 전용면적의 중층 이상 매물을 찾지 못했습니다.');
     source.region=regionNameByLawd(selected.lawd);
-    const sourceHistoryIndex=listingUpgradeEntityIndex(selected.lawd,sourceData.items||[]),sourceHistoryKey=listingUpgradeEntityKey(selected.lawd,source,null);
+    const sourceHistoryIndex=listingUpgradeEntityIndex(selected.lawd,sourceData.items||[],area),sourceHistoryKey=listingUpgradeEntityKey(selected.lawd,source,area);
     const listingResults=await Promise.all(targets.map(async target=>({target,data:await fetchListings(target.lawd,null,{occupancy:'available',floorScope:'mid'})})));
     if(myToken!==searchToken)return;
     const indexes=new Map([[selected.lawd,sourceHistoryIndex]]),candidates=[];let asOf=sourceData.asOf||null;
@@ -9950,24 +9963,21 @@ async function searchListingUpgradeFromIndividual(){
       const index=indexes.get(lawd);
       if(!index)continue;
       for(const month of months)for(const trade of month.items){
-        if(Number(trade.direct)>0||Number(trade.floor)===1)continue;
         if(!Number.isFinite(Number(trade.amt)))continue;
         const key=listingUpgradeFindEntity(index,lawd,trade);if(!key||!eligibleKeys.has(key))continue;
-        let byMonth=monthlyByEntity.get(key);if(!byMonth)monthlyByEntity.set(key,byMonth=new Map());
-        let values=byMonth.get(month.ym);if(!values)byMonth.set(month.ym,values=[]);values.push(Number(trade.amt));
+        let entityTrades=monthlyByEntity.get(key);if(!entityTrades)monthlyByEntity.set(key,entityTrades=[]);
+        entityTrades.push({...trade,ym:month.ym,amt:Number(trade.amt)});
       }
     }
     const monthlyFor=key=>listingUpgradeMonthlySeries(key,monthKeys,historyMonthKeys,monthlyByEntity);
     const sourceMonthly=monthlyFor(sourceHistoryKey),rows=[];
     for(const candidate of candidates){
-      const targetMonthly=monthlyFor(candidate.entityKey),monthlyGaps=[];
-      for(let i=0;i<monthKeys.length;i++)if(Number.isFinite(sourceMonthly[i])&&Number.isFinite(targetMonthly[i]))monthlyGaps.push(Math.abs(sourceMonthly[i]-targetMonthly[i]));
-      if(monthlyGaps.length<3)continue;
-      const averageGap=monthlyGaps.reduce((sum,gap)=>sum+gap,0)/monthlyGaps.length;
+      const targetMonthly=monthlyFor(candidate.entityKey),averageGap=compareOneYearAverageGap([{monthly:sourceMonthly},{monthly:targetMonthly}]);
+      if(!Number.isFinite(averageGap))continue;
       if(averageGap<3-1e-9)continue;
       if(Number(candidate.ask)<=Number(source.ask))continue;
       const currentGap=Number(candidate.ask)-Number(source.ask),narrowed=averageGap-currentGap;
-      if(listingUpgradeNarrowingEligible(narrowed))rows.push({source,target:candidate,averageGap,currentGap,narrowed,coverage:monthlyGaps.length});
+      if(listingUpgradeNarrowingEligible(narrowed))rows.push({source,target:candidate,averageGap,currentGap,narrowed,coverage:12});
     }
     rows.sort((a,b)=>b.narrowed-a.narrowed||b.averageGap-a.averageGap||a.target.ask-b.target.ask);
     renderListingUpgrade({rows,source,asOf},output);
