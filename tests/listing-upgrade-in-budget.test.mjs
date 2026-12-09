@@ -190,6 +190,7 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
   const output={innerHTML:''};
   const ctx=vm.createContext({
     listingNameHTML:item=>item.apt,
+    listingLinkLegend:()=>'<div>단지명 옆 아이콘을 누르면 네이버 실매물 바로 보기</div>',
     esc:value=>String(value),
     document:{getElementById:()=>output},
   });
@@ -205,6 +206,9 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
   assert.ok(output.innerHTML.indexOf('mup-source-name')<output.innerHTML.indexOf('mup-source-size'));
   assert.ok(output.innerHTML.indexOf('mup-source-size')<output.innerHTML.indexOf('mup-source-price'));
   assert.match(output.innerHTML,/후보 단지/);
+  const candidateHeading=output.innerHTML.slice(output.innerHTML.indexOf('mup-row-heading'),output.innerHTML.indexOf('mup-row-region'));
+  assert.match(candidateHeading,/mup-row-name[\s\S]*mup-row-size[\s\S]*mup-row-ask/);
+  assert.match(output.innerHTML,/단지명 옆 아이콘을 누르면 네이버 실매물 바로 보기/);
   assert.match(output.innerHTML,/3\.7억/);
   assert.match(output.innerHTML,/1\.1억/);
   assert.match(output.innerHTML,/갭 2\.6억 축소/);
