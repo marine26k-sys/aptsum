@@ -5,14 +5,14 @@ import vm from 'node:vm';
 
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 
-test('갈아타기는 별도 탭이나 별도 경로 없이 단지 호가 결과에 통합된다',()=>{
+test('단지 호가 첫 화면에서 조회 전부터 갈아타기를 선택할 수 있다',()=>{
   assert.doesNotMatch(html,/id="tabLMUP"|listingupgrade|\/move-up/);
-  const start=html.indexOf('function renderListingBudget(d,limit=100){');
-  const end=html.indexOf('\nfunction renderLongPeak(d){',start);
-  const render=html.slice(start,end);
-  assert.match(render,/listing-individual-pills/);
-  assert.match(render,/setListingIndividualView\('upgrade'\)/);
-  assert.match(render,/d\.individual&&listingIndividualView==='upgrade' \? `\$\{individualViewPills\}\$\{listingUpgradePanelHTML\(d\)\}`/);
+  const controls=html.slice(html.indexOf('id="searchBox"'),html.indexOf('id="listingOccupancyFilters"'));
+  assert.match(controls,/id="listingIndividualViews"/);
+  assert.match(controls,/setListingIndividualView\('complex'\)/);
+  assert.match(controls,/setListingIndividualView\('upgrade'\)/);
+  assert.match(html,/#searchBox\[data-individual="true"\] #listingIndividualViews\{display:grid/);
+  assert.equal(html.match(/id="listingIndividualViews"/g).length,1);
 });
 
 test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여러 비교 지역을 보여준다',()=>{
