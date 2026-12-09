@@ -10084,7 +10084,7 @@ function syncListingTrendUpload(choices){
   el.value=listingTrendUploadId;
 
 }
-function listingTrendSnapshotRows(current,snapshots,ls,lawd,gu,continuous=false,direction='down',minHouseholds=LISTING_MIN_HH,includeAll=false,historyKey=listingTypeHistoryKey){
+function listingTrendSnapshotRows(current,snapshots,ls,lawd,gu,continuous=false,direction='down',minHouseholds=LISTING_MIN_HH,includeAll=false,historyKey=listingTypeHistoryKey,includeStable=false){
   const idx=snapshots.findIndex(s=>s.uploadId===current.uploadId);
   if(idx<1)return [];
   const previousUploadId=snapshots[idx-1].uploadId,byType=new Map();
@@ -10103,7 +10103,7 @@ function listingTrendSnapshotRows(current,snapshots,ls,lawd,gu,continuous=false,
     const baseline=listingPreviousPricePoint(points,now.ask);
     if(!baseline)continue;
     const change=direction==='all'?Math.abs(now.ask-baseline.ask):direction==='up'?now.ask-baseline.ask:baseline.ask-now.ask;
-    if((!includeAll&&change+1e-9<0.005)||(!includeAll&&direction!=='all'&&!(change>0))||!(baseline.ask>0)||change/baseline.ask>=0.25-1e-9)continue;
+    if((!includeAll&&!includeStable&&change+1e-9<0.005)||(!includeAll&&direction!=='all'&&!(change>0))||!(baseline.ask>0)||change/baseline.ask>=0.25-1e-9)continue;
     if(continuous && (!older || older.uploadId!==snapshots[idx-2]?.uploadId || !(direction==='up' ? older.ask<prev.ask && prev.ask<now.ask : older.ask>prev.ask && prev.ask>now.ask)))continue;
     rows.push({...item,lawd,gu,previousPricePoint:baseline,prevAsk:baseline.ask,drop:+change.toFixed(6),dropPct:change/baseline.ask*100,points});
   }
@@ -10854,7 +10854,8 @@ async function searchListingTab(myToken, lawd, tabMode, silentScroll){
         const selectedId=targets[0].items[0]?.nid;
         const productionCurrent={...current,items:listingTrendProductionItems(current.items)};
         const productionSnapshots=snapshots.map(snapshot=>({...snapshot,items:listingTrendProductionItems(snapshot.items)}));
-        d.individualTrend=listingTrendSnapshotRows(productionCurrent,productionSnapshots,null,targets[0].lawd,targets[0].name,false,'all',LISTING_BUDGET_MIN_HH,false,listingTrendProductionKey).filter(x=>String(x.nid)===String(selectedId));
+        // 개별 단지 분석은 호가가 변하지 않아도 최근 이력이 있으면 그래프를 제공한다.
+        d.individualTrend=listingTrendSnapshotRows(productionCurrent,productionSnapshots,null,targets[0].lawd,targets[0].name,false,'all',LISTING_BUDGET_MIN_HH,false,listingTrendProductionKey,true).filter(x=>String(x.nid)===String(selectedId));
       }catch(error){if(error.auth)throw error;d.individualTrendError=true;}
     }
     if(myToken!==searchToken)return;
