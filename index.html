@@ -50,15 +50,13 @@ try {
   .complex-mode-nav{display:none}
   html.complex-mode .complex-mode-nav{display:flex}
   .analysis-mode-nav{display:none}
-  html.region-ranking-mode .analysis-mode-nav,html.undervalue-mode .analysis-mode-nav{display:flex}
+  html.region-ranking-mode .analysis-mode-nav,html.undervalue-mode .analysis-mode-nav,html.newhigh-mode .analysis-mode-nav{display:flex}
   .analysis-mode-nav [role=tablist],.listing-tab-pills{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
   .analysis-mode-nav [role=tab],.listing-tab-pills [role=tab]{display:block;flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;text-decoration:none;cursor:pointer}
   .analysis-mode-nav [role=tab][aria-selected=true],.listing-tab-pills [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
-  .newhigh-mode-nav{display:none}
-  html.newhigh-mode .newhigh-mode-nav{display:flex}
-  .newhigh-mode-nav [role=tablist]{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
-  .newhigh-mode-nav [role=tab]{flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;cursor:pointer}
-  .newhigh-mode-nav [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
+  #newHighModePicker{display:none}
+  html.region-ranking-mode #newHighModePicker,html.newhigh-mode #newHighModePicker{display:flex}
+  html.newhigh-mode #regionRankPicker{display:none}
   html.analysis-page #mainUtilityBar,html.analysis-page .channels-links{display:none!important}
   html.analysis-page #contactCard,html.analysis-page .tabs,html.analysis-page .ad-banner,html.analysis-page .coupang-ad{display:none}
   .analysis-back{display:none;position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#fff;text-decoration:none;width:36px;height:36px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(255,255,255,.12);align-items:center;justify-content:center}
@@ -1049,8 +1047,6 @@ try {
       <button id="uvShortBtn" type="button" role="tab" data-track-tab="tabUVShort" aria-selected="false" onclick="chooseUndervalueMode('shortval')">단기</button>
       <button id="uvInversionBtn" type="button" role="tab" data-track-tab="tabUVInversion" aria-selected="false" onclick="chooseUndervalueMode('inversion')">평형 비교</button>
     </div>
-  </nav>
-  <nav class="apartment-stats-nav newhigh-mode-nav" aria-label="신고가 보기 선택">
     <div id="newHighModePicker" role="tablist" aria-label="신고가 보기 선택">
       <button id="newHighRecentBtn" type="button" role="tab" data-track-tab="tabNH" aria-selected="true" onclick="chooseNewHighView(false)">신고가 (1개월 이내)</button>
       <button id="newHighAlertBtn" type="button" role="tab" data-track-tab="tabNH7" aria-selected="false" onclick="chooseNewHighView(true)">신고가 (7일 이내)</button>
@@ -1103,7 +1099,6 @@ try {
       <div class="tab-grp-tabs">
           <a class="tab" id="tabC" href="/complex"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>단지 분석</a>
           <a class="tab" id="tabR" href="/rank"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.3-7-11.5A7 7 0 0 1 19 9.5C19 14.7 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>단지 랭킹</a>
-          <a class="tab" id="tabNH" href="/high"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>신고가</a>
       </div>
     </div>
     <div class="tab-grp">
@@ -3330,8 +3325,7 @@ function setMode(m, fromRestore){
 
   document.getElementById('searchBox').style.display = '';
   document.getElementById('tabC').classList.toggle('on', m==='complex');
-  document.getElementById('tabR').classList.toggle('on', m==='region');
-  document.getElementById('tabNH').classList.toggle('on', m==='newhigh');
+  document.getElementById('tabR').classList.toggle('on', m==='region'||m==='newhigh');
   document.getElementById('tabNL').classList.toggle('on', m==='newlow');
   document.getElementById('tabLTR').classList.toggle('on', m==='longtermrise');
   document.getElementById('tabJLTR').classList.toggle('on', m==='jeonselongtermrise');
