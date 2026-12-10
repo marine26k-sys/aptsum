@@ -63,7 +63,8 @@ try {
   .new-deal-main{display:flex;align-items:flex-start;gap:10px;min-width:0;font-size:12px}
   .new-deal-main>.no{flex:none}
   .new-deal-main>.nm{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0;font-size:12px;font-weight:500}
-  .new-deal-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px;min-width:0}
+  .new-deal-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-width:0}
+  .new-deal-left-stack{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
   .new-deal-heading .nm-title{min-width:0;overflow:hidden;color:var(--navy);font-size:12px;font-weight:500;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
   .new-deal-price-stack{display:flex;flex:none;flex-direction:column;align-items:flex-end;gap:3px;min-width:0}
   .new-deal-price-stack .new-deal-area-badge{flex:none}
@@ -9143,7 +9144,7 @@ function renderNewDeals(d){
     const area=Math.floor(Number(x.area)||0);
     const address=[x.sido,x.gu,x.umd].filter(Boolean).join(' ');
     return `<div class="new-deal-item">
-      <div class="new-deal-main"><span class="no${i<3?' top3':''}">${i+1}</span><span class="nm"><span class="new-deal-heading"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span>${x.isNewHigh?'<span class="new-deal-high-badge">신고가</span>':''}</span><span class="new-deal-price-stack"><span class="val">${Number(x.amt).toFixed(1)}억</span><span class="new-deal-badge new-deal-area-badge">${esc(x.py||areaToPy(area))}평 · 전용 ${area}㎡</span></span></span><small class="new-deal-location">${esc(address)}</small><div class="new-deal-badges"><span class="new-deal-badge">${x.floor?`${esc(x.floor)}층`:'층 정보 없음'}</span><span class="new-deal-badge">계약 ${esc(contractDate)}</span></div></span></div>
+      <div class="new-deal-main"><span class="no${i<3?' top3':''}">${i+1}</span><span class="nm"><span class="new-deal-heading"><span class="new-deal-left-stack"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span>${x.isNewHigh?'<span class="new-deal-high-badge">신고가</span>':''}</span><small class="new-deal-location">${esc(address)}</small></span><span class="new-deal-price-stack"><span class="val">${Number(x.amt).toFixed(1)}억</span><span class="new-deal-badge new-deal-area-badge">${esc(x.py||areaToPy(area))}평 · 전용 ${area}㎡</span></span></span><div class="new-deal-badges"><span class="new-deal-badge">${x.floor?`${esc(x.floor)}층`:'층 정보 없음'}</span><span class="new-deal-badge">계약 ${esc(contractDate)}</span></div></span></div>
       <table class="new-deal-comparisons"><thead><tr><th>기준</th><th>기준가</th><th>변동</th></tr></thead><tbody>${newDealChangeHTML('전고점',x.amt,x.previousPeak)}${newDealChangeHTML('직전 거래',x.amt,x.previousDeal)}</tbody></table>
     </div>`;
   }).join(''):allItems.length?`<div class="rng new-deals-empty-filter">오늘 발표된 거래 ${allItems.length}건이 있지만, 선택한 ${band}평대 거래는 없습니다. <button type="button" onclick="setNewDealsPyBand('all')">전체 평형 보기</button></div>`:'<div class="rng" style="padding:16px 4px">오늘 발표된 거래가 없습니다.</div>';
