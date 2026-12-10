@@ -18,14 +18,14 @@ export const config = { path: "/api/tab-clicks" };
 
 // index.html 탭 id — 여기 없는 값은 버린다(아무 문자열이나 쌓이지 않도록)
 export const TAB_IDS = [
-  "tabC", "tabCmp", "tabRComplex", "tabRPrice", "tabUVAnnual", "tabUVShort", "tabUVInversion",
+  "tabC", "tabCmp", "tabRComplex", "tabRPrice", "tabUVAnnual", "tabUVShort", "tabUVInversion", "tabNewDeals",
   "tabCY", "tabTM", "tabSL", "tabSub",
   "tabR", "tabV", "tabGap",
   "tabNH", "tabLTR", "tabJLTR", "tabRegionalChange",
   "tabUV",
   "tabLPL", "tabLIC", "tabLBG", "tabLFAV", "tabLUR", "tabLTRD", "tabLGAP", "tabLASK",
   "tabNL", "tabNH7", "tabPBR",
-  "tabApply", "tabBusiness", "tabMoveIn", "tabREBPrices", "tabREBWeeklyIndex",
+  "tabApply", "tabBusiness", "tabFreeMaterials", "tabMoveIn", "tabREBPrices", "tabREBWeeklyIndex",
 ];
 const TAB_SET = new Set(TAB_IDS);
 // 한 메뉴 아래 선택지가 있는 탭은 메뉴 단위 한 항목으로 센다.
