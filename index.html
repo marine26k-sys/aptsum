@@ -65,6 +65,9 @@ try {
   .new-deal-main>.nm{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0;font-size:12px;font-weight:500}
   .new-deal-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px;min-width:0}
   .new-deal-heading .nm-title{min-width:0;overflow:hidden;color:var(--navy);font-size:12px;font-weight:500;line-height:1.2;text-overflow:ellipsis;white-space:nowrap}
+  .new-deal-high-badge{display:inline-flex;align-items:center;margin-left:4px;padding:1px 5px;border-radius:999px;background:#fff0f0;color:#c62828;font-size:9px;font-weight:800;line-height:1.35;vertical-align:1px;white-space:nowrap}
+  .new-deals-empty-filter{padding:16px 4px;line-height:1.6}
+  .new-deals-empty-filter button{margin:8px 0 0;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:11px;font-weight:800;cursor:pointer}
   .new-deal-main .val{flex:none;color:var(--teal);font-size:12px;font-weight:700;white-space:nowrap}
   .new-deal-location{display:block;color:var(--sub);font-size:10px;line-height:1.3}
   .new-deal-badges{display:flex;flex-wrap:nowrap;gap:4px;margin-top:2px;min-width:0;white-space:nowrap}
@@ -1922,7 +1925,10 @@ async function initFromURL(){
       }else{
         try{sel.value=localStorage.getItem('apc:newDealsRegion')||'';}catch(e){sel.value='';}
       }
-      if(sel.value){const opt=[...sel.options].find(o=>o.value===sel.value);regionSel=opt?[{lawd:sel.value,name:opt.textContent}]:[];saveRegionSel();}
+      // 공유 URL의 시·도/시 전체 코드는 실제 법정동 코드가 아니다. 이를 regionSel에 넣으면
+      // 검색이 가상 코드 하나로 요청되어 결과가 0건이 된다. 전체 범위는 빈 지역 선택으로 두고
+      // search()가 lawdsOfScope()로 실제 구·군 코드에 펼치게 한다.
+      if(sel.value&&!isAllScope(sel.value)){const opt=[...sel.options].find(o=>o.value===sel.value);regionSel=opt?[{lawd:sel.value,name:opt.textContent}]:[];saveRegionSel();}
       syncRegionPickBtn();
     }
     // 무료체험 진입은 강남구 결과부터 바로 보여준다. 구독 인증 상태에서는 기존처럼
@@ -4131,6 +4137,7 @@ function collectedDayKST(value){
 }
 function analyzeNewDeals(all, now=Date.now()){
   const today=collectedDayKST(now), groups=new Map();
+  const newHighKeys=new Set(analyzeNewHigh(all,lastMonthsYm(73),false,[0,100]).newHigh.map(x=>JSON.stringify([x.apt,x.umd,String(Math.floor(Number(x.area)||0)),x.gu||'',x.date,x.amt])));
   for(const t of all){
     const key=`${t.apt}|${t.umd}|${exclusiveAreaKey(t)}|${t.gu||''}`;
     const list=groups.get(key)||[];list.push(t);groups.set(key,list);
@@ -4144,7 +4151,9 @@ function analyzeNewDeals(all, now=Date.now()){
       const previousDeal=previous.reduce((latest,t)=>!latest||`${t.ym}${String(t.d||'').padStart(2,'0')}`>`${latest.ym}${String(latest.d||'').padStart(2,'0')}`?t:latest,null);
       const previousPeak=previous.reduce((top,t)=>!top||t.amt>top.amt?t:top,null);
       const [apt,umd,area,gu]=key.split('|');
+      const highDate=`${ymLabel(trade.ym)}.${String(trade.d||'').padStart(2,'0')}`;
       rows.push({...trade,apt,umd,areaKey:area,gu:gu||trade.gu||null,
+        isNewHigh:!trade.direct&&newHighKeys.has(JSON.stringify([apt,umd,String(Math.floor(Number(area)||0)),gu||'',highDate,trade.amt])),
         previousPeak:previousPeak?{amt:previousPeak.amt,date:`${ymLabel(previousPeak.ym)}.${String(previousPeak.d).padStart(2,'0')}`,floor:previousPeak.floor}:null,
         previousDeal:previousDeal?{amt:previousDeal.amt,date:`${ymLabel(previousDeal.ym)}.${String(previousDeal.d).padStart(2,'0')}`,floor:previousDeal.floor}:null
       });
@@ -9109,10 +9118,10 @@ function renderNewDeals(d){
     const area=Math.floor(Number(x.area)||0);
     const address=[x.sido,x.gu,x.umd].filter(Boolean).join(' ');
     return `<div class="new-deal-item">
-      <div class="new-deal-main"><span class="no${i<3?' top3':''}">${i+1}</span><span class="nm"><span class="new-deal-heading"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span></span><span class="val">${Number(x.amt).toFixed(1)}억</span></span><small class="new-deal-location">${esc(address)}</small><div class="new-deal-badges"><span class="new-deal-badge">${esc(x.py||areaToPy(area))}평 · 전용 ${area}㎡</span><span class="new-deal-badge">${x.floor?`${esc(x.floor)}층`:'층 정보 없음'}</span><span class="new-deal-badge">계약 ${esc(contractDate)}</span></div></span></div>
+      <div class="new-deal-main"><span class="no${i<3?' top3':''}">${i+1}</span><span class="nm"><span class="new-deal-heading"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span>${x.isNewHigh?'<span class="new-deal-high-badge">신고가</span>':''}</span><span class="val">${Number(x.amt).toFixed(1)}억</span></span><small class="new-deal-location">${esc(address)}</small><div class="new-deal-badges"><span class="new-deal-badge">${esc(x.py||areaToPy(area))}평 · 전용 ${area}㎡</span><span class="new-deal-badge">${x.floor?`${esc(x.floor)}층`:'층 정보 없음'}</span><span class="new-deal-badge">계약 ${esc(contractDate)}</span></div></span></div>
       <table class="new-deal-comparisons"><thead><tr><th>기준</th><th>기준가</th><th>변동</th></tr></thead><tbody>${newDealChangeHTML('전고점',x.amt,x.previousPeak)}${newDealChangeHTML('직전 거래',x.amt,x.previousDeal)}</tbody></table>
     </div>`;
-  }).join(''):'<div class="rng" style="padding:16px 4px">오늘 발표된 거래가 없습니다.</div>';
+  }).join(''):allItems.length?`<div class="rng new-deals-empty-filter">오늘 발표된 거래 ${allItems.length}건이 있지만, 선택한 ${band}평대 거래는 없습니다. <button type="button" onclick="setNewDealsPyBand('all')">전체 평형 보기</button></div>`:'<div class="rng" style="padding:16px 4px">오늘 발표된 거래가 없습니다.</div>';
   const regionName=d.scopeLabel||sel.options[sel.selectedIndex]?.textContent||'지역';
   const total=d._molitPage?.total??items.length;
   const html=`<div class="card"><div class="card-hd">${hdTop('신규 거래')}<h2>${esc(shortRegionLabel(regionName))}</h2><div class="meta">${esc(d.today||collectedDayKST(Date.now()))} · 오늘 국토부 발표 거래 ${total}건</div></div><div class="sec"><h3>오늘 발표된 거래</h3>${list}</div></div><div class="src-note">전고점과 직전 거래는 같은 단지·전용면적 기준입니다. 국토교통부 공개 자료에서 오늘 새로 확인된 거래를 표시합니다.</div>`;
