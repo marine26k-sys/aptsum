@@ -51,6 +51,7 @@ try {
   html.complex-mode .complex-mode-nav{display:flex}
   .analysis-mode-nav{display:none}
   html.region-ranking-mode .analysis-mode-nav,html.undervalue-mode .analysis-mode-nav,html.newhigh-mode .analysis-mode-nav,html.newdeals-mode .analysis-mode-nav{display:flex}
+  html.newhigh-week-mode .analysis-mode-nav{display:none}
   .analysis-mode-nav [role=tablist],.listing-tab-pills{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
   .analysis-mode-nav [role=tab],.listing-tab-pills [role=tab]{display:block;flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;text-decoration:none;cursor:pointer}
   .analysis-mode-nav [role=tab][aria-selected=true],.listing-tab-pills [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
@@ -1681,6 +1682,7 @@ function syncNewHighModePicker(){
   const isNewDealsView=isNewHigh||mode==='newdeals';
   document.documentElement.classList.toggle('newhigh-mode',isNewHigh);
   document.documentElement.classList.toggle('newdeals-mode',isNewDealsView);
+  document.documentElement.classList.toggle('newhigh-week-mode',isNewHigh&&newHighWeekOnly);
   const picker=document.getElementById('newDealsModePicker');
   if(picker)picker.style.display=isNewDealsView?'flex':'none';
   const today=document.getElementById('newDealsTodayBtn'),high=document.getElementById('newDealsHighBtn');
@@ -2299,6 +2301,7 @@ function restoreMainMenu(){
   document.documentElement.classList.remove('complex-analysis');
   document.documentElement.classList.remove('newhigh-mode');
   document.documentElement.classList.remove('newdeals-mode');
+  document.documentElement.classList.remove('newhigh-week-mode');
   document.documentElement.classList.remove('analysis-page');document.documentElement.classList.add('analysis-menu');
   document.querySelectorAll('.tabs .tab.on').forEach(el=>el.classList.remove('on'));
   document.querySelector('.brand-description').textContent='실거래 · 실매물 · 아파트 분석';
@@ -6857,7 +6860,8 @@ async function runSearch(opts){
       let items = floorF((monthlyHistoryMode||mode==='newdeals')?rawMerged:windowF(rawMerged));
       if(mode==='region'||mode==='pyprice')items=await applyComplexSupplyPyeong(items);
       if(mode==='newdeals'){
-        d=analyzeNewDeals(items);d.scopeLabel=sel.options[sel.selectedIndex].textContent;
+        const regionName=regionNameByLawd(lawd);
+        d=analyzeNewDeals(items.map(x=>({...x,gu:x.gu||regionName,lawd:x.lawd||lawd})));d.scopeLabel=sel.options[sel.selectedIndex].textContent;
       } else if(mode==='region' || mode==='volume'){
         items = pyBandMultiFilter(items);
         items = applyBuildYearFilter(items);
