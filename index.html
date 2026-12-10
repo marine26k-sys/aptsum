@@ -54,22 +54,32 @@ try {
   .analysis-mode-nav [role=tablist],.listing-tab-pills{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
   .analysis-mode-nav [role=tab],.listing-tab-pills [role=tab]{display:block;flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;text-decoration:none;cursor:pointer}
   .analysis-mode-nav [role=tab][aria-selected=true],.listing-tab-pills [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
-  .new-deals-region-pills{display:none;flex-wrap:wrap;gap:7px;margin:0 0 9px}
-  .new-deals-region-pills button{min-height:36px;padding:7px 15px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--sub);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
-  .new-deals-region-pills button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-dark)}
+  .new-deals-py-pills{display:none;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+  .new-deals-py-pills .label{flex:0 0 100%;color:var(--sub);font-size:12px;font-weight:700}
+  .new-deals-py-pills button{min-height:32px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--sub);font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+  .new-deals-py-pills button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-dark)}
   .new-deal-item{padding:11px 0;border-bottom:1px dashed var(--line)}
   .new-deal-item:last-child{border-bottom:0}
   .new-deal-main{display:flex;align-items:flex-start;gap:9px;min-width:0}
   .new-deal-main>.no{flex:none}
-  .new-deal-main>.nm{flex:1;min-width:0}
+  .new-deal-main>.nm{flex:1;min-width:0;gap:4px}
   .new-deal-main>.val{flex:none;white-space:nowrap;font-size:16px;font-weight:900}
-  .new-deal-comparisons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:9px 0 0 37px}
-  .new-deal-change{font-size:12px;line-height:1.5;color:var(--sub)}
-  .new-deal-change.up{color:var(--red)}
-  .new-deal-change.down{color:var(--blue)}
-  .new-deal-change b{white-space:nowrap}
-  .new-deal-change small{display:block;color:var(--sub);font-size:10px}
-  @media(max-width:560px){.new-deal-comparisons{grid-template-columns:1fr;margin-left:37px;gap:2px}}
+  .new-deal-location{display:block;color:var(--sub);font-size:11px;line-height:1.35}
+  .new-deal-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
+  .new-deal-badge{display:inline-flex;align-items:center;min-height:22px;padding:2px 7px;border:1px solid #d7ecec;border-radius:999px;background:#eff8f8;color:var(--teal-dark);font-size:10.5px;font-weight:800;line-height:1.3;white-space:nowrap}
+  .new-deal-comparisons{width:calc(100% - 37px);margin:8px 0 0 37px;border-collapse:collapse;table-layout:fixed;font-size:12px;line-height:1.35}
+  .new-deal-comparisons th,.new-deal-comparisons td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  .new-deal-comparisons thead th{background:#f3f8fa;color:var(--sub);font-size:10px;font-weight:700}
+  .new-deal-comparisons th:first-child{width:36%;color:var(--navy);font-weight:700}
+  .new-deal-comparisons th:first-child small{display:block;color:var(--sub);font-size:9.5px;font-weight:500}
+  .new-deal-comparisons td:nth-child(2){width:24%;color:var(--navy);font-weight:700;white-space:nowrap}
+  .new-deal-comparisons td:last-child{width:40%;font-weight:800;white-space:nowrap}
+  .new-deal-comparisons .up{color:var(--red)}
+  .new-deal-comparisons .down{color:var(--blue)}
+  .new-deal-comparisons .flat{color:var(--sub)}
+  .new-deal-comparisons .missing{color:var(--sub);font-weight:500}
+  .new-deal-comparisons tbody tr:last-child>*{border-bottom:0}
+  @media(max-width:420px){.new-deal-comparisons{font-size:11px}.new-deal-comparisons th:first-child{width:34%}.new-deal-comparisons td:nth-child(2){width:23%}.new-deal-comparisons td:last-child{width:43%}.new-deal-comparisons th,.new-deal-comparisons td{padding:5px 4px}}
   #newHighModePicker{display:none}
   html.region-ranking-mode #newHighModePicker,html.newhigh-mode #newHighModePicker{display:flex}
   html.analysis-page #mainUtilityBar,html.analysis-page .channels-links{display:none!important}
@@ -1213,17 +1223,20 @@ try {
       <a role="tab" data-view="upgrade" href="/naver-complex?view=upgrade" aria-selected="true">갈아타기</a>
       <a role="tab" data-view="listinggap" href="/area-gap" aria-selected="false">평형 갭</a>
     </nav>
-    <div id="newDealsRegionPills" class="new-deals-region-pills" role="group" aria-label="신규 거래 조회 지역">
-      <button type="button" data-region="서울" aria-pressed="true" onclick="setNewDealsRegion('서울')">서울</button>
-      <button type="button" data-region="경기" aria-pressed="false" onclick="setNewDealsRegion('경기')">경기</button>
-      <button type="button" data-region="인천" aria-pressed="false" onclick="setNewDealsRegion('인천')">인천</button>
-      <button type="button" data-region="부산" aria-pressed="false" onclick="setNewDealsRegion('부산')">부산</button>
-    </div>
     <div id="listingSearchTrial" hidden style="text-align:right;margin:0 0 8px"><span id="listingSearchTrialText" style="display:inline-block;padding:3px 9px;border-radius:10px;background:#39FF14;color:#0B3D02;font-size:11px;font-weight:800">강남구 무료체험</span></div>
     <div class="row2" id="singleRow">
       <select id="lawd" style="flex:1;min-width:0"></select>
       <button type="button" class="rgpick" id="rgPick" onclick="openRegionPicker()"><span id="rgPickTxt">지역 선택</span><b>▼</b></button>
       <button id="regionFavBtn" onclick="toggleFavRegion()" title="이 지역 즐겨찾기" style="flex:0 0 auto;width:38px;background:#fff;border:1.5px solid var(--line);border-radius:12px;color:#D97706;font-size:15px;cursor:pointer">☆</button>
+    </div>
+    <div id="newDealsPyPills" class="new-deals-py-pills" role="group" aria-label="신규 거래 평형대">
+      <span class="label">평형대</span>
+      <button type="button" data-band="all" aria-pressed="true" onclick="setNewDealsPyBand('all')">전체</button>
+      <button type="button" data-band="10" aria-pressed="false" onclick="setNewDealsPyBand('10')">10평대</button>
+      <button type="button" data-band="20" aria-pressed="false" onclick="setNewDealsPyBand('20')">20평대</button>
+      <button type="button" data-band="30" aria-pressed="false" onclick="setNewDealsPyBand('30')">30평대</button>
+      <button type="button" data-band="40" aria-pressed="false" onclick="setNewDealsPyBand('40')">40평대</button>
+      <button type="button" data-band="50" aria-pressed="false" onclick="setNewDealsPyBand('50')">50평대</button>
     </div>
     <div id="regionChips" style="display:none"></div>
     <input class="q" id="q" type="text" placeholder="단지명 검색 (예: 동아 / 성수동 동아)" aria-label="단지명 검색" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();search()}" style="width:100%" autocomplete="off">
@@ -1604,6 +1617,7 @@ function regionScopeLabel(items){
 }
 let mode = 'complex';
 let lastData = null;
+let newDealsPyBand = 'all';
 let cheongyakTitleTapTimes=[];
 let cheongyakRefreshPending=false;
 async function tapCheongyakRefresh(){
@@ -1897,8 +1911,13 @@ async function initFromURL(){
     }
     if(requestedMode==='newdeals'){
       regionSel=[];saveRegionSel();
-      if(!p.has('r'))sel.value=ALL_PREFIX+'서울';
-      syncNewDealsRegionPills();
+      if(p.has('r')){
+        try{localStorage.setItem('apc:newDealsRegion',sel.value||'');}catch(e){}
+      }else{
+        try{sel.value=localStorage.getItem('apc:newDealsRegion')||'';}catch(e){sel.value='';}
+      }
+      if(sel.value){const opt=[...sel.options].find(o=>o.value===sel.value);regionSel=opt?[{lawd:sel.value,name:opt.textContent}]:[];saveRegionSel();}
+      syncRegionPickBtn();
     }
     // 무료체험 진입은 강남구 결과부터 바로 보여준다. 구독 인증 상태에서는 기존처럼
     // 방문자가 직접 지역을 고르고 조회하도록 지역 선택과 자동 조회를 건드리지 않는다.
@@ -2183,7 +2202,7 @@ function isFavRegion(code){ return getFavRegions().some(x=>x.code===code); }
 function toggleFavRegion(){
   // 지역 랭킹에서 칩(복수 선택)이 쌓여 있으면 그 조합 전체를 즐겨찾기 대상으로 삼는다.
   // 전부 이미 즐겨찾기 상태면 전부 해제, 하나라도 아니면 전부 추가(누락분만 채움).
-  const useMulti = ((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length>0);
+  const useMulti = ((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length>0);
   const targets = useMulti
     ? regionSel.map(x=>({code:x.lawd, label:x.name}))
     : [{code: sel.value, label: [...sel.options].find(o=>o.value===sel.value)?.textContent || sel.value}];
@@ -2206,7 +2225,7 @@ function toggleFavRegion(){
 function updateRegionFavBtn(){
   const btn = document.getElementById('regionFavBtn');
   if(!btn) return;
-  if((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length>0){
+  if((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length>0){
     const favs = getFavRegions();
     btn.textContent = regionSel.every(x=>favs.some(f=>f.code===x.lawd)) ? '★' : '☆';
   } else {
@@ -2217,11 +2236,11 @@ function renderFavRegions(){
   const favs = getFavRegions();
   const el = document.getElementById('favRegions');
   // 지역 랭킹은 칩(regionSel)이 실제 선택 기준 — sel.value는 예전 조작의 잔여값일 수 있어 하이라이트 판단에 못 씀
-  const activeCodes = ((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length) ? new Set(regionSel.map(x=>x.lawd)) : new Set([sel.value]);
+  const activeCodes = ((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length) ? new Set(regionSel.map(x=>x.lawd)) : new Set([sel.value]);
   el.innerHTML = favs.map(x=>`<span class="chip${activeCodes.has(x.code)?' on':''}" onclick="favRegionGo('${esc(x.code)}')">${esc(x.label)}</span>`).join('');
 }
 function favRegionGo(code){
-  if(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
+  if(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
     // 지역 랭킹·저평가(단기/반기/연간)는 칩(regionSel)이 선택 상태의 유일한 기준 — 즐겨찾기도 칩에 추가해야
     // 패널을 다시 열었을 때 체크 표시가 맞게 나온다(sel.value만 바꾸면 패널 표시와 어긋남)
     // addRegion()이 sel.value까지 함께 맞춰주므로 싱글 탭들도 이 지역으로 바로 갱신됨(2026.08)
@@ -2233,6 +2252,7 @@ function favRegionGo(code){
     const opt = [...sel.options].find(o=>o.value===code);
     regionSel = opt ? [{lawd:code, name:opt.textContent}] : [];
     saveRegionSel(); renderRegionChips();
+    if(mode==='newdeals')try{localStorage.setItem('apc:newDealsRegion',code);}catch(e){}
   }
   updateRegionFavBtn();
   renderFavRegions();
@@ -2658,7 +2678,7 @@ loadRegionSel();
 // 목록을 직접 그린다. 단, 기존 코드가 전부 sel.value/sel.options를 참조하므로 select 요소 자체는
 // DOM에 그대로 두고(화면에서만 숨김) 여기서 값을 세팅한 뒤 change 이벤트를 발생시킨다.
 function regionPickerLabel(){
-  if((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length){
+  if((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length){
     return regionScopeLabel(regionSel);
   }
   const o = sel.options[sel.selectedIndex];
@@ -2668,20 +2688,19 @@ function syncRegionPickBtn(){
   const el = document.getElementById('rgPickTxt');
   if(el) el.textContent = regionPickerLabel();
 }
-function setNewDealsRegion(region, shouldSearch=true){
-  if(!['서울','경기','인천','부산'].includes(region))return;
-  sel.value=ALL_PREFIX+region;
-  regionSel=[];saveRegionSel();renderRegionChips();
-  document.querySelectorAll('#newDealsRegionPills button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.region===region)));
-  updateRegionFavBtn();renderFavRegions();
-  if(shouldSearch&&mode==='newdeals')search();
+function syncNewDealsPyPills(){
+  document.querySelectorAll('#newDealsPyPills button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.band===newDealsPyBand)));
 }
-function syncNewDealsRegionPills(){
-  const selected=String(sel.value||'').startsWith(ALL_PREFIX)?sel.value.slice(ALL_PREFIX.length):'';
-  document.querySelectorAll('#newDealsRegionPills button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.region===selected)));
+function setNewDealsPyBand(band){
+  if(!['all','10','20','30','40','50'].includes(String(band)))return;
+  newDealsPyBand=String(band);syncNewDealsPyPills();
+  if(mode==='newdeals'&&lastData?.mode==='newdeals'){
+    molitPageCounts.delete(lastData);
+    renderNewDeals(lastData);
+  }
 }
 function buildRegionPicker(){
-  const multi = !!listingUpgradePickerOpen || (mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise');
+  const multi = !!listingUpgradePickerOpen || (mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise');
   const q = (document.getElementById('rgSearch').value||'').trim();
   const body = document.getElementById('rgBody');
   const upgrade=typeof listingUpgradePickerOpen!=='undefined' && listingUpgradePickerOpen;
@@ -2702,7 +2721,7 @@ function buildRegionPicker(){
     let ggPickerLastCity = null;
     html += `<div class="rggrid">` + hits.map(([n,c], i)=>{
       let prefix = '';
-      if((multi || cmpPickerRow) && !q){
+      if((multi || cmpPickerRow || mode==='newdeals') && !q){
         if(g==='경기'){
           // 경기 전체를 허용한 탭에서는 경기 그룹 맨 앞에 47개 시군구 일괄 추가 버튼을 노출한다.
           if(i===0 && !upgrade && ggAllAllowed() && !isMolitUndervalueMode(mode)){
@@ -2752,7 +2771,7 @@ function pickRegion(v){
     closeRegionPicker(); // cmpPickerRow=null 리셋은 closeRegionPicker 안에서 처리
     return;
   }
-  if(listingUpgradePickerOpen||mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
+  if(listingUpgradePickerOpen||mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
     // 복수 선택: 이미 담긴 지역을 다시 누르면 해제(토글). 패널은 계속 열어둔다.
     if(!isAllScope(v) && regionSel.some(x=>x.lawd===v)) removeRegion(v);
     else addRegion(v);
@@ -2898,9 +2917,19 @@ function closeRegionPicker(){
 // 지역은 새 탭·새 방문에서 이전 선택을 자동 복원하지 않는다. URL에 지역이 있으면 initFromURL()이 명시적으로 복원한다.
 sel.value = '';
 sel.addEventListener('change', ()=>{
+  if(mode==='newdeals'){
+    regionSel=[];
+    const opt=[...sel.options].find(o=>o.value===sel.value);
+    if(opt&&sel.value&&!isAllScope(sel.value))regionSel=[{lawd:sel.value,name:opt.textContent}];
+    saveRegionSel();
+    try{if(sel.value)localStorage.setItem('apc:newDealsRegion',sel.value);else localStorage.removeItem('apc:newDealsRegion');}catch(e){}
+    updateRegionFavBtn();renderFavRegions();syncRegionPickBtn();
+    if(sel.value)search();
+    return;
+  }
   updateRegionFavBtn(); renderFavRegions();
   // 지역 랭킹·저평가(단기/반기/연간)에서는 셀렉트가 "추가기" 역할 — 고른 지역을 칩으로 쌓는다
-  if(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
+  if(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
     addRegion(sel.value);
   } else if(sel.value){
     // 싱글 전용 탭(단지분석·단지비교·거래량·등락)에서 지역을 바꾸면, 멀티 탭 칩도 이 지역 하나로 맞춰서
@@ -3339,7 +3368,11 @@ function setMode(m, fromRestore){
   closeExpandedComplexMap();
   const floatingHead=document.getElementById('cmpSummaryFloatingHead');if(floatingHead)floatingHead.hidden=true;
   mode = m;
-  if(m==='newdeals'&&!fromRestore){sel.value=ALL_PREFIX+'서울';regionSel=[];saveRegionSel();}
+  if(m==='newdeals'&&!fromRestore){
+    regionSel=[];saveRegionSel();
+    try{sel.value=localStorage.getItem('apc:newDealsRegion')||'';}catch(e){sel.value='';}
+    if(sel.value&&!isAllScope(sel.value)){const opt=[...sel.options].find(o=>o.value===sel.value);regionSel=opt?[{lawd:sel.value,name:opt.textContent}]:[];saveRegionSel();}
+  }
   if(m!=='newhigh')newHighWeekOnly=false;
   if(m!=='listingbudget'||!isIndividualListing())listingMoveUpParent=false;
   syncNewHighModePicker();
@@ -3388,11 +3421,11 @@ function setMode(m, fromRestore){
   document.getElementById('tabLASK')?.classList.toggle('on', m==='listingaskmap');
   document.getElementById('tabGap').classList.toggle('on', m==='gap');
   document.getElementById('tabSub').classList.toggle('on', m==='subway');
-  document.getElementById('singleRow').style.display = (m==='complex'||m==='compare'||m==='listingfavorites'||m==='newdeals') ? 'none' : '';
-  document.getElementById('newDealsRegionPills').style.display=m==='newdeals'?'flex':'none';
-  document.getElementById('favRegions').style.display=m==='newdeals'?'none':'';
-  document.getElementById('btn').style.display=m==='newdeals'?'none':'';
-  syncNewDealsRegionPills();
+  document.getElementById('singleRow').style.display = (m==='complex'||m==='compare'||m==='listingfavorites') ? 'none' : '';
+  document.getElementById('newDealsPyPills').style.display=m==='newdeals'?'flex':'none';
+  document.getElementById('favRegions').style.display='';
+  document.getElementById('btn').style.display='';
+  syncNewDealsPyPills();syncRegionPickBtn();
   document.getElementById('cmpRows').style.display = m==='compare' ? '' : 'none';
   if(typeof renderRecentCompareComplexes==='function')renderRecentCompareComplexes();
   document.getElementById('addRow').style.display = m==='compare' ? '' : 'none';
@@ -3418,7 +3451,7 @@ function setMode(m, fromRestore){
   // 칩(regionSel)으로 복수 지역을 고르는 탭 전체 — useMulti/renderRegionChips/multiTargets 등이 쓰는 목록과
   // 같은 집합이어야 한다. 예전엔 6개(longpeakdong·surge·inversion·turnover·jeonseupdown·gaptrend)가 빠져 있어
   // 그 탭들만 이전 탭에서 고른 지역을 칩으로 이어받지 못했음(2026.09 수정).
-  const multiModes = ['complex','volume','gap','subway','region','newdeals','shortval','peak','longpeak','longpeakdong','longpeaklisting','listingbudget','listingurgent','listingtrend','listingrise','listinggap','listingaskmap','newhigh','newlow','pyprice','inversion','longtermrise','jeonselongtermrise','pricebandrise'];
+  const multiModes = ['complex','volume','gap','subway','region','shortval','peak','longpeak','longpeakdong','longpeaklisting','listingbudget','listingurgent','listingtrend','listingrise','listinggap','listingaskmap','newhigh','newlow','pyprice','inversion','longtermrise','jeonselongtermrise','pricebandrise'];
   const maxNow = regionSelMax();
   if(regionSel.length > maxNow){ regionSel = regionSel.slice(0, maxNow); saveRegionSel(); }
   if(multiModes.includes(m)){
@@ -9051,27 +9084,31 @@ function syncRegionRankPicker(){
   price.style.background=isPrice?'var(--teal)':'#fff';price.style.color=isPrice?'#fff':'var(--teal-dark)';price.setAttribute('aria-selected',String(isPrice));
 }
 function newDealChangeHTML(label,price,base){
-  if(!base)return `<span class="rng">${label} · 비교할 이전 거래 없음</span>`;
+  if(!base)return `<tr><th scope="row">${label}<small>이전 기록 없음</small></th><td class="missing">—</td><td class="missing">비교 불가</td></tr>`;
   const amount=R1(price-base.amt),pct=base.amt?Math.round(amount/base.amt*100):0;
-  const trend=amount>0?'up':amount<0?'down':'rng';
+  const trend=amount>0?'up':amount<0?'down':'flat';
   const change=amount===0?'보합 0.0억 (0%)':`${amount>0?'▲':'▼'}${Math.abs(amount).toFixed(1)}억 (${Math.abs(pct)}%)`;
-  return `<span class="new-deal-change ${trend}">${label} ${base.amt.toFixed(1)}억 대비 <b>${change}</b><small>(${esc(base.date)})</small></span>`;
+  return `<tr><th scope="row">${label}<small>${esc(base.date)}</small></th><td>${Number(base.amt).toFixed(1)}억</td><td class="${trend}">${change}</td></tr>`;
 }
 function renderNewDeals(d){
+  if(!Array.isArray(d._newDealsAll))d._newDealsAll=[...(d.newDeals||[])].sort((a,b)=>(Number(b.amt)||0)-(Number(a.amt)||0)||Date.parse(b.firstSeenAt||'')-Date.parse(a.firstSeenAt||''));
+  const allItems=d._newDealsAll;
+  const band=Number(newDealsPyBand);
+  d.newDeals=newDealsPyBand==='all'?allItems:allItems.filter(x=>{const area=Math.floor(Number(x.area)||0),py=Math.floor(Number(x.py)||areaToPy(area));return py>=band&&py<band+10;});
   d=molitPageData(d,'newDeals',renderNewDeals);
-  const items=[...(d.newDeals||[])].sort((a,b)=>(Number(b.amt)||0)-(Number(a.amt)||0)||Date.parse(b.firstSeenAt||'')-Date.parse(a.firstSeenAt||'')),multi=regionMulti(items);
+  const items=d.newDeals||[];
   const list=items.length?items.map((x,i)=>{
     const contractDate=`${ymLabel(x.ym)}.${String(x.d||'').padStart(2,'0')}`;
-    const firstSeen=Date.parse(x.firstSeenAt||'');
-    const seenTime=Number.isFinite(firstSeen)?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'}).format(firstSeen):'';
     const area=Math.floor(Number(x.area)||0);
+    const unitType=x.kind||'아파트';
     return `<div class="new-deal-item">
-      <div class="new-deal-main"><span class="no${i<3?' top3':''}">${i+1}</span><span class="nm"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span></span><small><b style="color:var(--teal-dark)">${esc(x.py||areaToPy(area))}평 (전용 ${area}㎡)</b> · ${(multi&&x.gu)?`${esc(guShort(x.gu,multi))} `:''}${esc(x.umd||'')}${x.floor?` · ${esc(x.floor)}층`:''}${x.kind?` · ${esc(x.kind)}`:''}</small><small>계약일 ${esc(contractDate)}${seenTime?` · 오늘 ${esc(seenTime)} 최초 확인`:''}</small></span><span class="val" style="color:var(--teal)">${Number(x.amt).toFixed(1)}억</span></div>
-      <div class="new-deal-comparisons">${newDealChangeHTML('전고점 대비',x.amt,x.previousPeak)}${newDealChangeHTML('직전 거래 대비',x.amt,x.previousDeal)}</div>
+      <div class="new-deal-main"><span class="no${i<3?' top3':''}">${i+1}</span><span class="nm"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span></span><div class="new-deal-badges"><span class="new-deal-badge">${esc(x.py||areaToPy(area))}평 · 전용 ${area}㎡</span><span class="new-deal-badge">${x.floor?`${esc(x.floor)}층`:'층 정보 없음'}</span><span class="new-deal-badge">계약 ${esc(contractDate)}</span></div><small class="new-deal-location">${esc([x.sido,x.gu,x.umd].filter(Boolean).join(' '))}${unitType?` · ${esc(unitType)}`:''}</small></span><span class="val" style="color:var(--teal)">${Number(x.amt).toFixed(1)}억</span></div>
+      <table class="new-deal-comparisons"><thead><tr><th>기준</th><th>기준가</th><th>변동</th></tr></thead><tbody>${newDealChangeHTML('전고점',x.amt,x.previousPeak)}${newDealChangeHTML('직전 거래',x.amt,x.previousDeal)}</tbody></table>
     </div>`;
-  }).join(''):'<div class="rng" style="padding:16px 4px">오늘 처음 수집된 거래가 없습니다.</div>';
+  }).join(''):'<div class="rng" style="padding:16px 4px">오늘 발표된 거래가 없습니다.</div>';
   const regionName=d.scopeLabel||sel.options[sel.selectedIndex]?.textContent||'지역';
-  const html=`<div class="card"><div class="card-hd">${hdTop('신규 거래')}<h2>${esc(shortRegionLabel(regionName))}</h2><div class="meta">${esc(d.today||collectedDayKST(Date.now()))} · 오늘 신규 거래 ${items.length}건</div></div><div class="sec"><h3>오늘 새로 확인된 거래</h3>${list}</div></div><div class="src-note">전고점과 직전 거래는 같은 단지·전용면적 기준입니다. 국토교통부 자료에서 오늘 처음 수집된 거래를 표시합니다.</div>`;
+  const total=d._molitPage?.total??items.length;
+  const html=`<div class="card"><div class="card-hd">${hdTop('신규 거래')}<h2>${esc(shortRegionLabel(regionName))}</h2><div class="meta">${esc(d.today||collectedDayKST(Date.now()))} · 오늘 국토부 발표 거래 ${total}건</div></div><div class="sec"><h3>오늘 발표된 거래</h3>${list}</div></div><div class="src-note">전고점과 직전 거래는 같은 단지·전용면적 기준입니다. 국토교통부 공개 자료에서 오늘 새로 확인된 거래를 표시합니다.</div>`;
   document.getElementById('loadMsg').textContent='조회 완료 100%';
   const r=document.getElementById('result');r.innerHTML=html;r.classList.add('on');appendMolitMore(d);
 }
