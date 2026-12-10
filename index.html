@@ -2568,6 +2568,7 @@ function renderRecentRegionCache(){
   const box=document.getElementById('regionChips');
   if(!box)return;
   box.querySelector('#recentRegionCache')?.remove();
+  if(mode==='newdeals'){box.replaceChildren();box.style.display='none';return;}
   if(regionSel.length)return;
   const rows=getRecentRegionCache();
   if(!rows.length)return;
@@ -2635,6 +2636,7 @@ function renderRegionChips(){
   if(typeof updateRegionFavBtn === 'function') updateRegionFavBtn();
   const box = document.getElementById('regionChips');
   if(!(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise')){ box.style.display='none'; return; }
+  if(mode==='newdeals'){box.replaceChildren();box.style.display='none';return;}
   box.style.display = '';
   if(mode==='complex'){box.style.display='none';return;}
   if(!regionSel.length){
@@ -2666,7 +2668,7 @@ function syncRegionPickBtn(){
   const el = document.getElementById('rgPickTxt');
   if(el) el.textContent = regionPickerLabel();
 }
-function setNewDealsRegion(region, shouldSearch=false){
+function setNewDealsRegion(region, shouldSearch=true){
   if(!['서울','경기','인천','부산'].includes(region))return;
   sel.value=ALL_PREFIX+region;
   regionSel=[];saveRegionSel();renderRegionChips();
@@ -3048,7 +3050,7 @@ function syncAnalysisSelectSliders(){
     label.textContent=select.selectedOptions[0]?.textContent||'선택';
     const number=document.getElementById(select.id+'Number');if(number){number.disabled=select.disabled;number.value=select.value;const values=entry.options.filter(o=>o.value!=='').map(o=>+o.value).filter(Number.isFinite);number.min=Math.min(...values);number.max=Math.max(...values);}
   }
-  const reset=document.getElementById('sliderFilterResetRow');if(reset)reset.style.display=[...document.querySelectorAll('#searchBox input[type=range],#searchBox .analysis-period-pills')].some(el=>el.getClientRects().length)?'flex':'none';
+  const reset=document.getElementById('sliderFilterResetRow');if(reset)reset.style.display=mode==='newdeals'?'none':([...document.querySelectorAll('#searchBox input[type=range],#searchBox .analysis-period-pills')].some(el=>el.getClientRects().length)?'flex':'none');
   syncAnalysisFilterGroup();
 }
 function syncAnalysisFilterGroup(){
@@ -3388,6 +3390,8 @@ function setMode(m, fromRestore){
   document.getElementById('tabSub').classList.toggle('on', m==='subway');
   document.getElementById('singleRow').style.display = (m==='complex'||m==='compare'||m==='listingfavorites'||m==='newdeals') ? 'none' : '';
   document.getElementById('newDealsRegionPills').style.display=m==='newdeals'?'flex':'none';
+  document.getElementById('favRegions').style.display=m==='newdeals'?'none':'';
+  document.getElementById('btn').style.display=m==='newdeals'?'none':'';
   syncNewDealsRegionPills();
   document.getElementById('cmpRows').style.display = m==='compare' ? '' : 'none';
   if(typeof renderRecentCompareComplexes==='function')renderRecentCompareComplexes();
@@ -3492,8 +3496,8 @@ function setMode(m, fromRestore){
     if(atBase || +hh.value < base) hh.value = base;
     lsSync();
   }
-  document.getElementById('floorMin').style.display = (m==='complex'||m==='compare'||m==='region'||m==='volume'||m==='peak'||m==='longpeak'||m==='longpeakdong'||m==='longpeaklisting'||m==='listingurgent'||(m==='listingtrend'||m==='listingrise')||m==='listinggap'||m==='listingbudget'||m==='listingaskmap'||m==='newhigh'||m==='newlow'||m==='pyprice'||m==='shortval'||m==='gap'||m==='subway'||m==='inversion'||m==='longtermrise'||m==='jeonselongtermrise'||m==='pricebandrise') ? 'none' : '';
-  document.getElementById('monthsN').style.display = (m==='peak'||m==='longpeak'||m==='longpeakdong'||m==='longpeaklisting'||m==='listingurgent'||(m==='listingtrend'||m==='listingrise')||m==='listinggap'||m==='listingbudget'||m==='listingaskmap'||m==='newhigh'||m==='newlow'||m==='pyprice'||m==='shortval'||m==='gap'||m==='subway'||m==='inversion'||m==='longtermrise'||m==='jeonselongtermrise'||m==='pricebandrise') ? 'none' : '';
+  document.getElementById('floorMin').style.display = (m==='complex'||m==='compare'||m==='region'||m==='newdeals'||m==='volume'||m==='peak'||m==='longpeak'||m==='longpeakdong'||m==='longpeaklisting'||m==='listingurgent'||(m==='listingtrend'||m==='listingrise')||m==='listinggap'||m==='listingbudget'||m==='listingaskmap'||m==='newhigh'||m==='newlow'||m==='pyprice'||m==='shortval'||m==='gap'||m==='subway'||m==='inversion'||m==='longtermrise'||m==='jeonselongtermrise'||m==='pricebandrise') ? 'none' : '';
+  document.getElementById('monthsN').style.display = (m==='newdeals'||m==='peak'||m==='longpeak'||m==='longpeakdong'||m==='longpeaklisting'||m==='listingurgent'||(m==='listingtrend'||m==='listingrise')||m==='listinggap'||m==='listingbudget'||m==='listingaskmap'||m==='newhigh'||m==='newlow'||m==='pyprice'||m==='shortval'||m==='gap'||m==='subway'||m==='inversion'||m==='longtermrise'||m==='jeonselongtermrise'||m==='pricebandrise') ? 'none' : '';
   // 거래량 랭킹만 3/6개월처럼 더 짧은 기간 옵션 노출(운영자 요청) — 다른 탭(지역 랭킹·단지분석·단지비교)은
   // 공유하는 셀렉트라 영향받지 않도록 표시만 토글.
   document.querySelectorAll('#monthsN .volOnly').forEach(o => { o.style.display = m==='volume' ? '' : 'none'; });
@@ -3510,7 +3514,7 @@ function setMode(m, fromRestore){
   // 지역 초기화는 필터 슬라이더가 없는 단지 분석 탭에서도 항상 사용할 수 있어야 한다.
   const resetRow=document.getElementById('sliderFilterResetRow'),filterReset=document.getElementById('listingFilterReset');
   if(resetRow){
-    resetRow.style.display=(m==='listingfavorites'||m==='compare')?'none':'flex';
+    resetRow.style.display=(m==='listingfavorites'||m==='compare'||m==='newdeals')?'none':'flex';
     if(filterReset)filterReset.style.display=[...document.querySelectorAll('#searchBox input[type=range],#searchBox .analysis-period-pills')].some(el=>el.getClientRects().length)?'':'none';
   }
   if(m==='compare'){
@@ -6489,7 +6493,7 @@ async function runSearch(opts){
   const r = document.getElementById('result'); r.classList.remove('on'); r.innerHTML='';
   // 저평가 실매물 (입주가능, 중층 이상): 실거래 조회 없이 운영자가 올린 실매물 요약(/api/listings)만으로 계산 — 아래 파이프라인을 타지 않는다
   if(isListingMode(mode) && !listingNameActive() && listingTrialBlocked(lawd)){ showError(listingTrialMessage()); return; }
-  if(mode!=='compare' && mode!=='complex' && !listingNameActive()){
+  if(mode!=='compare' && mode!=='complex' && mode!=='newdeals' && !listingNameActive()){
     const queriedRegions = regionSel.length ? regionSel.slice() : (lawd ? [{lawd,name:regionNameByLawd(lawd)}] : []);
     saveRecentRegionSearch(queriedRegions);
   }
@@ -6501,7 +6505,7 @@ async function runSearch(opts){
   if(mode==='listingbudget'||mode==='listingurgent'||mode==='listingaskmap') return searchListingTab(myToken, lawd, mode, silentScroll);
   const mN = +analysisMonthsForMode(mode, document.getElementById('monthsN').value);
   if(mode==='region') document.getElementById('monthsN').value = String(mN);
-  const fM = (mode==='complex'||mode==='compare'||mode==='region'||mode==='volume'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='shortval'||mode==='gap'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') ? 0 : +document.getElementById('floorMin').value; // 층수 필터를 숨긴 탭에서는 이전 선택값도 계산에 적용하지 않음
+  const fM = (mode==='complex'||mode==='compare'||mode==='region'||mode==='newdeals'||mode==='volume'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='shortval'||mode==='gap'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') ? 0 : +document.getElementById('floorMin').value; // 층수 필터를 숨긴 탭에서는 이전 선택값도 계산에 적용하지 않음
   // 연간 저평가: 올해 1월~현재월(N개월) vs 작년 1~12월(12개월) 캘린더 연도 비교 → 실제 분석에 필요한 개월수 = 현재월+12
   const curMonthNum = new Date().getMonth()+1; // 1~12
   // 신고가 탭: "선택 기간"이 아니라 그 단지 최고가 갱신 여부를 봐야 하므로, 조회기간 셀렉트와 무관하게
