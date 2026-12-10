@@ -65,7 +65,7 @@ test('데이터가 조절한 범위는 직접 슬라이더를 움직이지 않�
 test('최근 검색 지역을 다시 그려도 목록이 중복되지 않는다',()=>{
  let rendered='';
  const box={querySelector:selector=>selector==='#recentRegionCache'&&rendered?{remove(){rendered='';}}:null,insertAdjacentHTML(_position,html){rendered+=html;}};
- const ctx=vm.createContext({document:{getElementById:id=>id==='regionChips'?box:null},regionSel:[],getRecentRegionCache:()=>[{lawd:'11305',name:'강북구'}],esc:x=>x});
+ const ctx=vm.createContext({document:{getElementById:id=>id==='regionChips'?box:null},mode:'region',regionSel:[],getRecentRegionCache:()=>[{lawd:'11305',name:'강북구'}],esc:x=>x});
  const start=html.indexOf('function renderRecentRegionCache()'),end=html.indexOf('\nfunction selectRecentRegion(',start);
  vm.runInContext(html.slice(start,end),ctx);
  ctx.renderRecentRegionCache();ctx.renderRecentRegionCache();

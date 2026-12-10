@@ -4,6 +4,7 @@
     complex: '/complex',
     compare: '/compare',
     region: '/rank',
+    newdeals: '/new-deals',
     volume: '/volume',
     shortval: '/short-value',
     peak: '/high-analysis',
@@ -30,6 +31,7 @@
   const pathToMode = Object.freeze({
     ...Object.fromEntries(Object.entries(modeToPath).map(([mode, path]) => [path, mode])),
     '/단지분석': 'complex', '/단지비교': 'compare', '/단지랭킹': 'region',
+    '/신규거래': 'newdeals',
     '/거래량랭킹': 'volume', '/단기저평가': 'shortval', '/신고가분석': 'peak',
     '/장기저평가': 'longpeak', '/동일권역저평가': 'longpeakdong', '/저평가': 'longpeaklisting',
     '/금액대별': 'listingbudget', '/급매물': 'listingurgent', '/호가변동': 'listingtrend',

@@ -208,6 +208,7 @@ test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격
   const ctx=vm.createContext({
     listingNameHTML:item=>item.apt,
     listingLinkLegend:()=>'<div>단지명 옆 아이콘을 누르면 네이버 실매물 바로 보기</div>',
+    listingUpgradeAskRange:null,
     esc:value=>String(value),
     document:{getElementById:()=>output},
   });
