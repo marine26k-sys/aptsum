@@ -19,13 +19,13 @@ function page(pathOrSearch){
     sel:{value:'11680'},regionSel:[{lawd:'11680',name:'강남구'}],
     aptsumSubscriberGate:{ready:Promise.resolve()},needsSubscriberSession:()=>false,isListingTrial:()=>false,isListingMode:m=>['listingfavorites','longpeaklisting','listingbudget','listingurgent','listingtrend','listingrise','listinggap','listingaskmap'].includes(m),
     setMode(m){ctx.mode=m;return true;}, search(){ctx.calls++;},showError(){throw Error('unexpected auth error');},
-    syncListingOccupancyPills(){},syncListingTrendDirectionPills(){},syncListingFloor(){},syncListingTrendBelowPeak(on){ctx.belowPeak=on;},resetQueriedSliderDefaults(){},regionSelMax:()=>25,saveRegionSel(){},renderRegionChips(){},renderPyBandMultiBtn(){},lsSet(value){ctx.restoredListingFilters=value;},listingGapSet(){},setBuildYearValue(){}
+    syncListingOccupancyPills(){},syncListingTrendDirectionPills(){},syncListingFloor(){},syncListingTrendBelowPeak(on){ctx.belowPeak=on;},resetQueriedSliderDefaults(){},syncRegionPickBtn(){},regionSelMax:()=>25,saveRegionSel(){},renderRegionChips(){},renderPyBandMultiBtn(){},lsSet(value){ctx.restoredListingFilters=value;},listingGapSet(){},setBuildYearValue(){}
   });
   vm.runInContext(html.slice(html.indexOf('function normalizeListingOccupancy('),html.indexOf('function listingOccupancy(){'))+source,ctx);return {ctx,elements};
 }
 test('tab entry URLs stay idle except favorites, which must load its saved list',async()=>{
   const links=[...html.matchAll(/<a\b[^>]*>/g)].map(match=>match[0]).filter(tag=>/\bclass="tab(?:\s[^"]*)?"/.test(tag)).map(tag=>tag.match(/\bhref="([^"]+)"/)?.[1]).filter(href=>href&&href.startsWith('/')&&browserRouteEnv(`https://aptsum.kr${href}`).window.APTSUM_TAB_ROUTES.modeFromURL(`https://aptsum.kr${href}`));
-  assert.equal(links.length,18,'all current main-menu analysis routes are covered');
+  assert.equal(links.length,19,'all current main-menu analysis routes are covered');
   for(const link of links){const {ctx}=page(link);await ctx.initFromURL();const route=browserRouteEnv(`https://aptsum.kr${link}`).window.APTSUM_TAB_ROUTES;const mode=route.modeFromURL(`https://aptsum.kr${link}`);assert.equal(ctx.calls,mode==='listingfavorites'?1:0,link);assert.ok(ctx.mode);}
 });
 test('shared result URL restores filters and performs exactly one query',async()=>{
