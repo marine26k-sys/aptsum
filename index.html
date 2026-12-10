@@ -54,6 +54,22 @@ try {
   .analysis-mode-nav [role=tablist],.listing-tab-pills{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
   .analysis-mode-nav [role=tab],.listing-tab-pills [role=tab]{display:block;flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;text-decoration:none;cursor:pointer}
   .analysis-mode-nav [role=tab][aria-selected=true],.listing-tab-pills [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
+  .new-deals-region-pills{display:none;flex-wrap:wrap;gap:7px;margin:0 0 9px}
+  .new-deals-region-pills button{min-height:36px;padding:7px 15px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--sub);font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+  .new-deals-region-pills button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-dark)}
+  .new-deal-item{padding:11px 0;border-bottom:1px dashed var(--line)}
+  .new-deal-item:last-child{border-bottom:0}
+  .new-deal-main{display:flex;align-items:flex-start;gap:9px;min-width:0}
+  .new-deal-main>.no{flex:none}
+  .new-deal-main>.nm{flex:1;min-width:0}
+  .new-deal-main>.val{flex:none;white-space:nowrap;font-size:16px;font-weight:900}
+  .new-deal-comparisons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:9px 0 0 37px}
+  .new-deal-change{font-size:12px;line-height:1.5;color:var(--sub)}
+  .new-deal-change.up{color:var(--red)}
+  .new-deal-change.down{color:var(--blue)}
+  .new-deal-change b{white-space:nowrap}
+  .new-deal-change small{display:block;color:var(--sub);font-size:10px}
+  @media(max-width:560px){.new-deal-comparisons{grid-template-columns:1fr;margin-left:37px;gap:2px}}
   #newHighModePicker{display:none}
   html.region-ranking-mode #newHighModePicker,html.newhigh-mode #newHighModePicker{display:flex}
   html.analysis-page #mainUtilityBar,html.analysis-page .channels-links{display:none!important}
@@ -1098,6 +1114,7 @@ try {
       <div class="tab-grp-tabs">
           <a class="tab" id="tabC" href="/complex"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>단지 분석</a>
           <a class="tab" id="tabR" href="/rank"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.3-7-11.5A7 7 0 0 1 19 9.5C19 14.7 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg>단지 랭킹</a>
+          <a class="tab" id="tabNewDeals" href="/new-deals"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 17v3h14v-3"/></svg>신규 거래</a>
       </div>
     </div>
     <div class="tab-grp">
@@ -1196,6 +1213,12 @@ try {
       <a role="tab" data-view="upgrade" href="/naver-complex?view=upgrade" aria-selected="true">갈아타기</a>
       <a role="tab" data-view="listinggap" href="/area-gap" aria-selected="false">평형 갭</a>
     </nav>
+    <div id="newDealsRegionPills" class="new-deals-region-pills" role="group" aria-label="신규 거래 조회 지역">
+      <button type="button" data-region="서울" aria-pressed="true" onclick="setNewDealsRegion('서울')">서울</button>
+      <button type="button" data-region="경기" aria-pressed="false" onclick="setNewDealsRegion('경기')">경기</button>
+      <button type="button" data-region="인천" aria-pressed="false" onclick="setNewDealsRegion('인천')">인천</button>
+      <button type="button" data-region="부산" aria-pressed="false" onclick="setNewDealsRegion('부산')">부산</button>
+    </div>
     <div id="listingSearchTrial" hidden style="text-align:right;margin:0 0 8px"><span id="listingSearchTrialText" style="display:inline-block;padding:3px 9px;border-radius:10px;background:#39FF14;color:#0B3D02;font-size:11px;font-weight:800">강남구 무료체험</span></div>
     <div class="row2" id="singleRow">
       <select id="lawd" style="flex:1;min-width:0"></select>
@@ -1804,7 +1827,7 @@ function parseCmpShareItems(value){
   });
 }
 // 공유 URL과 뒤로가기 복원이 같은 탭 화이트리스트를 사용하도록 한 곳에서 관리한다.
-const URL_MODES = ['listingfavorites','complex','compare','region','volume','shortval','peak','longpeak','longpeakdong','longpeaklisting','listingbudget','listingurgent','listingtrend','listingrise','listinggap','listingaskmap',
+const URL_MODES = ['listingfavorites','complex','compare','region','newdeals','volume','shortval','peak','longpeak','longpeakdong','longpeaklisting','listingbudget','listingurgent','listingtrend','listingrise','listinggap','listingaskmap',
   'newhigh','newlow','pyprice','inversion',
   'longtermrise','jeonselongtermrise','pricebandrise','gap','subway'];
 async function initFromURL(){
@@ -1871,6 +1894,11 @@ async function initFromURL(){
     if(p.get('rs')){
       regionSel = parseCmpShareItems(p.get('rs')).slice(0, regionSelMax());
       saveRegionSel(); renderRegionChips();
+    }
+    if(requestedMode==='newdeals'){
+      regionSel=[];saveRegionSel();
+      if(!p.has('r'))sel.value=ALL_PREFIX+'서울';
+      syncNewDealsRegionPills();
     }
     // 무료체험 진입은 강남구 결과부터 바로 보여준다. 구독 인증 상태에서는 기존처럼
     // 방문자가 직접 지역을 고르고 조회하도록 지역 선택과 자동 조회를 건드리지 않는다.
@@ -2155,7 +2183,7 @@ function isFavRegion(code){ return getFavRegions().some(x=>x.code===code); }
 function toggleFavRegion(){
   // 지역 랭킹에서 칩(복수 선택)이 쌓여 있으면 그 조합 전체를 즐겨찾기 대상으로 삼는다.
   // 전부 이미 즐겨찾기 상태면 전부 해제, 하나라도 아니면 전부 추가(누락분만 채움).
-  const useMulti = ((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length>0);
+  const useMulti = ((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length>0);
   const targets = useMulti
     ? regionSel.map(x=>({code:x.lawd, label:x.name}))
     : [{code: sel.value, label: [...sel.options].find(o=>o.value===sel.value)?.textContent || sel.value}];
@@ -2178,7 +2206,7 @@ function toggleFavRegion(){
 function updateRegionFavBtn(){
   const btn = document.getElementById('regionFavBtn');
   if(!btn) return;
-  if((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length>0){
+  if((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length>0){
     const favs = getFavRegions();
     btn.textContent = regionSel.every(x=>favs.some(f=>f.code===x.lawd)) ? '★' : '☆';
   } else {
@@ -2189,11 +2217,11 @@ function renderFavRegions(){
   const favs = getFavRegions();
   const el = document.getElementById('favRegions');
   // 지역 랭킹은 칩(regionSel)이 실제 선택 기준 — sel.value는 예전 조작의 잔여값일 수 있어 하이라이트 판단에 못 씀
-  const activeCodes = ((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length) ? new Set(regionSel.map(x=>x.lawd)) : new Set([sel.value]);
+  const activeCodes = ((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length) ? new Set(regionSel.map(x=>x.lawd)) : new Set([sel.value]);
   el.innerHTML = favs.map(x=>`<span class="chip${activeCodes.has(x.code)?' on':''}" onclick="favRegionGo('${esc(x.code)}')">${esc(x.label)}</span>`).join('');
 }
 function favRegionGo(code){
-  if(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
+  if(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
     // 지역 랭킹·저평가(단기/반기/연간)는 칩(regionSel)이 선택 상태의 유일한 기준 — 즐겨찾기도 칩에 추가해야
     // 패널을 다시 열었을 때 체크 표시가 맞게 나온다(sel.value만 바꾸면 패널 표시와 어긋남)
     // addRegion()이 sel.value까지 함께 맞춰주므로 싱글 탭들도 이 지역으로 바로 갱신됨(2026.08)
@@ -2209,7 +2237,7 @@ function favRegionGo(code){
   updateRegionFavBtn();
   renderFavRegions();
   if(typeof syncRegionPickBtn === 'function') syncRegionPickBtn();
-  if(mode==='region'||mode==='volume'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') search(); // 랭킹은 단지명 입력이 필요 없으니 바로 조회
+  if(mode==='region'||mode==='newdeals'||mode==='volume'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') search(); // 랭킹은 단지명 입력이 필요 없으니 바로 조회
 }
 function restoreMainMenu(){
   searchToken++;lastData=null;
@@ -2380,6 +2408,7 @@ function restoreView(vi){
   else if(v.data.mode==='listinggap') renderListingGap(v.data);
   else if(v.data.mode==='volume') renderVolume(v.data);
   else if(v.data.mode==='newhigh') renderNewHigh(v.data);
+  else if(v.data.mode==='newdeals') renderNewDeals(v.data);
   else if(v.data.mode==='newlow') renderNewLow(v.data);
   else if(v.data.mode==='inversion') renderInversion(v.data);
   else if(v.data.mode==='pyprice') renderPricePerPyeong(v.data);
@@ -2499,7 +2528,7 @@ function regionSelMax(){
   if(typeof listingUpgradePickerOpen!=='undefined' && listingUpgradePickerOpen)return UPGRADE_REGION_MAX;
   if(isMolitUndervalueMode(mode)) return REGION_MAX_UNDERVALUE;
   // 저평가 모드는 최대 5개, 그 외 분석은 경기 전체 47개까지 선택 가능.
-  return isListingMode(mode) ? REGION_MAX : REGION_MAX_RANK;
+  return isListingMode(mode)||mode==='newdeals' ? REGION_MAX : REGION_MAX_RANK;
 }
 // 현재 선택 지역은 탭 사이에 영구 저장하지 않는다. 뒤로가기/공유 복원은 viewStack·URL이 담당하고,
 // 새 탭으로 들어오면 항상 '지역 선택'에서 시작한다.
@@ -2605,7 +2634,7 @@ function renderRegionChips(){
   if(typeof syncRegionPickBtn === 'function') syncRegionPickBtn();
   if(typeof updateRegionFavBtn === 'function') updateRegionFavBtn();
   const box = document.getElementById('regionChips');
-  if(!(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise')){ box.style.display='none'; return; }
+  if(!(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise')){ box.style.display='none'; return; }
   box.style.display = '';
   if(mode==='complex'){box.style.display='none';return;}
   if(!regionSel.length){
@@ -2627,7 +2656,7 @@ loadRegionSel();
 // 목록을 직접 그린다. 단, 기존 코드가 전부 sel.value/sel.options를 참조하므로 select 요소 자체는
 // DOM에 그대로 두고(화면에서만 숨김) 여기서 값을 세팅한 뒤 change 이벤트를 발생시킨다.
 function regionPickerLabel(){
-  if((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length){
+  if((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length){
     return regionScopeLabel(regionSel);
   }
   const o = sel.options[sel.selectedIndex];
@@ -2637,8 +2666,20 @@ function syncRegionPickBtn(){
   const el = document.getElementById('rgPickTxt');
   if(el) el.textContent = regionPickerLabel();
 }
+function setNewDealsRegion(region, shouldSearch=false){
+  if(!['서울','경기','인천','부산'].includes(region))return;
+  sel.value=ALL_PREFIX+region;
+  regionSel=[];saveRegionSel();renderRegionChips();
+  document.querySelectorAll('#newDealsRegionPills button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.region===region)));
+  updateRegionFavBtn();renderFavRegions();
+  if(shouldSearch&&mode==='newdeals')search();
+}
+function syncNewDealsRegionPills(){
+  const selected=String(sel.value||'').startsWith(ALL_PREFIX)?sel.value.slice(ALL_PREFIX.length):'';
+  document.querySelectorAll('#newDealsRegionPills button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.region===selected)));
+}
 function buildRegionPicker(){
-  const multi = !!listingUpgradePickerOpen || (mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise');
+  const multi = !!listingUpgradePickerOpen || (mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise');
   const q = (document.getElementById('rgSearch').value||'').trim();
   const body = document.getElementById('rgBody');
   const upgrade=typeof listingUpgradePickerOpen!=='undefined' && listingUpgradePickerOpen;
@@ -2709,7 +2750,7 @@ function pickRegion(v){
     closeRegionPicker(); // cmpPickerRow=null 리셋은 closeRegionPicker 안에서 처리
     return;
   }
-  if(listingUpgradePickerOpen||mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
+  if(listingUpgradePickerOpen||mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
     // 복수 선택: 이미 담긴 지역을 다시 누르면 해제(토글). 패널은 계속 열어둔다.
     if(!isAllScope(v) && regionSel.some(x=>x.lawd===v)) removeRegion(v);
     else addRegion(v);
@@ -2857,7 +2898,7 @@ sel.value = '';
 sel.addEventListener('change', ()=>{
   updateRegionFavBtn(); renderFavRegions();
   // 지역 랭킹·저평가(단기/반기/연간)에서는 셀렉트가 "추가기" 역할 — 고른 지역을 칩으로 쌓는다
-  if(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
+  if(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise'){
     addRegion(sel.value);
   } else if(sel.value){
     // 싱글 전용 탭(단지분석·단지비교·거래량·등락)에서 지역을 바꾸면, 멀티 탭 칩도 이 지역 하나로 맞춰서
@@ -3296,6 +3337,7 @@ function setMode(m, fromRestore){
   closeExpandedComplexMap();
   const floatingHead=document.getElementById('cmpSummaryFloatingHead');if(floatingHead)floatingHead.hidden=true;
   mode = m;
+  if(m==='newdeals'&&!fromRestore){sel.value=ALL_PREFIX+'서울';regionSel=[];saveRegionSel();}
   if(m!=='newhigh')newHighWeekOnly=false;
   if(m!=='listingbudget'||!isIndividualListing())listingMoveUpParent=false;
   syncNewHighModePicker();
@@ -3327,6 +3369,7 @@ function setMode(m, fromRestore){
   document.getElementById('searchBox').style.display = '';
   document.getElementById('tabC').classList.toggle('on', m==='complex');
   document.getElementById('tabR').classList.toggle('on', m==='region'||m==='newhigh');
+  document.getElementById('tabNewDeals').classList.toggle('on',m==='newdeals');
   document.getElementById('tabNL').classList.toggle('on', m==='newlow');
   document.getElementById('tabLTR').classList.toggle('on', m==='longtermrise');
   document.getElementById('tabJLTR').classList.toggle('on', m==='jeonselongtermrise');
@@ -3343,7 +3386,9 @@ function setMode(m, fromRestore){
   document.getElementById('tabLASK')?.classList.toggle('on', m==='listingaskmap');
   document.getElementById('tabGap').classList.toggle('on', m==='gap');
   document.getElementById('tabSub').classList.toggle('on', m==='subway');
-  document.getElementById('singleRow').style.display = (m==='complex'||m==='compare'||m==='listingfavorites') ? 'none' : '';
+  document.getElementById('singleRow').style.display = (m==='complex'||m==='compare'||m==='listingfavorites'||m==='newdeals') ? 'none' : '';
+  document.getElementById('newDealsRegionPills').style.display=m==='newdeals'?'flex':'none';
+  syncNewDealsRegionPills();
   document.getElementById('cmpRows').style.display = m==='compare' ? '' : 'none';
   if(typeof renderRecentCompareComplexes==='function')renderRecentCompareComplexes();
   document.getElementById('addRow').style.display = m==='compare' ? '' : 'none';
@@ -3357,7 +3402,7 @@ function setMode(m, fromRestore){
   // 서울(25)조차 다 못 담아서 실효성 없다고 보고 한때 제외했었는데(눌러도 addRegion()이 5개까지만 채우고
   // 초과 안내하는 방식이라 그것대로 유용하다는 피드백으로 2026.09 초 재추가), 곧바로 이 세 탭 상한 자체를
   // 25개로 올려서(아래 regionSelMax() 참고) 이제 다른 탭과 동일하게 '전체'가 온전히 다 담김.
-  const supportsAllScopeOption = (m==='complex'||m==='compare'||m==='volume'||m==='gap'||m==='subway'||m==='region'||m==='shortval'||m==='peak'||m==='longpeak'||m==='longpeakdong'||m==='longpeaklisting'||m==='listingurgent'||(m==='listingtrend'||m==='listingrise')||m==='listinggap'||m==='listingbudget'||m==='listingaskmap'||m==='newhigh'||m==='newlow'||m==='pyprice'||m==='inversion'||m==='longtermrise'||m==='jeonselongtermrise'||m==='pricebandrise');
+  const supportsAllScopeOption = (m==='complex'||m==='compare'||m==='volume'||m==='gap'||m==='subway'||m==='region'||m==='newdeals'||m==='shortval'||m==='peak'||m==='longpeak'||m==='longpeakdong'||m==='longpeaklisting'||m==='listingurgent'||(m==='listingtrend'||m==='listingrise')||m==='listinggap'||m==='listingbudget'||m==='listingaskmap'||m==='newhigh'||m==='newlow'||m==='pyprice'||m==='inversion'||m==='longtermrise'||m==='jeonselongtermrise'||m==='pricebandrise');
   [...sel.options].forEach(o=>{ if(o.dataset && o.dataset.scope==='all') o.hidden = !supportsAllScopeOption || (isMolitUndervalueMode(m) && o.value.startsWith(ALL_PREFIX)) || (o.value===ALL_PREFIX+'경기' && !ggAllAllowed()); });
   if((!supportsAllScopeOption || (isMolitUndervalueMode(m) && sel.value.startsWith(ALL_PREFIX))) && isAllScope(sel.value)){
     const first = lawdsOfScope(sel.value)[0];
@@ -3369,7 +3414,7 @@ function setMode(m, fromRestore){
   // 칩(regionSel)으로 복수 지역을 고르는 탭 전체 — useMulti/renderRegionChips/multiTargets 등이 쓰는 목록과
   // 같은 집합이어야 한다. 예전엔 6개(longpeakdong·surge·inversion·turnover·jeonseupdown·gaptrend)가 빠져 있어
   // 그 탭들만 이전 탭에서 고른 지역을 칩으로 이어받지 못했음(2026.09 수정).
-  const multiModes = ['complex','volume','gap','subway','region','shortval','peak','longpeak','longpeakdong','longpeaklisting','listingbudget','listingurgent','listingtrend','listingrise','listinggap','listingaskmap','newhigh','newlow','pyprice','inversion','longtermrise','jeonselongtermrise','pricebandrise'];
+  const multiModes = ['complex','volume','gap','subway','region','newdeals','shortval','peak','longpeak','longpeakdong','longpeaklisting','listingbudget','listingurgent','listingtrend','listingrise','listinggap','listingaskmap','newhigh','newlow','pyprice','inversion','longtermrise','jeonselongtermrise','pricebandrise'];
   const maxNow = regionSelMax();
   if(regionSel.length > maxNow){ regionSel = regionSel.slice(0, maxNow); saveRegionSel(); }
   if(multiModes.includes(m)){
@@ -3709,7 +3754,7 @@ async function fetchChunksLimited(chunks, fetchFn, lawd){
   return results;
 }
 
-async function ensureMonths(lawd, n){
+async function ensureMonths(lawd, n, refreshLatest=false){
   lsLoad(lawd);
   const yms = lastMonthsYm(n);
   const cache = monthCache[lawd] = monthCache[lawd] || {};
@@ -3720,7 +3765,7 @@ async function ensureMonths(lawd, n){
   // 0건이 아니어도(거래는 있었지만 조회 시점엔 일부만 신고돼 있던 경우) 7일 지나면 한 번 더 재확인
   const missing = yms.filter(ym =>
     !cache[ym] ||
-    (fresh.has(ym) && now - cache[ym].t > FRESH_TTL_MS) ||
+    (fresh.has(ym) && (refreshLatest || now - cache[ym].t > FRESH_TTL_MS)) ||
     (cache[ym].items.length === 0 && now - cache[ym].t > EMPTY_RETRY_TTL_MS) ||
     (!fresh.has(ym) && cache[ym].items.length > 0 && now - cache[ym].t > STALE_RETRY_TTL_MS)
   );
@@ -3791,7 +3836,7 @@ async function postFetchP(lawd, yms){
   if (!Array.isArray(d.items) || !Array.isArray(d.failedMonths)) throw new Error('월별 응답 형식 오류');
   return { items: d.items, failedMonths: d.failedMonths };
 }
-async function ensureMonthsP(lawd, n){
+async function ensureMonthsP(lawd, n, refreshLatest=false){
   lsLoadP(lawd);
   const yms = lastMonthsYm(n);
   const cache = monthCacheP[lawd] = monthCacheP[lawd] || {};
@@ -3799,7 +3844,7 @@ async function ensureMonthsP(lawd, n){
   const fresh = new Set(yms.slice(0,4)); // 최신 4개월: 1시간 TTL (매매 쪽과 동일)
   const missing = yms.filter(ym =>
     !cache[ym] ||
-    (fresh.has(ym) && now - cache[ym].t > FRESH_TTL_MS) ||
+    (fresh.has(ym) && (refreshLatest || now - cache[ym].t > FRESH_TTL_MS)) ||
     (cache[ym].items.length === 0 && now - cache[ym].t > EMPTY_RETRY_TTL_MS) ||
     (!fresh.has(ym) && cache[ym].items.length > 0 && now - cache[ym].t > STALE_RETRY_TTL_MS)
   );
@@ -4035,6 +4080,34 @@ function isNewlyCollectedDeal(t, days=7, now=Date.now()){
   const firstSeen=Date.parse(t?.firstSeenAt||'');
   if(!Number.isFinite(firstSeen)||firstSeen>now)return false;
   return now-firstSeen<=days*24*3600*1000;
+}
+function collectedDayKST(value){
+  const time=typeof value==='number'?value:Date.parse(value||'');
+  return Number.isFinite(time)?new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(time):'';
+}
+function analyzeNewDeals(all, now=Date.now()){
+  const today=collectedDayKST(now), groups=new Map();
+  for(const t of all){
+    const key=`${t.apt}|${t.umd}|${exclusiveAreaKey(t)}|${t.gu||''}`;
+    const list=groups.get(key)||[];list.push(t);groups.set(key,list);
+  }
+  const rows=[];
+  for(const [key,history] of groups){
+    const newlySeen=history.filter(t=>collectedDayKST(t.firstSeenAt)===today);
+    for(const trade of newlySeen){
+      const tradeDay=`${trade.ym}${String(trade.d||'').padStart(2,'0')}`;
+      const previous=history.filter(t=>`${t.ym}${String(t.d||'').padStart(2,'0')}`<tradeDay);
+      const previousDeal=previous.reduce((latest,t)=>!latest||`${t.ym}${String(t.d||'').padStart(2,'0')}`>`${latest.ym}${String(latest.d||'').padStart(2,'0')}`?t:latest,null);
+      const previousPeak=previous.reduce((top,t)=>!top||t.amt>top.amt?t:top,null);
+      const [apt,umd,area,gu]=key.split('|');
+      rows.push({...trade,apt,umd,areaKey:area,gu:gu||trade.gu||null,
+        previousPeak:previousPeak?{amt:previousPeak.amt,date:`${ymLabel(previousPeak.ym)}.${String(previousPeak.d).padStart(2,'0')}`}:null,
+        previousDeal:previousDeal?{amt:previousDeal.amt,date:`${ymLabel(previousDeal.ym)}.${String(previousDeal.d).padStart(2,'0')}`}:null
+      });
+    }
+  }
+  rows.sort((a,b)=>b.amt-a.amt||Date.parse(b.firstSeenAt)-Date.parse(a.firstSeenAt));
+  return {found:true,mode:'newdeals',newDeals:rows,today,count:rows.length};
 }
 // 준공연도(입주년차) 필터 — 지역/거래량/등락 랭킹 공용. build 정보가 없는 거래(분양권 등 일부)는 연식을
 // 특정할 수 없어 필터가 걸려있을 때는 제외한다(전체 연식 선택 시에는 그대로 포함).
@@ -6447,7 +6520,7 @@ async function runSearch(opts){
   // '○○ 전체' 통합 조회는 지역 수(서울 25 / 경기 39 / 인천 10)만큼 조회량이 배가되므로
   // 24개월 하한(탭 간 캐시 공유 목적)을 적용하지 않고 선택한 기간만 조회한다.
   // 지역 랭킹·저평가(단기/반기/연간) 복수 선택: 칩이 하나라도 있으면 그 목록으로, 없고 셀렉트가 '○○ 전체'면 그 시·도 전체로 조회
-  let multiTargets = !(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') ? []
+  let multiTargets = !(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') ? []
     : (regionSel.length ? regionSel.slice() : (isAllScope(sel.value) ? lawdsOfScope(sel.value) : []));
   if(multiTargets.length > regionSelMax()){
     showError(`국토부 실거래 분석은 최대 ${regionSelMax()}개 지역까지 조회할 수 있습니다. 지역을 다시 선택해 주세요.`);
@@ -6480,11 +6553,11 @@ async function runSearch(opts){
     }catch(error){showError(esc(error.message));return;}finally{if(myToken===searchToken)document.getElementById('loading').classList.remove('on');}
   }
   const allScope = multiTargets.length > 0;
-  const monthlyHistoryMode=['complex','compare','shortval','gap','inversion','longtermrise','jeonselongtermrise','pricebandrise'].includes(mode);
+  const monthlyHistoryMode=['complex','compare','shortval','gap','inversion','longtermrise','jeonselongtermrise','pricebandrise','newdeals'].includes(mode);
   const baseFetchMN = allScope
     ? ((mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') ? neededMN : mN) // 이 탭들은 고정 분석 창(neededMN)이 있어 '○○ 전체'에서도 그만큼만 조회 — mN(숨겨진/공유 셀렉트 잔여값)을 쓰면 필요한 개월수와 안 맞을 수 있음
     : (mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='shortval'||mode==='gap'||mode==='newlow'||mode==='inversion') ? 24 : ((mode==='newhigh'||mode==='pyprice') ? 36 : (mode==='pricebandrise' ? priceBandPeriodM+2 : ((mode==='longtermrise'||mode==='jeonselongtermrise') ? risePeriodM+2 : Math.max(mN, 24))));
-  const effMN=monthlyHistoryMode?Math.max(baseFetchMN,neededMN+12,73):baseFetchMN;
+  const effMN=mode==='newdeals'?73:(monthlyHistoryMode?Math.max(baseFetchMN,neededMN+12,73):baseFetchMN);
   saveQueriedSliders(requestedNewHighPrice);
   document.getElementById('tradeLoadNote').hidden = false;
   showLookupProgress(0,1);
@@ -6519,8 +6592,8 @@ async function runSearch(opts){
         // 존재할 수 있어, 전체를 한꺼번에 정규화하면 서로 다른 구의 단지가 잘못 합쳐질 수 있음)
         const needsRent = mode==='jeonselongtermrise'||mode==='complex'||mode==='gap';
         const gotTriples = await Promise.all(part.map(t => Promise.all([
-          ensureMonths(t.lawd, effMN).catch(()=>{ failed.push(t.name); return []; }),
-          ensureMonthsP(t.lawd, effMN).catch(()=>[]),
+          ensureMonths(t.lawd, mode==='newdeals'?4:effMN, mode==='newdeals').catch(()=>{ failed.push(t.name); return []; }),
+          ensureMonthsP(t.lawd, mode==='newdeals'?4:effMN, mode==='newdeals').catch(()=>[]),
           needsRent ? ensureMonthsJ(t.lawd, effMN).catch(()=>[]) : Promise.resolve([]),
         ])));
         if(myToken===searchToken)showLookupProgress(Math.min(i+CHUNK,targets.length),targets.length);
@@ -6534,6 +6607,22 @@ async function runSearch(opts){
           for(const t of rentArr) mergedRent.push({ ...t, gu: guName, lawd: guLawd });
         });
       }
+      if(mode==='newdeals'){
+        const today=collectedDayKST(Date.now());
+        const candidateTargets=targets.filter(t=>merged.some(x=>x.lawd===t.lawd&&collectedDayKST(x.firstSeenAt)===today));
+        for(let i=0;i<candidateTargets.length;i+=CHUNK){
+          if(myToken!==searchToken)return;
+          const part=candidateTargets.slice(i,i+CHUNK);
+          const histories=await Promise.all(part.map(t=>Promise.all([
+            ensureMonths(t.lawd,73),ensureMonthsP(t.lawd,73).catch(()=>[])
+          ])));
+          histories.forEach(([sale,presale],k)=>{
+            const target=part[k];
+            for(let j=merged.length-1;j>=0;j--)if(merged[j].lawd===target.lawd)merged.splice(j,1);
+            for(const x of unifyNaverSplit(mergeTradeAndPresaleForRanking(sale,presale,target.lawd),target.lawd))merged.push({...x,gu:target.name,lawd:target.lawd});
+          });
+        }
+      }
       let items = floorF(monthlyHistoryMode?merged:windowF(merged));
       if(mode==='region'||mode==='pyprice')items=await applyComplexSupplyPyeong(items);
       // 헤더 제목: 4곳 이하면 이름을 나열, 5곳 이상이면 시/도 단위로 묶어서 표시 (2026.08 3→4개로 확대,
@@ -6546,6 +6635,8 @@ async function runSearch(opts){
         const matches=targets.map(t=>({target:t,result:analyzeComplex(items.filter(x=>x.lawd===t.lawd&&complexLookup.hits.some(h=>h.lawd===t.lawd&&h.umd===x.umd&&(h.names.includes(x.apt)||h.name===x.apt||h.names.includes(x.sourceApt)))),name,months,merged.filter(x=>x.lawd===t.lawd),t.lawd)})).filter(x=>x.result.found);
         if(matches.length===1){lawd=matches[0].target.lawd;d=matches[0].result;const rent=floorF(mergedRent.filter(x=>x.lawd===lawd));const dj=analyzeComplex(rent,name,months,undefined,lawd);d=includeJeonseOnlySaleAreas(d,dj);d.jeonse=dj.found?dj:null;}
         else d={found:false,note:matches.length?'여러 지역에 같은 단지가 있습니다. 지역을 좁혀서 조회해 주세요.':'선택한 지역에서 단지를 찾지 못했습니다.'};
+      } else if(mode==='newdeals'){
+        d=analyzeNewDeals(items);d.scopeLabel=scopeLabel;d.failedRegions=failed;
       } else if(mode==='gap'){
         d=analyzeGapRanking(pyBandMultiFilter(items),mergedRent,months);d.scopeLabel=scopeLabel;
       } else if(mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'){
@@ -6668,8 +6759,8 @@ async function runSearch(opts){
       // 단지 분석은 먼저 매매·분양권으로 화면을 구성하고, 전세는 결과 표시 뒤 백그라운드에서 채운다.
       // 매매 자료가 없는 전세 전용 단지만 예외로 전세 조회까지 기다려 검색 가능 여부를 판단한다.
       let [raw, rawPFetched, rawJFetched] = await Promise.all([
-        ensureMonths(lawd, effMN),
-        ensureMonthsP(lawd, effMN).catch(()=>[]),
+        ensureMonths(lawd, mode==='newdeals'?4:effMN, mode==='newdeals'),
+        ensureMonthsP(lawd, mode==='newdeals'?4:effMN, mode==='newdeals').catch(()=>[]),
         (mode==='gap'||mode==='jeonselongtermrise') ? ensureMonthsJ(lawd, effMN).catch(()=>[]) : Promise.resolve([]),
       ]);
       rawP = rawPFetched;
@@ -6680,9 +6771,16 @@ async function runSearch(opts){
       // 매매·분양권 양쪽에서 독립적으로 이름 매칭을 시도한 뒤 병합한다 (매매 매칭 성공 여부와 무관하게 분양권도 항상 시도).
       let rawMerged = raw;
       rawMerged = mergeTradeAndPresaleForRanking(raw,rawP,lawd);
+      if(mode==='newdeals'&&rawMerged.some(t=>collectedDayKST(t.firstSeenAt)===collectedDayKST(Date.now()))){
+        [raw,rawP]=await Promise.all([ensureMonths(lawd,73),ensureMonthsP(lawd,73).catch(()=>[])]);
+        raw=unifyNaverSplit(raw,lawd);rawP=unifyNaverSplit(rawP,lawd);
+        rawMerged=mergeTradeAndPresaleForRanking(raw,rawP,lawd);
+      }
       let items = monthlyHistoryMode?floorF(rawMerged):windowF(floorF(rawMerged));
       if(mode==='region'||mode==='pyprice')items=await applyComplexSupplyPyeong(items);
-      if(mode==='region' || mode==='volume'){
+      if(mode==='newdeals'){
+        d=analyzeNewDeals(items);d.scopeLabel=sel.options[sel.selectedIndex].textContent;
+      } else if(mode==='region' || mode==='volume'){
         items = pyBandMultiFilter(items);
         items = applyBuildYearFilter(items);
         d = analyzeRegion(items, months);
@@ -6863,7 +6961,7 @@ async function runSearch(opts){
     if(d.mode==='complex'&&complexLookup?.hits?.[0])d.complexIndexEntry=complexLookup.hits[0];
     if(d.mode==='complex'&&!d.jeonse)d.jeonseLoading=true;
     lastData = d;
-    if(d.mode==='complex') renderComplex(d); else if(d.mode==='compare') renderCompare(d); else if(d.mode==='shortval') renderShortUndervalue(d); else if(d.mode==='peak') renderPeak(d); else if(d.mode==='longpeak') renderLongPeak(d); else if(d.mode==='longpeakdong') renderLongPeak(d); else if(d.mode==='volume') renderVolume(d); else if(d.mode==='newhigh') renderNewHigh(d); else if(d.mode==='newlow') renderNewLow(d); else if(d.mode==='inversion') renderInversion(d); else if(d.mode==='pyprice') renderPricePerPyeong(d); else if(d.mode==='longtermrise') renderLongTermRise(d); else if(d.mode==='jeonselongtermrise') renderJeonseLongTermRise(d); else if(d.mode==='pricebandrise') renderPriceBandRise(d); else if(d.mode==='gap') renderGap(d); else renderRegion(d);
+      if(d.mode==='complex') renderComplex(d); else if(d.mode==='compare') renderCompare(d); else if(d.mode==='shortval') renderShortUndervalue(d); else if(d.mode==='peak') renderPeak(d); else if(d.mode==='longpeak') renderLongPeak(d); else if(d.mode==='longpeakdong') renderLongPeak(d); else if(d.mode==='volume') renderVolume(d); else if(d.mode==='newhigh') renderNewHigh(d); else if(d.mode==='newdeals') renderNewDeals(d); else if(d.mode==='newlow') renderNewLow(d); else if(d.mode==='inversion') renderInversion(d); else if(d.mode==='pyprice') renderPricePerPyeong(d); else if(d.mode==='longtermrise') renderLongTermRise(d); else if(d.mode==='jeonselongtermrise') renderJeonseLongTermRise(d); else if(d.mode==='pricebandrise') renderPriceBandRise(d); else if(d.mode==='gap') renderGap(d); else renderRegion(d);
     // 지역랭킹처럼 긴 목록을 한참 스크롤한 상태에서 단지명을 클릭하면(quick()), 스크롤 위치가 그대로 유지된 채
     // 내용만 단지분석으로 바뀌어서 화면 중간(차트 아래쪽 등)부터 보이고, 그 위에 있는 평형별 요약표가 안 보이는
     // 것처럼 느껴지는 문제가 있었음 — 새 결과를 그릴 때마다 스크롤을 맨 위로 되돌린다.
@@ -8947,6 +9045,31 @@ function syncRegionRankPicker(){
   const isComplex=mode==='region'&&regionRankView==='complex',isPrice=mode==='region'&&regionRankView==='pyprice';
   complex.style.background=isComplex?'var(--teal)':'#fff';complex.style.color=isComplex?'#fff':'var(--teal-dark)';complex.setAttribute('aria-selected',String(isComplex));
   price.style.background=isPrice?'var(--teal)':'#fff';price.style.color=isPrice?'#fff':'var(--teal-dark)';price.setAttribute('aria-selected',String(isPrice));
+}
+function newDealChangeHTML(label,price,base){
+  if(!base)return `<span class="rng">${label} · 비교할 이전 거래 없음</span>`;
+  const amount=R1(price-base.amt),pct=base.amt?Math.round(amount/base.amt*100):0;
+  const trend=amount>0?'up':amount<0?'down':'rng';
+  const change=amount===0?'보합 0.0억 (0%)':`${amount>0?'▲':'▼'}${Math.abs(amount).toFixed(1)}억 (${Math.abs(pct)}%)`;
+  return `<span class="new-deal-change ${trend}">${label} ${base.amt.toFixed(1)}억 대비 <b>${change}</b><small>(${esc(base.date)})</small></span>`;
+}
+function renderNewDeals(d){
+  d=molitPageData(d,'newDeals',renderNewDeals);
+  const items=[...(d.newDeals||[])].sort((a,b)=>(Number(b.amt)||0)-(Number(a.amt)||0)||Date.parse(b.firstSeenAt||'')-Date.parse(a.firstSeenAt||'')),multi=regionMulti(items);
+  const list=items.length?items.map((x,i)=>{
+    const contractDate=`${ymLabel(x.ym)}.${String(x.d||'').padStart(2,'0')}`;
+    const firstSeen=Date.parse(x.firstSeenAt||'');
+    const seenTime=Number.isFinite(firstSeen)?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'}).format(firstSeen):'';
+    const area=Math.floor(Number(x.area)||0);
+    return `<div class="new-deal-item">
+      <div class="new-deal-main"><span class="no${i<3?' top3':''}">${i+1}</span><span class="nm"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span></span><small><b style="color:var(--teal-dark)">${esc(x.py||areaToPy(area))}평 (전용 ${area}㎡)</b> · ${(multi&&x.gu)?`${esc(guShort(x.gu,multi))} `:''}${esc(x.umd||'')}${x.floor?` · ${esc(x.floor)}층`:''}${x.kind?` · ${esc(x.kind)}`:''}</small><small>계약일 ${esc(contractDate)}${seenTime?` · 오늘 ${esc(seenTime)} 최초 확인`:''}</small></span><span class="val" style="color:var(--teal)">${Number(x.amt).toFixed(1)}억</span></div>
+      <div class="new-deal-comparisons">${newDealChangeHTML('전고점 대비',x.amt,x.previousPeak)}${newDealChangeHTML('직전 거래 대비',x.amt,x.previousDeal)}</div>
+    </div>`;
+  }).join(''):'<div class="rng" style="padding:16px 4px">오늘 처음 수집된 거래가 없습니다.</div>';
+  const regionName=d.scopeLabel||sel.options[sel.selectedIndex]?.textContent||'지역';
+  const html=`<div class="card"><div class="card-hd">${hdTop('신규 거래')}<h2>${esc(shortRegionLabel(regionName))}</h2><div class="meta">${esc(d.today||collectedDayKST(Date.now()))} · 오늘 신규 거래 ${items.length}건</div></div><div class="sec"><h3>오늘 새로 확인된 거래</h3>${list}</div></div><div class="src-note">전고점과 직전 거래는 같은 단지·전용면적 기준입니다. 국토교통부 자료에서 오늘 처음 수집된 거래를 표시합니다.</div>`;
+  document.getElementById('loadMsg').textContent='조회 완료 100%';
+  const r=document.getElementById('result');r.innerHTML=html;r.classList.add('on');appendMolitMore(d);
 }
 function setRegionRankView(view){
   if(view!=='complex'&&view!=='pyprice')return;
