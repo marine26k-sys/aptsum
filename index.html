@@ -56,7 +56,6 @@ try {
   .analysis-mode-nav [role=tab][aria-selected=true],.listing-tab-pills [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
   #newHighModePicker{display:none}
   html.region-ranking-mode #newHighModePicker,html.newhigh-mode #newHighModePicker{display:flex}
-  html.newhigh-mode #regionRankPicker{display:none}
   html.analysis-page #mainUtilityBar,html.analysis-page .channels-links{display:none!important}
   html.analysis-page #contactCard,html.analysis-page .tabs,html.analysis-page .ad-banner,html.analysis-page .coupang-ad{display:none}
   .analysis-back{display:none;position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#fff;text-decoration:none;width:36px;height:36px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(255,255,255,.12);align-items:center;justify-content:center}
@@ -835,7 +834,7 @@ try {
       document.addEventListener('DOMContentLoaded', function(){
       // 네이버 실매물 기준 탭(tabLPL·tabLBG·tabLUR)은 2026.09부터 누구나 설정된 한 지역을 무료 체험으로 조회할 수 있어 항상 노출 —
       // 여기(인증 시에만 노출·해지 시 숨김) 목록에서 뺐다. 지역 제한은 listingTrialBlocked()와 서버(/api/listings)가 건다.
-      const subTabs = ['tabLTR', 'tabSL', 'tabSub', 'tabV', 'tabGap', 'tabJLTR', 'tabP', 'tabNL', 'tabPBR', 'tabLFAV'].map(id => document.getElementById(id)).filter(Boolean);
+      const subTabs = ['tabLTR', 'tabSL', 'tabSub', 'tabV', 'tabGap', 'tabJLTR', 'tabP', 'tabNL', 'tabPBR', 'tabLFAV', 'tabNH7'].map(id => document.getElementById(id)).filter(Boolean);
       const privateTabsGroup = document.getElementById('privateTabsGroup');
       if (!subTabs.length) { resolveReady(false); return; }
 
@@ -1050,7 +1049,6 @@ try {
     </div>
     <div id="newHighModePicker" role="tablist" aria-label="신고가 보기 선택">
       <button id="newHighRecentBtn" type="button" role="tab" data-track-tab="tabNH" aria-selected="true" onclick="chooseNewHighView(false)">신고가 (1개월 이내)</button>
-      <button id="newHighAlertBtn" type="button" role="tab" data-track-tab="tabNH7" aria-selected="false" onclick="chooseNewHighView(true)">신고가 (7일 이내)</button>
     </div>
   </nav>
 
@@ -1136,6 +1134,7 @@ try {
     <a class="tab subscriber" id="tabNL" style="display:none" href="/drop"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 9.5A2.5 2.5 0 0 1 11 12c0 1.38-.5 2-1 3-1.072 2.143-.224 4.054 2 6 .5-2.5 2-4.9 4-6.5 2-1.6 3-3.5 3-5.5a7 7 0 1 0-14 0c0 1.153.433 2.294 1 3a2.5 2.5 0 0 1 2.5-2.5z"/></svg>하락 거래</a>
     <a class="tab subscriber" id="tabPBR" style="display:none" href="/band-change"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/><circle cx="6" cy="6" r="3"/></svg>금액대별 변동률</a>
     <a class="tab subscriber" id="tabLFAV" style="display:none" href="/favorites">관심 단지</a>
+    <a class="tab subscriber" id="tabNH7" style="display:none" href="/high-alert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 1 2.5 2.5z"/></svg>신고가 (7일 이내)</a>
     </div>
     </details>
     <!-- 비공개 탭 원스톱 신청(2026.09) — 인증 안 된 사람에게만 보인다(인증되면 aptsumSubscriberGate가 숨김) -->
@@ -3208,7 +3207,7 @@ function pyBandMultiFilter(items){
 
 // 게이트
 function needsSubscriberSession(m){
-  return ['subway','volume','gap','jeonselongtermrise','peak','listingfavorites','longtermrise'].includes(m)||m==='newlow'||m==='longpeakdong'||m==='pricebandrise';
+  return ['subway','volume','gap','jeonselongtermrise','peak','listingfavorites','longtermrise'].includes(m)||m==='newlow'||m==='longpeakdong'||m==='pricebandrise'||(m==='newhigh'&&newHighWeekOnly);
 }
 // ═══ 네이버 실매물 기준 탭 무료 체험 (2026.09 운영자 요청) ═══
 // 비공개 탭 인증이 없어도 운영자가 설정한 무료체험 지역은 조회할 수 있다(서버 /api/listings도 같은 지역만 허용).
@@ -3297,6 +3296,7 @@ function setMode(m, fromRestore){
   closeExpandedComplexMap();
   const floatingHead=document.getElementById('cmpSummaryFloatingHead');if(floatingHead)floatingHead.hidden=true;
   mode = m;
+  if(m!=='newhigh')newHighWeekOnly=false;
   if(m!=='listingbudget'||!isIndividualListing())listingMoveUpParent=false;
   syncNewHighModePicker();
   // 단지 검색 목록은 약 3MB라 입력 후 처음 요청하면 로딩 문구가 오래 보인다.
@@ -8941,21 +8941,24 @@ function syncAnalysisModeHeader(){
 function syncRegionRankPicker(){
   const box=document.getElementById('regionRankPicker');
   if(!box)return;
-  box.style.display=mode==='region'?'flex':'none';
+  box.style.display=mode==='region'||mode==='newhigh'?'flex':'none';
   const complex=document.getElementById('regionRankComplexBtn'),price=document.getElementById('regionRankPriceBtn');
   if(!complex||!price)return;
-  const isPrice=regionRankView==='pyprice';
-  complex.style.background=isPrice?'#fff':'var(--teal)';complex.style.color=isPrice?'var(--teal-dark)':'#fff';complex.setAttribute('aria-selected',String(!isPrice));
+  const isComplex=mode==='region'&&regionRankView==='complex',isPrice=mode==='region'&&regionRankView==='pyprice';
+  complex.style.background=isComplex?'var(--teal)':'#fff';complex.style.color=isComplex?'#fff':'var(--teal-dark)';complex.setAttribute('aria-selected',String(isComplex));
   price.style.background=isPrice?'var(--teal)':'#fff';price.style.color=isPrice?'#fff':'var(--teal-dark)';price.setAttribute('aria-selected',String(isPrice));
 }
 function setRegionRankView(view){
   if(view!=='complex'&&view!=='pyprice')return;
+  const switchingFromNewHigh=mode==='newhigh';
   regionRankView=view;
+  if(mode!=='region'&&!setMode('region',true))return;
   syncRegionRankPicker();
   syncAnalysisModeHeader();
   syncAnalysisFilterGroup();
   const url=new URL(location.href);
-  if(modeFromURL(url.href)==='region'){
+  if(switchingFromNewHigh){url.pathname='/rank';url.searchParams.delete('m');url.searchParams.delete('nh7');}
+  if(switchingFromNewHigh||modeFromURL(url.href)==='region'){
     if(view==='pyprice')url.searchParams.set('rrv',view);
     else url.searchParams.delete('rrv');
     try{history.replaceState(history.state,'',url);}catch{}
@@ -8963,6 +8966,7 @@ function setRegionRankView(view){
   const snapshot=viewStack[history.state?.vi];
   if(snapshot?.inputs.mode==='region')snapshot.inputs.regionRankView=view;
   if(lastData?.mode==='region')renderRegion(lastData);
+  else if(switchingFromNewHigh&&(regionSel.length||sel.value))search({silentScroll:true});
 }
 function syncUndervaluePicker(){
   const box=document.getElementById('undervaluePicker');
