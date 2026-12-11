@@ -9269,7 +9269,15 @@ function syncUndervaluePicker(){
 }
 function chooseUndervalueMode(next){
   if(!['shortval','longpeak','inversion'].includes(next))return;
-  if(setMode(next,true)){syncUndervaluePicker();syncTabIntro();}
+  if(setMode(next,true)){
+    syncUndervaluePicker();syncTabIntro();
+    // 저평가 메뉴의 세 하위 탭은 각각 고유 주소를 갖는다. 알약 전환 시
+    // 화면 모드만 바뀌고 주소가 그대로 남지 않도록 현재 경로도 맞춘다.
+    try{
+      const path=window.APTSUM_TAB_ROUTES.modeToPath[next];
+      if(path){const url=new URL(location.href);url.pathname=path;url.searchParams.delete('m');history.replaceState(history.state,'',url);}
+    }catch{}
+  }
 }
 function renderRegion(d){
   d=molitPageData(d,"highDeals",renderRegion);
