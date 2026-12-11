@@ -5019,6 +5019,12 @@ function analyzeRegion(all, months){
     topVolume, highDeals };
 }
 
+// 평당가 랭킹은 평형 필터를 표시하지 않으므로, 이전 단지 랭킹에서 선택한
+// 평형 상태가 남아 있어도 결과 집합에 적용하지 않는다.
+function filterRegionRankItems(items){
+  return regionRankView==='pyprice'?items:pyBandMultiFilter(items);
+}
+
 // ═══ 신고가 탭 ═══
 // "선택 조회기간(고정 3년) 내 최고가"가 최근 한 달(30일) 이내 계약된 단지만 추출 — 매매·분양권·입주권 모두 집계
 // (지역/등락 랭킹과 동일하게 mergeTradeAndPresaleForRanking으로 병합된 데이터를 그대로 받음)
@@ -6819,7 +6825,7 @@ async function runSearch(opts){
         }
       } else {
         const pyPriceItems=items;
-        if(mode==='region')items=pyBandMultiFilter(items);
+        if(mode==='region')items=filterRegionRankItems(items);
         else { items=pyBandMultiFilter(items); items=applyBuildYearFilter(items); }
         if(!items.length){
           d = {found:false, note:'선택한 조건에 맞는 거래가 없습니다. 기간이나 평형을 조정해 보세요.'};
@@ -6915,7 +6921,7 @@ async function runSearch(opts){
         d=analyzeNewDeals(items.map(x=>({...x,gu:x.gu||regionName,lawd:x.lawd||lawd})));d.scopeLabel=sel.options[sel.selectedIndex].textContent;
       } else if(mode==='region' || mode==='volume'){
         const pyPriceItems=items;
-        if(mode==='region')items=pyBandMultiFilter(items);
+        if(mode==='region')items=filterRegionRankItems(items);
         else { items=pyBandMultiFilter(items); items=applyBuildYearFilter(items); }
         d = analyzeRegion(items, months);
         if(mode==='region')d.pyPrice=analyzePricePerPyeong(regionRankView==='pyprice'?pyPriceItems:items,months).pyPrice;
