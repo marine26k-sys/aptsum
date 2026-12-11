@@ -3139,6 +3139,11 @@ function syncAnalysisFilterGroup(){
   group.classList.toggle('analysis-period-only',periodSliderOnly);
   group.classList.toggle('unified',unified||periodSliderOnly);
   group.style.display=unified||periodSliderOnly?'':'none';
+  if(mode==='region'){
+    document.getElementById('analysisPyFilters').style.display=regionRankView==='pyprice'?'none':'';
+    document.getElementById('analysisAgeFilters').style.display='none';
+    document.getElementById('buildYear').style.display='none';
+  }
 }
 // Touch scrolling and a light tap must not change an age filter.
 function guardAgeSliderTouch(input,refresh){
@@ -3395,7 +3400,7 @@ function syncTabIntro(){
   const copy={
     complex:['단지 분석','선택한 아파트의 평형별 최근 실거래와 시세를 보여줘요.\n기간을 바꿔 가격 흐름과 전고점을 확인할 수 있어요.'],
     compare:['단지 비교','여러 단지의 평형별 시세와 거래 흐름을 나란히 비교해요.\n최근 1년 평균 가격 차이와 최저 실매물도 확인할 수 있어요.'],
-    region:regionRankView==='pyprice'?['평당가 랭킹','선택 기간 최고가로 단지별 평당가를 비교해요.\n면적을 고려한 가격 수준을 확인해요.']:['단지 랭킹','선택한 지역에서 기간 중 최고가 거래가 높은 단지를 보여줘요.\n평형대별로 거래 가격과 단지 순위를 확인할 수 있어요.'],
+    region:regionRankView==='pyprice'?['평당가 랭킹','조회 기간 중 평당가가 가장 높은 평형을 단지 대표로 골라요.\n대표 평형의 평당가와 매매가로 단지 순위를 보여줘요.']:['단지 랭킹','선택한 지역에서 기간 중 최고가 거래가 높은 단지를 보여줘요.\n평형대별로 거래 가격과 단지 순위를 확인할 수 있어요.'],
     newdeals:['신규 거래','오늘 발표된 국토부 거래를 모아봐요.\n신고가·전고점·직전 거래 대비를 확인해요.'],
     newhigh:newHighWeekOnly?['신고가 (7일 이내)','최근 7일 안에 계약된 신고가 거래를 모아봐요.\n이전 최고가와 비교해 단지별 신규 고점을 확인할 수 있어요.']:['신고가 (1개월 이내)','최근 한 달 안에 계약된 신고가 거래를 모아봐요.\n이전 최고가와 비교해 단지별 신규 고점을 확인할 수 있어요.'],
     newlow:['하락 거래','최근 한 달 거래 중 1년 최고가보다 낮은 거래를 찾아요.\n최고가와 현재 거래의 차이, 계약 시점을 볼 수 있어요.'],
@@ -6813,18 +6818,18 @@ async function runSearch(opts){
           d.failedRegions = failed;
         }
       } else {
-        items = pyBandMultiFilter(items);
-        items = applyBuildYearFilter(items);
+        const pyPriceItems=items;
+        if(mode==='region')items=pyBandMultiFilter(items);
+        else { items=pyBandMultiFilter(items); items=applyBuildYearFilter(items); }
         if(!items.length){
           d = {found:false, note:'선택한 조건에 맞는 거래가 없습니다. 기간이나 평형을 조정해 보세요.'};
         } else {
           d = analyzeRegion(items, months);
-          // 단지 랭킹 화면에 평당가 랭킹도 함께 보여준다. 기존 평당가 탭과
-          // 동일한 계산 함수를 사용해 두 랭킹의 기준을 일치시킨다.
-          d.pyPrice = analyzePricePerPyeong(items, months).pyPrice;
+          // 평당가 랭킹은 기간 내 평당가가 가장 높은 평형을 단지 대표로 산정한다.
+          d.pyPrice = analyzePricePerPyeong(mode==='region'&&regionRankView==='pyprice'?pyPriceItems:items, months).pyPrice;
           if(mode==='volume')d.mode='volume';
-          d.pyBand = pyBandMultiSel.length ? pyBandMultiLabel() : null;
-          d.buildYear = buildYearLabel();
+          d.pyBand = mode==='region'&&regionRankView==='pyprice'?null:(pyBandMultiSel.length ? pyBandMultiLabel() : null);
+          d.buildYear = mode==='region'?null:buildYearLabel();
           d.scopeLabel = scopeLabel;
           d.failedRegions = failed;
         }
@@ -6909,14 +6914,15 @@ async function runSearch(opts){
         const regionName=regionNameByLawd(lawd);
         d=analyzeNewDeals(items.map(x=>({...x,gu:x.gu||regionName,lawd:x.lawd||lawd})));d.scopeLabel=sel.options[sel.selectedIndex].textContent;
       } else if(mode==='region' || mode==='volume'){
-        items = pyBandMultiFilter(items);
-        items = applyBuildYearFilter(items);
+        const pyPriceItems=items;
+        if(mode==='region')items=pyBandMultiFilter(items);
+        else { items=pyBandMultiFilter(items); items=applyBuildYearFilter(items); }
         d = analyzeRegion(items, months);
-        if(mode==='region') d.pyPrice = analyzePricePerPyeong(items, months).pyPrice;
+        if(mode==='region')d.pyPrice=analyzePricePerPyeong(regionRankView==='pyprice'?pyPriceItems:items,months).pyPrice;
         if(mode==='volume') d.mode = 'volume';
-        d.pyBand = pyBandMultiSel.length ? pyBandMultiLabel() : null;
-        d.buildYear = buildYearLabel();
-        if(!items.length){ d = {found:false, note:'선택한 평형·층수·연식 조건에 맞는 거래가 없습니다. 필터를 조정해 보세요.'}; }
+        d.pyBand = mode==='region'&&regionRankView==='pyprice'?null:(pyBandMultiSel.length ? pyBandMultiLabel() : null);
+        d.buildYear = mode==='region'?null:buildYearLabel();
+        if(!items.length){ d = {found:false, note:mode==='region'?'선택한 지역에서 확인할 거래가 없습니다.':'선택한 평형·층수·연식 조건에 맞는 거래가 없습니다. 필터를 조정해 주세요.'}; }
       } else if(mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='longtermrise'||mode==='pricebandrise'){
         items = pyBandMultiFilter(items);
         items = applyBuildYearFilter(items);
@@ -9223,8 +9229,7 @@ function setRegionRankView(view){
   }
   const snapshot=viewStack[history.state?.vi];
   if(snapshot?.inputs.mode==='region')snapshot.inputs.regionRankView=view;
-  if(lastData?.mode==='region')renderRegion(lastData);
-  else if(switchingFromNewHigh&&(regionSel.length||sel.value))search({silentScroll:true});
+  if(lastData?.mode==='region'||(switchingFromNewHigh&&(regionSel.length||sel.value)))search({silentScroll:true});
 }
 function syncUndervaluePicker(){
   const box=document.getElementById('undervaluePicker');
