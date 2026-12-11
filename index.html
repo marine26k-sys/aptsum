@@ -199,6 +199,9 @@ try {
      금액대별 3개 선택창이 카드 대부분을 차지해 탭보다 과하게 커 보였음. */
   .search-box{display:grid;gap:6px;margin-bottom:8px;background:#fff;border-radius:13px;padding:9px;box-shadow:0 2px 14px rgba(15,43,61,.07)}
   .search-box > *{min-width:0}
+  .tab-intro{order:-2;padding:8px 10px;border:1px solid #d5ebeb;border-left:3px solid var(--teal);border-radius:9px;background:#f3fafa;color:var(--sub)}
+  .tab-intro h2{margin:0 0 2px;color:var(--teal-dark);font-size:11.5px;line-height:1.35;font-weight:800}
+  .tab-intro p{margin:0;font-size:11px;line-height:1.45}
   #searchBox[data-mode="complex"] #q{order:-1}
   .complex-search-help{flex-direction:column;align-items:stretch;gap:6px;padding:10px 12px;border:1px solid #d8eaeb;border-radius:10px;background:#f7fbfb;color:var(--navy);font-size:11.5px;line-height:1.45}
   .complex-search-help .search-help-step{display:flex;align-items:flex-start;gap:8px;min-width:0}
@@ -688,7 +691,7 @@ try {
 #searchBox[data-mode="listingfavorites"] #regionChips,
 #searchBox[data-mode="listingfavorites"] #favRegions{display:none!important}
 /* 단지 호가와 갈아타기는 같은 단지 검색창을 사용한다. */
-#searchBox[data-individual="true"] > :not(#listingIndividualSearch):not(#listingOccupancyFilters):not(#listingCombinedViews){display:none!important}
+#searchBox[data-individual="true"] > :not(#listingIndividualSearch):not(#listingOccupancyFilters):not(#listingCombinedViews):not(#tabIntro){display:none!important}
 #searchBox[data-individual="true"] ~ #favRegions{display:none!important}
 #listingCombinedViews{display:none;margin-bottom:6px}
 #searchBox[data-mode="listinggap"] #listingCombinedViews,#searchBox[data-moveup-parent="true"] #listingCombinedViews{display:flex}
@@ -1234,6 +1237,10 @@ try {
       <a role="tab" data-view="upgrade" href="/naver-complex?view=upgrade" aria-selected="true">갈아타기</a>
       <a role="tab" data-view="listinggap" href="/area-gap" aria-selected="false">평형 갭</a>
     </nav>
+    <section id="tabIntro" class="tab-intro" aria-live="polite" aria-labelledby="tabIntroTitle">
+      <h2 id="tabIntroTitle"></h2>
+      <p id="tabIntroText"></p>
+    </section>
     <div id="listingSearchTrial" hidden style="text-align:right;margin:0 0 8px"><span id="listingSearchTrialText" style="display:inline-block;padding:3px 9px;border-radius:10px;background:#39FF14;color:#0B3D02;font-size:11px;font-weight:800">강남구 무료체험</span></div>
     <div class="row2" id="singleRow">
       <select id="lawd" style="flex:1;min-width:0"></select>
@@ -1695,6 +1702,7 @@ function chooseNewDealsView(view){
   newHighWeekOnly=false;
   if(!setMode(view,true))return;
   syncNewHighModePicker();
+  syncTabIntro();
   try{
     const url=new URL(location.href);
     url.pathname=view==='newhigh'?'/high':'/new-deals';
@@ -1709,6 +1717,7 @@ function chooseNewHighView(weekOnly){
   newHighWeekOnly=next;
   if(!setMode('newhigh',true))return;
   syncNewHighModePicker();
+  syncTabIntro();
   try{
     const url=new URL(location.href);
     url.pathname=next?'/high-alert':'/high';
@@ -3379,6 +3388,41 @@ function listingTrialBadgeHTML(){
   return isListingTrial() ? `<div class="listing-trial-badges"><a class="listing-trial-apply" href="./apply.html" aria-label="다른 지역 30일 이용 신청, 4,900원"><span class="listing-trial-copy"><b>다른 지역 이용 신청</b><small>30일 이용 · <strong>4,900원</strong></small></span><span class="listing-trial-action" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v17l4.5-4.2 2.7 6.2 2.4-1.1-2.8-6.1H19L5 3z" fill="currentColor"/></svg>클릭</span></a></div>` : '';
 }
 function listingTrialMessage(){return `무료 체험은 <b>${currentListingTrialLabel()}</b>만 조회할 수 있습니다. 전 지역 조회는 비공개 탭 인증 후 이용해 주세요. ${SUBSCRIBER_APPLY_LINK}`;}
+function syncTabIntro(){
+  const box=document.getElementById('tabIntro');
+  if(!box)return;
+  const copy={
+    complex:['단지 분석','아파트와 평형을 선택해 최근 실거래와 시세 흐름을 살펴보세요.'],
+    compare:['단지 비교','관심 있는 단지의 평형별 시세와 가격 흐름을 한눈에 비교해 보세요.'],
+    region:regionRankView==='pyprice'?['평당가 랭킹','지역별 아파트 평당가를 비교하고 가격 수준을 확인해 보세요.']:['단지 랭킹','지역별 거래와 시세를 바탕으로 주목할 단지를 살펴보세요.'],
+    newdeals:['신규 거래','오늘 국토교통부에 새로 발표된 매매 거래를 지역과 평형대별로 확인해 보세요.'],
+    newhigh:newHighWeekOnly?['신고가 (7일 이내)','최근 7일 안에 신고가를 기록한 거래를 모아 보여드려요.']:['신고가 (1개월 이내)','최근 한 달 안에 신고가를 기록한 거래를 확인해 보세요.'],
+    newlow:['하락 거래','직전 거래보다 낮은 가격에 거래된 단지와 평형을 살펴보세요.'],
+    volume:['거래량 랭킹','거래가 활발한 지역과 단지를 기간별로 확인해 보세요.'],
+    gap:['전세가율','매매가와 전세가를 비교해 지역별 전세가율을 살펴보세요.'],
+    subway:['역세권','지하철역과 가까운 아파트를 찾아 거래와 시세를 확인해 보세요.'],
+    shortval:['단기 저평가','최근 시세와 과거 고점을 비교해 저평가된 단지를 살펴보세요.'],
+    peak:['신고가 분석','신고가 흐름과 지역별 거래 현황을 확인해 보세요.'],
+    longpeak:['연간 저평가','최근 시세를 과거 가격 흐름과 비교해 단지를 살펴보세요.'],
+    longpeakdong:['동일 권역 저평가','비슷한 생활권 안에서 시세 대비 저평가된 단지를 확인해 보세요.'],
+    longpeaklisting:['저평가 실매물','현재 등록된 매물 중 시세보다 낮은 가격의 매물을 찾아보세요.'],
+    listingfavorites:['관심 단지','저장한 단지의 현재 호가와 매물 변동을 모아 확인해 보세요.'],
+    listingbudget:isIndividualListing()?(listingMoveUpParent?['갈아타기','내 단지를 기준으로 가격 차이가 줄어든 매물 후보를 확인해 보세요.']:['단지 호가','단지와 평형을 선택해 현재 등록된 네이버 실매물을 확인해 보세요.']):['금액대별','원하는 가격대와 조건에 맞는 네이버 실매물을 찾아보세요.'],
+    listingurgent:['급매물','주변 시세보다 가격 경쟁력이 있는 네이버 매물을 살펴보세요.'],
+    listingtrend:['호가 변동','최근 매물 호가가 오르거나 내린 단지와 평형을 확인해 보세요.'],
+    listingrise:['호가 상승','최근 호가가 꾸준히 오른 단지와 평형을 찾아보세요.'],
+    listinggap:['평형 갭','선택한 지역에서 평형별 매물 가격 차이를 비교해 보세요.'],
+    listingaskmap:['호가지수 지도','지도에서 지역별 아파트 호가 수준을 비교해 보세요.'],
+    pyprice:['평당가','아파트의 평당 가격을 기준으로 단지와 평형을 비교해 보세요.'],
+    inversion:['평형 비교','같은 단지의 평형별 가격 흐름과 회복 정도를 비교해 보세요.'],
+    longtermrise:['매매 변동률','기간별 매매 시세 변화를 지역과 평형에 따라 살펴보세요.'],
+    jeonselongtermrise:['전세 변동률','기간별 전세 시세 변화를 지역과 평형에 따라 살펴보세요.'],
+    pricebandrise:['금액대별 변동률','매매 가격대별로 최근 시세 변화를 확인해 보세요.']
+  };
+  const [title,description]=copy[mode]||['아파트 분석','지역과 단지를 선택해 실거래와 시세 정보를 확인해 보세요.'];
+  document.getElementById('tabIntroTitle').textContent=title;
+  document.getElementById('tabIntroText').textContent=description;
+}
 function setMode(m, fromRestore){
   searchToken++;
   const modeError=document.getElementById('error');
@@ -3548,6 +3592,7 @@ function setMode(m, fromRestore){
   document.getElementById('searchBox').dataset.individual=String(m==='listingbudget'&&individualListing);
   document.getElementById('searchBox').dataset.moveupParent=String(m==='listingbudget'&&individualListing&&listingMoveUpParent);
   syncListingCombinedViews();
+  syncTabIntro();
   syncListingSearchTrialBadge(isListingTrial());
   const nameSupported=['listingbudget','listingtrend','listingrise'].includes(m);
   document.getElementById('listingIndividualSearch').style.display=nameSupported&&individualListing?'':'none';
@@ -9166,6 +9211,7 @@ function setRegionRankView(view){
   if(mode!=='region'&&!setMode('region',true))return;
   syncRegionRankPicker();
   syncAnalysisModeHeader();
+  syncTabIntro();
   syncAnalysisFilterGroup();
   const url=new URL(location.href);
   if(switchingFromNewHigh){url.pathname='/rank';url.searchParams.delete('m');url.searchParams.delete('nh7');}
@@ -9189,7 +9235,7 @@ function syncUndervaluePicker(){
 }
 function chooseUndervalueMode(next){
   if(!['shortval','longpeak','inversion'].includes(next))return;
-  if(setMode(next,true))syncUndervaluePicker();
+  if(setMode(next,true)){syncUndervaluePicker();syncTabIntro();}
 }
 function renderRegion(d){
   d=molitPageData(d,"highDeals",renderRegion);
@@ -10157,6 +10203,7 @@ function syncListingIndividualView(){
   const prices=document.getElementById('listingIndividualPrices'),finder=document.getElementById('listingIndividualUpgrade');
   if(prices)prices.hidden=upgrade;
   if(finder)finder.hidden=!upgrade;
+  syncTabIntro();
 }
 function syncListingCombinedViews(){
   const active=mode==='listinggap'?'listinggap':(mode==='listingbudget'&&listingMoveUpParent?'upgrade':'');
