@@ -3395,9 +3395,9 @@ function syncTabIntro(){
   const copy={
     complex:['단지 분석','선택한 아파트의 평형별 최근 실거래와 시세를 보여줘요.\n기간을 바꿔 가격 흐름과 전고점을 확인할 수 있어요.'],
     compare:['단지 비교','여러 단지의 평형별 시세와 거래 흐름을 나란히 비교해요.\n최근 1년 평균 가격 차이와 최저 실매물도 확인할 수 있어요.'],
-    region:regionRankView==='pyprice'?['평당가 랭킹','최근 3년 최고가 거래를 기준으로 단지별 평당가를 비교해요.\n면적 차이를 고려한 가격 수준을 한눈에 볼 수 있어요.']:['단지 랭킹','선택한 지역에서 기간 중 최고가 거래가 높은 단지를 보여줘요.\n평형대별로 거래 가격과 단지 순위를 확인할 수 있어요.'],
+    region:regionRankView==='pyprice'?['평당가 랭킹','선택한 조회 기간의 최고가 거래를 기준으로 단지별 평당가를 비교해요.\n면적 차이를 고려한 가격 수준을 한눈에 볼 수 있어요.']:['단지 랭킹','선택한 지역에서 기간 중 최고가 거래가 높은 단지를 보여줘요.\n평형대별로 거래 가격과 단지 순위를 확인할 수 있어요.'],
     newdeals:['신규 거래','오늘 국토교통부가 발표한 아파트 매매 거래를 모아봐요.\n신고가 여부와 전고점·직전 거래 대비 가격을 확인할 수 있어요.'],
-    newhigh:newHighWeekOnly?['신고가 (7일 이내)','최근 7일 안에 계약된 신고가 거래를 모아봐요.\n이전 최고가와 비교해 단지별 새 고점을 확인할 수 있어요.']:['신고가 (1개월 이내)','최근 한 달 안에 계약된 신고가 거래를 모아봐요.\n이전 최고가와 비교해 단지별 새 고점을 확인할 수 있어요.'],
+    newhigh:newHighWeekOnly?['신고가 (7일 이내)','최근 7일 안에 계약된 신고가 거래를 모아봐요.\n이전 최고가와 비교해 단지별 신규 고점을 확인할 수 있어요.']:['신고가 (1개월 이내)','최근 한 달 안에 계약된 신고가 거래를 모아봐요.\n이전 최고가와 비교해 단지별 신규 고점을 확인할 수 있어요.'],
     newlow:['하락 거래','최근 한 달 거래 중 1년 최고가보다 낮은 거래를 찾아요.\n최고가와 현재 거래의 차이, 계약 시점을 볼 수 있어요.'],
     volume:['거래량 랭킹','선택한 기간에 거래 건수가 많은 단지를 먼저 보여줘요.\n거래 건수와 세대수 대비 회전율로 활발한 곳을 찾을 수 있어요.'],
     gap:['전세가율','최근 4개월 매매·전세 평균으로 전세가율을 비교해요.\n매매가 대비 전세가가 높은 단지를 확인할 수 있어요.'],
@@ -5141,11 +5141,11 @@ function analyzeNewLow(all, months){
 }
 
 // ═══ 평당가 랭킹 탭 ═══
-// 최근 3년 최고가를 공급면적 매칭이 적용된 표시 평형(t.py)으로 나눈다.
+// 선택한 조회 기간의 최고가를 공급면적 매칭이 적용된 표시 평형(t.py)으로 나눈다.
 function analyzePricePerPyeong(all, months){
   // 직거래는 최고가를 왜곡할 수 있어 제외 — 신고가 탭과 동일한 원칙.
   all = all.filter(t=>!t.direct);
-  // 1) 단지+전용면적 내림 정수별 3년 최고가 산출 (동가면 최근 계약일 우선)
+  // 1) 단지+전용면적 내림 정수별 조회기간 최고가 산출 (동가면 최근 계약일 우선)
   //    공급(평) t.py는 동일 단지의 평형 비교와 화면 표시에 사용한다.
   const byPy = {};
   // pyCount: (단지|동|구|평형)별 표본 개수 — 딱 1건뿐인 평형은 뒤에서 이상치로 간주해 제외
@@ -9201,7 +9201,7 @@ function renderNewDeals(d){
   }).join(''):allItems.length?`<div class="rng new-deals-empty-filter">오늘 발표된 거래 ${allItems.length}건이 있지만, 선택한 ${band}평대 거래는 없습니다. <button type="button" onclick="setNewDealsPyBand('all')">전체 평형 보기</button></div>`:'<div class="rng" style="padding:16px 4px">오늘 발표된 거래가 없습니다.</div>';
   const regionName=d.scopeLabel||sel.options[sel.selectedIndex]?.textContent||'지역';
   const total=d._molitPage?.total??items.length;
-  const html=`<div class="card"><div class="card-hd">${hdTop('신규 거래')}<h2>${esc(shortRegionLabel(regionName))}</h2><div class="meta">${esc(d.today||collectedDayKST(Date.now()))} · 오늘 국토부 발표 거래 ${total}건</div></div><div class="sec"><h3>오늘 발표된 거래</h3>${list}</div></div><div class="src-note">전고점과 직전 거래는 같은 단지·전용면적 기준입니다. 국토교통부 공개 자료에서 오늘 새로 확인된 거래를 표시합니다.</div>`;
+  const html=`<div class="card"><div class="card-hd">${hdTop('신규 거래')}<h2>${esc(shortRegionLabel(regionName))}</h2><div class="meta">${esc(d.today||collectedDayKST(Date.now()))} · 오늘 국토부 발표 거래 ${total}건</div></div><div class="sec"><h3>오늘 발표된 거래</h3>${list}</div></div><div class="src-note">전고점과 직전 거래는 같은 단지·전용면적 기준입니다. 국토교통부 공개 자료에서 오늘 확인된 신규 거래를 표시합니다.</div>`;
   document.getElementById('loadMsg').textContent='조회 완료 100%';
   const r=document.getElementById('result');r.innerHTML=html;r.classList.add('on');appendMolitMore(d);
 }
@@ -9256,7 +9256,7 @@ function renderRegion(d){
   const complexSection = `<div class="sec"><h3>기간 최고가 거래</h3>${rows(d.highDeals, x=>`
         <span class="nm"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span>${x.isNew?'<span class="nh" style="background:#00828A">신규</span>':''}</span><small><b style="color:var(--teal-dark)">${esc(x.py)}${x.area?` (전용 ${Math.floor(x.area)})`:''}</b> · ${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.build?` · ${buildAgeLabel(x.build)}`:''}${x.hh?` · ${x.hh.hhcnt.toLocaleString()}세대`:''}${x.floor?` · ${esc(x.floor)}층`:''}${x.kind?`<span class="extag" style="color:#00565C;background:#E0F2F3;border-color:#B9E4E6">${esc(x.kind)}</span>`:''}</small></span>
         <span class="val" style="color:var(--teal)">${x.amt.toFixed(1)}억<small>${esc(x.date)}</small></span>`)}</div>`;
-  const priceSection = `<div class="sec"><h3>평당가 랭킹</h3><div class="rng" style="margin-bottom:8px;color:var(--teal-dark)">단지당 평당가가 가장 높은 평형을 대표 표시 · 최근 3년 최고가 기준</div>${pyRows}</div>`;
+  const priceSection = `<div class="sec"><h3>평당가 랭킹</h3><div class="rng" style="margin-bottom:8px;color:var(--teal-dark)">단지당 평당가가 가장 높은 평형을 대표 표시 · 선택 기간 최고가 기준</div>${pyRows}</div>`;
   const html = `
   <div class="card">
     <div class="card-hd">
