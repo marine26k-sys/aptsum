@@ -3608,7 +3608,7 @@ function setMode(m, fromRestore){
   document.getElementById('listingNameTrialBadge').hidden=!isListingTrial();
   updateListingComplexSearchHelp(isListingTrial());
   const individualListing=isIndividualListing();
-  if(m==='listingbudget'&&individualListing&&!fromRestore){listingUpgradeRegions=loadListingUpgradeRegions();listingUpgradeAreaChoice=null;listingUpgradePyeongBands=[];}
+  if(m==='listingbudget'&&individualListing&&!fromRestore){listingUpgradeRegions=loadListingUpgradeRegions();listingUpgradeAreaChoice=loadListingUpgradeAreaChoice();listingUpgradePyeongBands=[];}
   listingIndividualView=m==='listingbudget'&&individualListing&&listingMoveUpParent?'upgrade':'complex';
   syncListingIndividualView();
   document.getElementById('searchBox').dataset.individual=String(m==='listingbudget'&&individualListing);
@@ -10130,6 +10130,13 @@ function listingTrendUploadApply(){
 }
 const listingUpgradeCache={history:new Map()};
 const LISTING_UPGRADE_REGION_CACHE_KEY='apc:listingUpgradeRegions';
+const LISTING_UPGRADE_AREA_CACHE_KEY='apc:listingUpgradeAreaChoice';
+function loadListingUpgradeAreaChoice(){
+  try{const area=Number(localStorage.getItem(LISTING_UPGRADE_AREA_CACHE_KEY));return Number.isFinite(area)&&area>0?Math.floor(area):null;}catch{return null;}
+}
+function saveListingUpgradeAreaChoice(area){
+  try{if(Number.isFinite(Number(area))&&Number(area)>0)localStorage.setItem(LISTING_UPGRADE_AREA_CACHE_KEY,String(Math.floor(Number(area))));else localStorage.removeItem(LISTING_UPGRADE_AREA_CACHE_KEY);}catch{}
+}
 function loadListingUpgradeRegions(){
   try{
     const rows=JSON.parse(localStorage.getItem(LISTING_UPGRADE_REGION_CACHE_KEY)||'[]');
@@ -10145,7 +10152,7 @@ function saveListingUpgradeRegions(regions=listingUpgradeRegions){
     localStorage.setItem(LISTING_UPGRADE_REGION_CACHE_KEY,JSON.stringify(rows));
   }catch{}
 }
-let listingUpgradeRegions=loadListingUpgradeRegions(),listingUpgradeAreaChoice=null,listingUpgradePyeongBands=[],listingIndividualView='complex';
+let listingUpgradeRegions=loadListingUpgradeRegions(),listingUpgradeAreaChoice=loadListingUpgradeAreaChoice(),listingUpgradePyeongBands=[],listingIndividualView='complex';
 let listingMoveUpParent=false;
 let listingUpgradeResultData=null,listingUpgradeAskRange=null;
 function listingUpgradeNameKey(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/아파트$/,'').replace(/[^0-9a-z가-힣]/g,'');}
@@ -10239,6 +10246,7 @@ function renderListingUpgradeForm(){const panel=document.getElementById('listing
 function listingUpgradeSelectArea(value){
   const area=value==='all'?null:listingUpgradeArea(value);
   listingUpgradeAreaChoice=area;
+  saveListingUpgradeAreaChoice(area);
   const rows=(typeof lastData!=='undefined'&&lastData?.rows)||[];
   const chosen=area===null?null:rows.find(row=>listingUpgradeArea(row.ex??row.area)===area)||null;
   const label=chosen?`${Number(chosen.py)||Math.round(area/3.3058)}평 (전용 ${area}㎡)`:'평형을 선택해 주세요';
