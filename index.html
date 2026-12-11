@@ -2606,7 +2606,7 @@ const REGION_MAX_UNDERVALUE = 5; // 국토부 저평가 비교 표본·조회량
 // "경기 전체"(47개 시군구 일괄 추가)를 허용하는 탭 — 신고가 속보(7일)·금액대별 변동률, 그리고 실매물 엑셀
 // 요약만 읽는 비공개 탭 3종(저평가 실매물·예산별 실매물·네이버 급매, 2026.09 운영자 요청).
 function ggAllAllowed(){return true;}
-const UPGRADE_REGION_MAX=25;
+const UPGRADE_REGION_MAX=5;
 let listingUpgradePickerOpen=null;
 function regionSelMax(){
   if(typeof listingUpgradePickerOpen!=='undefined' && listingUpgradePickerOpen)return UPGRADE_REGION_MAX;
@@ -2800,9 +2800,8 @@ function buildRegionPicker(){
             prefix += `<button type="button" class="rgitem rgcityall"${blocked?' disabled':''} onclick="pickRegion('${CITYALL_PREFIX}${esc(city)}')">+ ${esc(city)}시 전체</button>`;
           }
           ggPickerLastCity = city;
-        } else if(i===0 && (!upgrade || g==='서울') && !isMolitUndervalueMode(mode)){
-          const scope=ALL_PREFIX+g,extra=upgrade?lawdsOfScope(scope).filter(x=>!picked.has(x.lawd)):[],blocked=upgrade&&(!extra.length||picked.size+extra.length>regionSelMax());
-          prefix = `<button type="button" class="rgitem rgcityall"${blocked?' disabled':''} onclick="pickRegion('${scope}')">+ ${esc(PROVINCE_DISPLAY[g]||g)} 전체</button>`;
+        } else if(i===0 && !upgrade && !isMolitUndervalueMode(mode)){
+          prefix = `<button type="button" class="rgitem rgcityall" onclick="pickRegion('${ALL_PREFIX}${esc(g)}')">+ ${esc(PROVINCE_DISPLAY[g]||g)} 전체</button>`;
         }
       }
       const on = multi ? picked.has(c) : (cmpPickerRow ? cmpPickerRow.value===c : sel.value===c);
@@ -10185,6 +10184,7 @@ async function listingUpgradeTradeMonths(lawd,months){
 }
 function listingUpgradePanelHTML(data){
   if(!data?.individual||!data.nameSearch)return '';
+  if(listingUpgradeRegions.length>UPGRADE_REGION_MAX)listingUpgradeRegions=listingUpgradeRegions.slice(0,UPGRADE_REGION_MAX);
   const areas=[...new Map((data.rows||[]).filter(x=>listingUpgradeArea(x.ex??x.area)!==null).map(x=>{const area=listingUpgradeArea(x.ex??x.area);return [area,{area,py:Number(x.py)||Math.round(area/3.3058)}]})).values()].sort((a,b)=>a.area-b.area);
   if(!areas.length)return '';
   const source=data.individualTarget||listingNameSelected||{};

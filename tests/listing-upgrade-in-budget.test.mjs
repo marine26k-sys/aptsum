@@ -73,7 +73,7 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
   const source=html.slice(start,end);
   const ctx=vm.createContext({
     listingUpgradeArea:value=>Number(value)>0?Math.floor(Number(value)):null,
-    UPGRADE_REGION_MAX:25,listingUpgradeAreaChoice:'84',listingUpgradeRegions:[{lawd:'11680',name:'강남구'}],
+    UPGRADE_REGION_MAX:5,listingUpgradeAreaChoice:'84',listingUpgradeRegions:[{lawd:'11680',name:'강남구'}],
     listingNameSelected:null,esc:value=>String(value),regionScopeLabel:items=>items.map(item=>item.name).join(' · '),
   });
   vm.runInContext(source,ctx);
@@ -82,17 +82,17 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
   assert.match(panel,/현재 단지 평형/);
   assert.match(panel,/34평 \(전용 84㎡\)/);
   assert.match(panel,/강남구/);
-  assert.match(panel,/최대 25곳 · 1곳 선택/);
+  assert.match(panel,/최대 5곳 · 1곳 선택/);
   assert.match(panel,/기준 단지/);
   assert.match(panel,/갈아타기 후보 찾기/);
   assert.doesNotMatch(panel,/과거 1년 평균 갭/);
 });
 
-test('갈아타기 지역 선택은 다른 탭과 같은 알약 크기를 쓰고 같은 지역을 포함해 최대 25곳을 고른다',()=>{
+test('갈아타기 지역 선택은 다른 탭과 같은 알약 크기를 쓰고 같은 지역을 포함해 최대 5곳을 고른다',()=>{
   assert.match(html,/id="listingCombinedViews" class="listing-tab-pills" role="tablist"/);
   assert.match(html,/\.analysis-mode-nav \[role=tab\],\.listing-tab-pills \[role=tab\]/);
   assert.match(html,/\.analysis-mode-nav \[role=tab\]\[aria-selected=true\],\.listing-tab-pills \[role=tab\]\[aria-selected=true\]/);
-  assert.match(html,/const UPGRADE_REGION_MAX=25/);
+  assert.match(html,/const UPGRADE_REGION_MAX=5/);
   assert.match(html,/multi \? `지역 선택 \(최대 \$\{regionSelMax\(\)\}개\)` : '지역 선택'/);
   assert.match(html,/listingUpgradeRegions\.filter\(x=>x\?\.lawd&&!isAllScope\(x\.lawd\)\)/);
   assert.doesNotMatch(html,/listingUpgradeRegions\.filter\(x=>x\?\.lawd&&!isAllScope\(x\.lawd\)&&x\.lawd!==selected\.lawd\)/);
