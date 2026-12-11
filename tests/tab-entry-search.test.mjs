@@ -42,6 +42,29 @@ test('legacy shared real-trade URL restores at most 25 regions',async()=>{
   await ctx.initFromURL();assert.equal(ctx.regionSel.length,25);assert.equal(ctx.calls,1);
 });
 
+test('clean aliases open the same move-up and unit-price-ranking views as their legacy query URLs',async()=>{
+  const moveup=page('/move-up');
+  await moveup.ctx.initFromURL();
+  assert.equal(moveup.ctx.mode,'listingbudget');
+  assert.equal(moveup.ctx.listingMoveUpParent,true);
+  assert.equal(moveup.ctx.calls,0,'opening a tab alone must not start a search');
+
+  const legacyMoveup=page('/naver-complex?view=upgrade');
+  await legacyMoveup.ctx.initFromURL();
+  assert.equal(legacyMoveup.ctx.mode,'listingbudget');
+  assert.equal(legacyMoveup.ctx.listingMoveUpParent,true);
+
+  const unitRank=page('/unit-rank');
+  await unitRank.ctx.initFromURL();
+  assert.equal(unitRank.ctx.mode,'region');
+  assert.equal(unitRank.ctx.regionRankView,'pyprice');
+
+  const legacyUnitRank=page('?m=region&rrv=pyprice');
+  await legacyUnitRank.ctx.initFromURL();
+  assert.equal(legacyUnitRank.ctx.mode,'region');
+  assert.equal(legacyUnitRank.ctx.regionRankView,'pyprice');
+});
+
 
 test('name-only shared listing query does not introduce a zero percent rate filter',async()=>{
  const {ctx}=page('?m=listingbudget&lnq=단지&lnk=41173%7C1%7C동');

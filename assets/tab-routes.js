@@ -41,13 +41,15 @@
     '/금액대별변동률': 'pricebandrise', '/전세가율': 'gap', '/역세권': 'subway', '/관심단지': 'listingfavorites',
     '/실매물저평가': 'longpeaklisting',
     '/단지호가': 'listingbudget', '/naver-complex': 'listingbudget',
+    '/move-up': 'listingbudget',
+    '/unit-rank': 'region',
     '/신고가속보': 'newhigh', '/high-alert': 'newhigh'
   });
   function isIndividualURL(value = location.href) {
     try {
       const url = new URL(value, location.origin);
       return url.searchParams.get('individual') === '1'
-        || ['/단지호가', '/naver-complex'].includes(decodeURIComponent(url.pathname));
+        || ['/단지호가', '/naver-complex', '/move-up'].includes(decodeURIComponent(url.pathname));
     } catch {
       return false;
     }
@@ -61,6 +63,14 @@
       return false;
     }
   }
+  function isMoveUpURL(value = location.href) {
+    try { return decodeURIComponent(new URL(value, location.origin).pathname) === '/move-up'; }
+    catch { return false; }
+  }
+  function isUnitPriceRankURL(value = location.href) {
+    try { return decodeURIComponent(new URL(value, location.origin).pathname) === '/unit-rank'; }
+    catch { return false; }
+  }
   function modeFromURL(value = location.href) {
     try {
       const url = new URL(value, location.origin);
@@ -71,5 +81,5 @@
       return '';
     }
   }
-  window.APTSUM_TAB_ROUTES = Object.freeze({modeToPath, pathToMode, modeFromURL, isIndividualURL, isNewHighWeekURL});
+  window.APTSUM_TAB_ROUTES = Object.freeze({modeToPath, pathToMode, modeFromURL, isIndividualURL, isNewHighWeekURL, isMoveUpURL, isUnitPriceRankURL});
 })();
