@@ -1117,7 +1117,7 @@ try {
       <div class="tab-grp-tabs">
         <a class="tab subscriber" id="tabLTRD" href="/naver-change"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18M5 9l5 5 4-3 5 7"/></svg>호가 변동</a>
         <a class="tab subscriber" id="tabLPL" href="/listing-value"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 4l9 6.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg>저평가</a>
-        <a class="tab subscriber" id="tabLGAP" href="/naver-complex?view=upgrade"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg>갈아타기</a>
+        <a class="tab subscriber" id="tabLGAP" href="/move-up"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"/></svg>갈아타기</a>
       </div>
     </div>
     <div class="tab-grp" id="listingIssueGroup" style="display:none">
@@ -1242,7 +1242,7 @@ try {
 
   <div class="search-box" id="searchBox">
     <nav id="listingCombinedViews" class="listing-tab-pills" role="tablist" aria-label="갈아타기 분석 선택">
-      <a role="tab" data-view="upgrade" href="/naver-complex?view=upgrade" aria-selected="true">갈아타기</a>
+      <a role="tab" data-view="upgrade" href="/move-up" aria-selected="true">갈아타기</a>
       <a role="tab" data-view="listinggap" href="/area-gap" aria-selected="false">평형 갭</a>
     </nav>
     <section id="tabIntro" class="tab-intro" aria-live="polite" aria-labelledby="tabIntroTitle">
@@ -1841,7 +1841,6 @@ function buildShareURL(inp){
   const p = new URLSearchParams();
   const route = window.APTSUM_TAB_ROUTES.modeToPath[inp.mode];
   const individualListing=isIndividualListing();
-  if(inp.mode==='listingbudget'&&individualListing&&inp.listingMoveUpParent)p.set('view','upgrade');
   if(individualListing&&['listingtrend','listingrise'].includes(inp.mode))p.set('individual','1');
   if(!route)p.set('m', inp.mode);
   const months=inp.mode==='region' ? analysisMonthsForMode(inp.mode, inp.mN) : String(inp.mN);
@@ -1852,7 +1851,6 @@ function buildShareURL(inp){
   if(['listingbudget','listingtrend','listingrise'].includes(inp.mode)&&inp.listingNameQuery){p.set('lnq',inp.listingNameQuery);if(inp.listingNameKey)p.set('lnk',inp.listingNameKey);}
   if(inp.mode==='listingbudget'&&inp.budgetBand)p.set('lb',inp.budgetBand);
   if(inp.by) p.set('by', inp.by);
-  if(inp.mode==='region'&&inp.regionRankView==='pyprice')p.set('rrv','pyprice');
   if(['listingtrend','listingrise'].includes(inp.mode)){
     const defaultDirection=inp.mode==='listingrise'?'up':'all';
     if(inp.trendDirection!==defaultDirection)p.set('ltd',inp.trendDirection);
@@ -1885,7 +1883,11 @@ function buildShareURL(inp){
       if(inp.pbb==='past') p.set('pbb', 'past');
     }
   }
-  const path = inp.mode==='listingbudget'&&individualListing ? '/naver-complex' : (inp.mode==='newhigh'&&inp.nh7 ? '/high-alert' : (route || location.pathname));
+  const path = inp.mode==='listingbudget'&&individualListing
+    ? (inp.listingMoveUpParent?'/move-up':'/naver-complex')
+    : inp.mode==='region'&&inp.regionRankView==='pyprice'
+      ? '/unit-rank'
+      : (inp.mode==='newhigh'&&inp.nh7 ? '/high-alert' : (route || location.pathname));
   return path + (p.size ? '?' + p.toString() : '');
 }
 const modeFromURL = value => window.APTSUM_TAB_ROUTES.modeFromURL(value);
@@ -1913,10 +1915,10 @@ async function initFromURL(){
   // 기간별 변동률·연간 저평가(동일 권역) 세 탭이 누락돼 공유 링크가 단지 분석으로 열리는 버그가 있었음,
   // 2026.09 수정) 목록 하나만 관리하면 되는 형태로 바꿈 — 새 탭 추가 시 여기에 이름만 넣으면 된다.
   const requestedMode = URL_MODES.includes(m) ? m : 'complex';
-  listingMoveUpParent=requestedMode==='listingbudget'&&p.get('view')==='upgrade';
+  listingMoveUpParent=requestedMode==='listingbudget'&&(p.get('view')==='upgrade'||window.APTSUM_TAB_ROUTES.isMoveUpURL());
   newHighWeekOnly = requestedMode==='newhigh' && window.APTSUM_TAB_ROUTES.isNewHighWeekURL();
   if(needsSubscriberSession(requestedMode) || isListingMode(requestedMode)) await aptsumSubscriberGate.ready;
-  if(requestedMode==='region')regionRankView=p.get('rrv')==='pyprice'?'pyprice':'complex';
+  if(requestedMode==='region')regionRankView=p.get('rrv')==='pyprice'||window.APTSUM_TAB_ROUTES.isUnitPriceRankURL()?'pyprice':'complex';
   if(!setMode(requestedMode, true)){
     showError(MASTER_REQUIRED_MSG);
     return;
@@ -9239,10 +9241,10 @@ function setRegionRankView(view){
   syncTabIntro();
   syncAnalysisFilterGroup();
   const url=new URL(location.href);
-  if(switchingFromNewHigh){url.pathname='/rank';url.searchParams.delete('m');url.searchParams.delete('nh7');}
+  if(switchingFromNewHigh){url.searchParams.delete('m');url.searchParams.delete('nh7');}
   if(switchingFromNewHigh||modeFromURL(url.href)==='region'){
-    if(view==='pyprice')url.searchParams.set('rrv',view);
-    else url.searchParams.delete('rrv');
+    url.pathname=view==='pyprice'?'/unit-rank':'/rank';
+    url.searchParams.delete('rrv');
     try{history.replaceState(history.state,'',url);}catch{}
   }
   const snapshot=viewStack[history.state?.vi];

@@ -6,14 +6,49 @@ import vm from 'node:vm';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 
 test('평형 갭과 갈아타기는 갈아타기 메뉴 아래 두 알약으로 묶고 갈아타기를 기본 선택한다',()=>{
-  assert.match(html,/id="tabLGAP" href="\/naver-complex\?view=upgrade"[^>]*>[\s\S]*?갈아타기<\/a>/);
+  assert.match(html,/id="tabLGAP" href="\/move-up"[^>]*>[\s\S]*?갈아타기<\/a>/);
   const tabs=html.slice(html.indexOf('id="listingCombinedViews"'),html.indexOf('</nav>',html.indexOf('id="listingCombinedViews"')));
-  assert.match(tabs,/data-view="upgrade" href="\/naver-complex\?view=upgrade" aria-selected="true">갈아타기[\s\S]*data-view="listinggap" href="\/area-gap" aria-selected="false">평형 갭/);
-  assert.match(html,/listingMoveUpParent=requestedMode==='listingbudget'&&p\.get\('view'\)==='upgrade'/);
+  assert.match(tabs,/data-view="upgrade" href="\/move-up" aria-selected="true">갈아타기[\s\S]*data-view="listinggap" href="\/area-gap" aria-selected="false">평형 갭/);
+  assert.match(html,/listingMoveUpParent=requestedMode==='listingbudget'&&\(p\.get\('view'\)==='upgrade'\|\|window\.APTSUM_TAB_ROUTES\.isMoveUpURL\(\)\)/);
+  assert.match(html,/inp\.listingMoveUpParent\?'\/move-up':'\/naver-complex'/);
   assert.match(html,/m==='listinggap'\|\|\(m==='listingbudget'&&listingMoveUpParent\)/);
   assert.match(html,/m==='listinggap'\?'평형 갭':\(m==='listingbudget'&&listingMoveUpParent\?'갈아타기'/);
   assert.match(html,/#searchBox\[data-mode="listinggap"\] #listingCombinedViews,#searchBox\[data-moveup-parent="true"\] #listingCombinedViews\{display:flex\}/);
   assert.match(readFileSync(new URL('../stats.html',import.meta.url),'utf8'),/\["tabLGAP","갈아타기"\]/);
+});
+
+test('랭킹의 평당가 하위 탭은 전용 경로로 열고 이전 rrv 링크도 유지한다',()=>{
+  const routes=readFileSync(new URL('../assets/tab-routes.js',import.meta.url),'utf8');
+  const redirects=readFileSync(new URL('../_redirects',import.meta.url),'utf8');
+  assert.match(routes,/['"]\/unit-rank['"]:\s*'region'/);
+  assert.match(routes,/function isUnitPriceRankURL/);
+  assert.match(html,/regionRankView=p\.get\('rrv'\)==='pyprice'\|\|window\.APTSUM_TAB_ROUTES\.isUnitPriceRankURL\(\)\?'pyprice':'complex'/);
+  assert.match(html,/inp\.mode==='region'&&inp\.regionRankView==='pyprice'[\s\S]*?'\/unit-rank'/);
+  assert.match(redirects,/^\/unit-rank \/index\.html 200$/m);
+  assert.match(redirects,/^\/move-up \/index\.html 200$/m);
+});
+
+test('갈아타기와 평당가 랭킹 공유 링크는 조건 쿼리 대신 고유 경로를 사용한다',()=>{
+  const routeSource=readFileSync(new URL('../assets/tab-routes.js',import.meta.url),'utf8');
+  const routeContext=vm.createContext({URL,location:new URL('https://aptsum.kr/'),window:{}});
+  vm.runInContext(routeSource,routeContext);
+  const context=vm.createContext({
+    URLSearchParams,
+    window:routeContext.window,
+    location:{pathname:'/naver-complex'},
+    isIndividualListing:()=>true,
+    analysisMonthsForMode:(_mode,value)=>String(value),
+    isListingMode:()=>true,
+    lsAskLimits:()=>({min:0,max:50}),
+    lsActive:()=>false,
+    lsRateActive:()=>false,
+    LS_SUBWAY_ALL:60,
+  });
+  const start=html.indexOf('function buildShareURL(');
+  const end=html.indexOf('const modeFromURL =',start);
+  vm.runInContext(html.slice(start,end),context);
+  assert.equal(context.buildShareURL({mode:'listingbudget',listingMoveUpParent:true,mN:'12',fM:'0'}),'/move-up');
+  assert.equal(context.buildShareURL({mode:'region',regionRankView:'pyprice',mN:'36',fM:'0'}),'/unit-rank');
 });
 
 test('갈아타기 안내는 핵심 조건을 강조해 보여준다',()=>{
