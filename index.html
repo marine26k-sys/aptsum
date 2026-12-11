@@ -10313,7 +10313,8 @@ function listingUpgradeChartHoverAt(e){
 }
 function listingUpgradeChartHoverEnd(e){
   const svg=e.currentTarget.closest('svg'),pinned=Number(svg?.dataset.pinnedIndex??-1),line=svg?.querySelector('.mup-price-hover-line');
-  if(pinned>=0){listingUpgradeChartSetMonth(svg,pinned);if(e)listingUpgradeChartTip(e,svg,pinned);return;}
+  // 터치 후 pointerleave 좌표가 (0,0)으로 오는 브라우저가 있어, 고정 툴팁을 화면 맨 위로 옮기지 않는다.
+  if(pinned>=0){listingUpgradeChartSetMonth(svg,pinned);return;}
   if(line)line.style.opacity=0;hideTip();
 }
 function listingUpgradeChartClick(e){
