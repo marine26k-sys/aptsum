@@ -10298,7 +10298,7 @@ function listingUpgradePriceChartHTML(prices,sourceName,targetName,averageGap){
   const series=[{key:'source',name:sourceName,color:'#00858B'},{key:'target',name:targetName,color:'#E52E2E'}];
   const lines=series.map(item=>`<polyline points="${prices.map((point,index)=>`${x(index).toFixed(1)},${y(point[item.key]).toFixed(1)}`).join(' ')}" fill="none" stroke="${item.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
   const circles=series.map(item=>prices.map((point,index)=>{
-    const delta=point.target-point.source,tooltip=`<b>${esc(point.ym)}</b><br>${esc(sourceName)} ${fmt(point.source)}억<br>${esc(targetName)} ${fmt(point.target)}억<br><strong style="color:#7FD4D9">가격 차이 ${fmt(point.gap)}억</strong>`;
+    const delta=point.target-point.source,tooltip=`<b>${esc(point.ym)}</b><br>${fmt(point.source)}억 ${esc(sourceName)}<br>${fmt(point.target)}억 ${esc(targetName)}<br><strong style="color:#7FD4D9">가격 차이 ${fmt(point.gap)}억</strong>`;
     return `<circle class="mup-price-point" cx="${x(index).toFixed(1)}" cy="${y(point[item.key]).toFixed(1)}" r="8" fill="transparent" pointer-events="all" tabindex="0" role="button" aria-label="${esc(`${point.ym} ${item.name} ${fmt(point[item.key])}억원, 두 단지 가격 차이 ${fmt(Math.abs(delta))}억원`)}" data-tip="${esc(tooltip)}"/><circle cx="${x(index).toFixed(1)}" cy="${y(point[item.key]).toFixed(1)}" r="2.7" fill="${item.color}" stroke="#fff" stroke-width="1.2" pointer-events="none"/>`;
   }).join('')).join('');
   const labels=prices.map((point,index)=>index===0||index===prices.length-1||index%3===0?`<text x="${x(index)}" y="${H-7}" text-anchor="middle" font-size="8" fill="#718198">${point.ym}</text>`:'').join('');
