@@ -199,6 +199,9 @@ try {
      금액대별 3개 선택창이 카드 대부분을 차지해 탭보다 과하게 커 보였음. */
   .search-box{display:grid;gap:6px;margin-bottom:8px;background:#fff;border-radius:13px;padding:9px;box-shadow:0 2px 14px rgba(15,43,61,.07)}
   .search-box > *{min-width:0}
+  .tab-intro{order:-2;padding:8px 10px;border:1px solid #d5ebeb;border-left:3px solid var(--teal);border-radius:9px;background:#f3fafa;color:var(--sub)}
+  .tab-intro h2{margin:0 0 2px;color:var(--teal-dark);font-size:11.5px;line-height:1.35;font-weight:800}
+  .tab-intro p{margin:0;font-size:11px;line-height:1.5;white-space:pre-line}
   #searchBox[data-mode="complex"] #q{order:-1}
   .complex-search-help{flex-direction:column;align-items:stretch;gap:6px;padding:10px 12px;border:1px solid #d8eaeb;border-radius:10px;background:#f7fbfb;color:var(--navy);font-size:11.5px;line-height:1.45}
   .complex-search-help .search-help-step{display:flex;align-items:flex-start;gap:8px;min-width:0}
@@ -555,6 +558,13 @@ try {
   #lsFilters .ls-row{display:flex;align-items:center;gap:10px;margin:3px 0;min-height:35px}
   #lsFilters .ls-hd{flex:0 0 80px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.35}
   #lsFilters .ls-dual{flex:1;min-width:0}
+  #lsFilters #lsPyRow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-items:stretch}
+  #lsFilters #lsPyRow .ls-hd{width:100%;flex:none;flex-direction:row;justify-content:space-between;align-items:center}
+  #listingPyBandPills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%;min-width:0}
+  #listingPyBandPills button{min-width:0;min-height:34px;padding:5px 3px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:clamp(10px,2.8vw,12px);font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+  #listingPyBandPills button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 2px 7px rgba(0,130,138,.16)}
+  #listingPyBandPills button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+  #lsPyLegacyControls{display:none!important}
   #lsSubwayPills{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
   #lsSubwayPills button{padding:5px 2px;font-size:clamp(9px,2.6vw,11px)}
   #analysisPyFilters .ls-row{display:flex;align-items:center;gap:10px;margin:3px 0;min-height:35px}
@@ -688,9 +698,10 @@ try {
 #searchBox[data-mode="listingfavorites"] #regionChips,
 #searchBox[data-mode="listingfavorites"] #favRegions{display:none!important}
 /* 단지 호가와 갈아타기는 같은 단지 검색창을 사용한다. */
-#searchBox[data-individual="true"] > :not(#listingIndividualSearch):not(#listingOccupancyFilters):not(#listingCombinedViews){display:none!important}
+#searchBox[data-individual="true"] > :not(#listingIndividualSearch):not(#listingOccupancyFilters):not(#listingCombinedViews):not(#tabIntro){display:none!important}
 #searchBox[data-individual="true"] ~ #favRegions{display:none!important}
 #listingCombinedViews{display:none;margin-bottom:6px}
+#searchBox[data-mode="listinggap"] #listingCombinedViews,#searchBox[data-moveup-parent="true"] #listingCombinedViews{order:-3}
 #searchBox[data-mode="listinggap"] #listingCombinedViews,#searchBox[data-moveup-parent="true"] #listingCombinedViews{display:flex}
 #listingUpgradeIntro{display:none;margin:8px 0 12px;padding:10px 12px;border:1px solid #B9E4E6;border-left:4px solid var(--teal);border-radius:12px;background:var(--teal-light-soft);color:var(--sub)}
 #searchBox[data-individual="true"][data-listing-view="upgrade"] #listingOccupancyFilters{display:none!important}
@@ -1234,6 +1245,10 @@ try {
       <a role="tab" data-view="upgrade" href="/naver-complex?view=upgrade" aria-selected="true">갈아타기</a>
       <a role="tab" data-view="listinggap" href="/area-gap" aria-selected="false">평형 갭</a>
     </nav>
+    <section id="tabIntro" class="tab-intro" aria-live="polite" aria-labelledby="tabIntroTitle">
+      <h2 id="tabIntroTitle"></h2>
+      <p id="tabIntroText"></p>
+    </section>
     <div id="listingSearchTrial" hidden style="text-align:right;margin:0 0 8px"><span id="listingSearchTrialText" style="display:inline-block;padding:3px 9px;border-radius:10px;background:#39FF14;color:#0B3D02;font-size:11px;font-weight:800">강남구 무료체험</span></div>
     <div class="row2" id="singleRow">
       <select id="lawd" style="flex:1;min-width:0"></select>
@@ -1391,12 +1406,17 @@ try {
     </div>
     <div id="lsFilters" class="ls-filters" style="display:none">
 
-      <!-- 평형 슬라이더 — 실매물 탭 공통(2026.09, 운영자 요청: 체크박스 다중선택 대신 연식·세대수와
-           같은 슬라이드 방식으로 통일). 떨어진 구간(예: 23~27평 + 37~41평만) 동시 선택은 안 되지만, 연속 구간을
-           자유롭게 끌어서 고를 수 있다. 양 끝(10평 이하·60평 이상)은 "그 이하/이상 전부". -->
+      <!-- 평형대 알약 선택 — 선택한 구간 사이를 연속 범위로 조회한다. -->
       <div class="ls-row" id="lsPyRow">
         <div class="ls-hd"><span>평형</span><b id="lsPyTxt">전체</b></div>
-        <div class="ls-control"><div class="ls-dual" id="lsPyDual">
+        <div id="listingPyBandPills" class="analysis-period-pills" role="group" aria-label="평형대">
+          <button type="button" data-py-band="all" aria-pressed="true" onclick="lsPyPillSet('all')">전체</button>
+          <button type="button" data-py-band="10" aria-pressed="false" onclick="lsPyPillSet('10')">10평대</button>
+          <button type="button" data-py-band="20" aria-pressed="false" onclick="lsPyPillSet('20')">20평대</button>
+          <button type="button" data-py-band="30" aria-pressed="false" onclick="lsPyPillSet('30')">30평대</button>
+          <button type="button" data-py-band="40" aria-pressed="false" onclick="lsPyPillSet('40')">40평대</button>
+        </div>
+        <div class="ls-control" id="lsPyLegacyControls" aria-hidden="true"><div class="ls-dual" id="lsPyDual">
           <input type="range" id="lsPyMin" min="10" max="60" step="1" value="10" oninput="lsSync(this)" onchange="lsApply()" aria-label="최소 평형">
           <input type="range" id="lsPyMax" min="10" max="60" step="1" value="60" oninput="lsSync(this)" onchange="lsApply()" aria-label="최대 평형">
         </div><div class="ls-numbers"><input type="number" id="lsPyMinNumber" aria-label="최소 평형 직접 입력" onchange="lsNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>~</span><input type="number" id="lsPyMaxNumber" aria-label="최대 평형 직접 입력" onchange="lsNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>평</span></div></div>
@@ -1695,6 +1715,7 @@ function chooseNewDealsView(view){
   newHighWeekOnly=false;
   if(!setMode(view,true))return;
   syncNewHighModePicker();
+  syncTabIntro();
   try{
     const url=new URL(location.href);
     url.pathname=view==='newhigh'?'/high':'/new-deals';
@@ -1709,6 +1730,7 @@ function chooseNewHighView(weekOnly){
   newHighWeekOnly=next;
   if(!setMode('newhigh',true))return;
   syncNewHighModePicker();
+  syncTabIntro();
   try{
     const url=new URL(location.href);
     url.pathname=next?'/high-alert':'/high';
@@ -3129,6 +3151,11 @@ function syncAnalysisFilterGroup(){
   group.classList.toggle('analysis-period-only',periodSliderOnly);
   group.classList.toggle('unified',unified||periodSliderOnly);
   group.style.display=unified||periodSliderOnly?'':'none';
+  if(mode==='region'){
+    document.getElementById('analysisPyFilters').style.display=regionRankView==='pyprice'?'none':'';
+    document.getElementById('analysisAgeFilters').style.display='none';
+    document.getElementById('buildYear').style.display='none';
+  }
 }
 // Touch scrolling and a light tap must not change an age filter.
 function guardAgeSliderTouch(input,refresh){
@@ -3379,6 +3406,41 @@ function listingTrialBadgeHTML(){
   return isListingTrial() ? `<div class="listing-trial-badges"><a class="listing-trial-apply" href="./apply.html" aria-label="다른 지역 30일 이용 신청, 4,900원"><span class="listing-trial-copy"><b>다른 지역 이용 신청</b><small>30일 이용 · <strong>4,900원</strong></small></span><span class="listing-trial-action" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v17l4.5-4.2 2.7 6.2 2.4-1.1-2.8-6.1H19L5 3z" fill="currentColor"/></svg>클릭</span></a></div>` : '';
 }
 function listingTrialMessage(){return `무료 체험은 <b>${currentListingTrialLabel()}</b>만 조회할 수 있습니다. 전 지역 조회는 비공개 탭 인증 후 이용해 주세요. ${SUBSCRIBER_APPLY_LINK}`;}
+function syncTabIntro(){
+  const box=document.getElementById('tabIntro');
+  if(!box)return;
+  const copy={
+    complex:['단지 분석','선택한 아파트의 평형별 최근 실거래와 시세를 보여줘요.\n기간을 바꿔 가격 흐름과 전고점을 확인할 수 있어요.'],
+    compare:['단지 비교','여러 단지의 평형별 시세와 거래 흐름을 나란히 비교해요.\n최근 1년 평균 가격 차이와 최저 실매물도 확인할 수 있어요.'],
+    region:regionRankView==='pyprice'?['평당가 랭킹','조회 기간 중 평당가가 가장 높은 평형을 단지 대표로 골라요.\n대표 평형의 평당가와 매매가로 단지 순위를 보여줘요.']:['단지 랭킹','선택한 지역에서 기간 중 최고가 거래가 높은 단지를 보여줘요.\n평형대별로 거래 가격과 단지 순위를 확인할 수 있어요.'],
+    newdeals:['신규 거래','오늘 발표된 국토부 거래를 모아봐요.\n신고가·전고점·직전 거래 대비를 확인해요.'],
+    newhigh:newHighWeekOnly?['신고가 (7일 이내)','최근 7일 안에 계약된 신고가 거래를 모아봐요.\n이전 최고가와 비교해 단지별 신규 고점을 확인할 수 있어요.']:['신고가 (1개월 이내)','최근 한 달 안에 계약된 신고가 거래를 모아봐요.\n이전 최고가와 비교해 단지별 신규 고점을 확인할 수 있어요.'],
+    newlow:['하락 거래','최근 한 달 거래 중 1년 최고가보다 낮은 거래를 찾아요.\n최고가와 현재 거래의 차이, 계약 시점을 볼 수 있어요.'],
+    volume:['거래량 랭킹','선택한 기간에 거래 건수가 많은 단지를 먼저 보여줘요.\n거래 건수와 세대수 대비 회전율로 활발한 곳을 찾을 수 있어요.'],
+    gap:['전세가율','최근 4개월 매매·전세 평균으로 전세가율을 비교해요.\n매매가 대비 전세가가 높은 단지를 확인할 수 있어요.'],
+    subway:['역세권','역까지의 도보 거리 조건으로 아파트를 찾아봐요.\n가까운 단지의 최근 거래가와 평형을 확인할 수 있어요.'],
+    shortval:['단기 저평가','이전 3개월과 최근 3개월의 실거래 흐름을 비교해요.\n비슷한 시세의 단지보다 최근 거래가 낮은 곳을 찾아요.'],
+    peak:['반기 저평가','이전 6개월과 최근 6개월의 최고가 흐름을 비교해요.\n과거 최고가가 비슷했던 단지 중 최근 최고가가 낮은 곳을 찾아요.'],
+    longpeak:['연간 저평가','지난해와 최근 연도의 최고가 흐름을 비교해요.\n과거 최고가가 비슷했던 단지 중 최근 가격이 낮은 곳을 찾아요.'],
+    longpeakdong:['동일 권역 저평가','같은 동 안에서 과거와 최근 최고가 흐름을 비교해요.\n비슷한 가격대 단지보다 최근 최고가가 낮은 곳을 찾아요.'],
+    longpeaklisting:['저평가 실매물','과거 전고점 시세가 비슷했던 단지끼리 비교해요.\n그중 현재 호가가 낮은 단지의 실매물을 찾아볼 수 있어요.'],
+    listingfavorites:['관심 단지','저장한 단지의 현재 네이버 호가와 매물 변동을 모아봐요.\n관심 단지의 가격 흐름을 한곳에서 확인할 수 있어요.'],
+    listingbudget:isIndividualListing()?(listingMoveUpParent?['갈아타기','과거 상위 급지 단지와의 가격 차이가 크게 줄어든 곳을 찾아요.\n현재 최저 호가를 비교해 갈아타기 후보를 확인할 수 있어요.']:['단지 호가','선택한 단지의 2주간 최저 호가 흐름을 보여줘요.\n날짜별 최저가 변화로 매물 가격 추이를 확인할 수 있어요.']):['금액대별','선택한 가격대와 조건에 맞는 네이버 실매물을 보여줘요.\n지역과 평형에 맞는 매물 가격을 비교할 수 있어요.'],
+    listingurgent:['급매물','네이버부동산 매물 설명에서 ‘급매’ 문구가 있는 매물을 골라요.\n관심 지역의 급매 후보와 가격을 확인할 수 있어요.'],
+    listingtrend:['호가 변동','2주간 최저 호가 변동폭이 큰 단지부터 보여줘요.\n평형별 변동폭과 현재 호가를 함께 확인할 수 있어요.'],
+    listingrise:['호가 상승','최근 매매 호가가 연속으로 오른 단지와 평형을 찾아요.\n상승한 가격과 현재 최저 호가를 확인할 수 있어요.'],
+    listinggap:['평형 갭','같은 단지 안에서 평형별 매매 호가를 비교해요.\n평형에 따라 가격 차이가 얼마나 나는지 확인할 수 있어요.'],
+    listingaskmap:['호가지수 지도','지역별 네이버 매물 호가 수준을 지도에서 비교해요.\n관심 지역 주변의 가격 분포를 살펴볼 수 있어요.'],
+    pyprice:['평당가','단지와 평형별 매매 실거래를 평당 가격으로 비교해요.\n면적 차이를 덜고 단지별 가격 수준을 볼 수 있어요.'],
+    inversion:['평형 비교','같은 단지의 평형별 평당가 흐름을 비교해요.\n최근 반년 사이 평형 간 가격 차이가 벌어진 곳을 찾아요.'],
+    longtermrise:['매매 변동률','선택한 기간 동안 매매 시세가 얼마나 변했는지 비교해요.\n지역·평형별 상승과 하락 흐름을 확인할 수 있어요.'],
+    jeonselongtermrise:['전세 변동률','선택한 기간 동안 전세 시세가 얼마나 변했는지 비교해요.\n지역·평형별 전세 가격 흐름을 확인할 수 있어요.'],
+    pricebandrise:['금액대별 변동률','매매 가격대를 나눠 구간별 시세 변화를 비교해요.\n내가 보는 가격대의 상승·하락 흐름을 확인할 수 있어요.']
+  };
+  const [title,description]=copy[mode]||['아파트 분석','지역별 아파트 실거래와 시세 정보를 확인해요.\n관심 있는 단지의 가격 흐름을 살펴볼 수 있어요.'];
+  document.getElementById('tabIntroTitle').textContent=title;
+  document.getElementById('tabIntroText').textContent=description;
+}
 function setMode(m, fromRestore){
   searchToken++;
   const modeError=document.getElementById('error');
@@ -3548,6 +3610,7 @@ function setMode(m, fromRestore){
   document.getElementById('searchBox').dataset.individual=String(m==='listingbudget'&&individualListing);
   document.getElementById('searchBox').dataset.moveupParent=String(m==='listingbudget'&&individualListing&&listingMoveUpParent);
   syncListingCombinedViews();
+  syncTabIntro();
   syncListingSearchTrialBadge(isListingTrial());
   const nameSupported=['listingbudget','listingtrend','listingrise'].includes(m);
   document.getElementById('listingIndividualSearch').style.display=nameSupported&&individualListing?'':'none';
@@ -4968,6 +5031,12 @@ function analyzeRegion(all, months){
     topVolume, highDeals };
 }
 
+// 평당가 랭킹은 평형 필터를 표시하지 않으므로, 이전 단지 랭킹에서 선택한
+// 평형 상태가 남아 있어도 결과 집합에 적용하지 않는다.
+function filterRegionRankItems(items){
+  return regionRankView==='pyprice'?items:pyBandMultiFilter(items);
+}
+
 // ═══ 신고가 탭 ═══
 // "선택 조회기간(고정 3년) 내 최고가"가 최근 한 달(30일) 이내 계약된 단지만 추출 — 매매·분양권·입주권 모두 집계
 // (지역/등락 랭킹과 동일하게 mergeTradeAndPresaleForRanking으로 병합된 데이터를 그대로 받음)
@@ -5095,11 +5164,11 @@ function analyzeNewLow(all, months){
 }
 
 // ═══ 평당가 랭킹 탭 ═══
-// 최근 3년 최고가를 공급면적 매칭이 적용된 표시 평형(t.py)으로 나눈다.
+// 선택한 조회 기간의 최고가를 공급면적 매칭이 적용된 표시 평형(t.py)으로 나눈다.
 function analyzePricePerPyeong(all, months){
   // 직거래는 최고가를 왜곡할 수 있어 제외 — 신고가 탭과 동일한 원칙.
   all = all.filter(t=>!t.direct);
-  // 1) 단지+전용면적 내림 정수별 3년 최고가 산출 (동가면 최근 계약일 우선)
+  // 1) 단지+전용면적 내림 정수별 조회기간 최고가 산출 (동가면 최근 계약일 우선)
   //    공급(평) t.py는 동일 단지의 평형 비교와 화면 표시에 사용한다.
   const byPy = {};
   // pyCount: (단지|동|구|평형)별 표본 개수 — 딱 1건뿐인 평형은 뒤에서 이상치로 간주해 제외
@@ -6767,18 +6836,18 @@ async function runSearch(opts){
           d.failedRegions = failed;
         }
       } else {
-        items = pyBandMultiFilter(items);
-        items = applyBuildYearFilter(items);
+        const pyPriceItems=items;
+        if(mode==='region')items=filterRegionRankItems(items);
+        else { items=pyBandMultiFilter(items); items=applyBuildYearFilter(items); }
         if(!items.length){
           d = {found:false, note:'선택한 조건에 맞는 거래가 없습니다. 기간이나 평형을 조정해 보세요.'};
         } else {
           d = analyzeRegion(items, months);
-          // 단지 랭킹 화면에 평당가 랭킹도 함께 보여준다. 기존 평당가 탭과
-          // 동일한 계산 함수를 사용해 두 랭킹의 기준을 일치시킨다.
-          d.pyPrice = analyzePricePerPyeong(items, months).pyPrice;
+          // 평당가 랭킹은 기간 내 평당가가 가장 높은 평형을 단지 대표로 산정한다.
+          d.pyPrice = analyzePricePerPyeong(mode==='region'&&regionRankView==='pyprice'?pyPriceItems:items, months).pyPrice;
           if(mode==='volume')d.mode='volume';
-          d.pyBand = pyBandMultiSel.length ? pyBandMultiLabel() : null;
-          d.buildYear = buildYearLabel();
+          d.pyBand = mode==='region'&&regionRankView==='pyprice'?null:(pyBandMultiSel.length ? pyBandMultiLabel() : null);
+          d.buildYear = mode==='region'?null:buildYearLabel();
           d.scopeLabel = scopeLabel;
           d.failedRegions = failed;
         }
@@ -6863,14 +6932,15 @@ async function runSearch(opts){
         const regionName=regionNameByLawd(lawd);
         d=analyzeNewDeals(items.map(x=>({...x,gu:x.gu||regionName,lawd:x.lawd||lawd})));d.scopeLabel=sel.options[sel.selectedIndex].textContent;
       } else if(mode==='region' || mode==='volume'){
-        items = pyBandMultiFilter(items);
-        items = applyBuildYearFilter(items);
+        const pyPriceItems=items;
+        if(mode==='region')items=filterRegionRankItems(items);
+        else { items=pyBandMultiFilter(items); items=applyBuildYearFilter(items); }
         d = analyzeRegion(items, months);
-        if(mode==='region') d.pyPrice = analyzePricePerPyeong(items, months).pyPrice;
+        if(mode==='region')d.pyPrice=analyzePricePerPyeong(regionRankView==='pyprice'?pyPriceItems:items,months).pyPrice;
         if(mode==='volume') d.mode = 'volume';
-        d.pyBand = pyBandMultiSel.length ? pyBandMultiLabel() : null;
-        d.buildYear = buildYearLabel();
-        if(!items.length){ d = {found:false, note:'선택한 평형·층수·연식 조건에 맞는 거래가 없습니다. 필터를 조정해 보세요.'}; }
+        d.pyBand = mode==='region'&&regionRankView==='pyprice'?null:(pyBandMultiSel.length ? pyBandMultiLabel() : null);
+        d.buildYear = mode==='region'?null:buildYearLabel();
+        if(!items.length){ d = {found:false, note:mode==='region'?'선택한 지역에서 확인할 거래가 없습니다.':'선택한 평형·층수·연식 조건에 맞는 거래가 없습니다. 필터를 조정해 주세요.'}; }
       } else if(mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='longtermrise'||mode==='pricebandrise'){
         items = pyBandMultiFilter(items);
         items = applyBuildYearFilter(items);
@@ -9155,7 +9225,7 @@ function renderNewDeals(d){
   }).join(''):allItems.length?`<div class="rng new-deals-empty-filter">오늘 발표된 거래 ${allItems.length}건이 있지만, 선택한 ${band}평대 거래는 없습니다. <button type="button" onclick="setNewDealsPyBand('all')">전체 평형 보기</button></div>`:'<div class="rng" style="padding:16px 4px">오늘 발표된 거래가 없습니다.</div>';
   const regionName=d.scopeLabel||sel.options[sel.selectedIndex]?.textContent||'지역';
   const total=d._molitPage?.total??items.length;
-  const html=`<div class="card"><div class="card-hd">${hdTop('신규 거래')}<h2>${esc(shortRegionLabel(regionName))}</h2><div class="meta">${esc(d.today||collectedDayKST(Date.now()))} · 오늘 국토부 발표 거래 ${total}건</div></div><div class="sec"><h3>오늘 발표된 거래</h3>${list}</div></div><div class="src-note">전고점과 직전 거래는 같은 단지·전용면적 기준입니다. 국토교통부 공개 자료에서 오늘 새로 확인된 거래를 표시합니다.</div>`;
+  const html=`<div class="card"><div class="card-hd">${hdTop('신규 거래')}<h2>${esc(shortRegionLabel(regionName))}</h2><div class="meta">${esc(d.today||collectedDayKST(Date.now()))} · 오늘 국토부 발표 거래 ${total}건</div></div><div class="sec"><h3>오늘 발표된 거래</h3>${list}</div></div><div class="src-note">전고점과 직전 거래는 같은 단지·전용면적 기준입니다. 국토교통부 공개 자료에서 오늘 확인된 신규 거래를 표시합니다.</div>`;
   document.getElementById('loadMsg').textContent='조회 완료 100%';
   const r=document.getElementById('result');r.innerHTML=html;r.classList.add('on');appendMolitMore(d);
 }
@@ -9166,6 +9236,7 @@ function setRegionRankView(view){
   if(mode!=='region'&&!setMode('region',true))return;
   syncRegionRankPicker();
   syncAnalysisModeHeader();
+  syncTabIntro();
   syncAnalysisFilterGroup();
   const url=new URL(location.href);
   if(switchingFromNewHigh){url.pathname='/rank';url.searchParams.delete('m');url.searchParams.delete('nh7');}
@@ -9176,8 +9247,7 @@ function setRegionRankView(view){
   }
   const snapshot=viewStack[history.state?.vi];
   if(snapshot?.inputs.mode==='region')snapshot.inputs.regionRankView=view;
-  if(lastData?.mode==='region')renderRegion(lastData);
-  else if(switchingFromNewHigh&&(regionSel.length||sel.value))search({silentScroll:true});
+  if(lastData?.mode==='region'||(switchingFromNewHigh&&(regionSel.length||sel.value)))search({silentScroll:true});
 }
 function syncUndervaluePicker(){
   const box=document.getElementById('undervaluePicker');
@@ -9189,7 +9259,7 @@ function syncUndervaluePicker(){
 }
 function chooseUndervalueMode(next){
   if(!['shortval','longpeak','inversion'].includes(next))return;
-  if(setMode(next,true))syncUndervaluePicker();
+  if(setMode(next,true)){syncUndervaluePicker();syncTabIntro();}
 }
 function renderRegion(d){
   d=molitPageData(d,"highDeals",renderRegion);
@@ -9209,7 +9279,7 @@ function renderRegion(d){
   const complexSection = `<div class="sec"><h3>기간 최고가 거래</h3>${rows(d.highDeals, x=>`
         <span class="nm"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span>${x.isNew?'<span class="nh" style="background:#00828A">신규</span>':''}</span><small><b style="color:var(--teal-dark)">${esc(x.py)}${x.area?` (전용 ${Math.floor(x.area)})`:''}</b> · ${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.build?` · ${buildAgeLabel(x.build)}`:''}${x.hh?` · ${x.hh.hhcnt.toLocaleString()}세대`:''}${x.floor?` · ${esc(x.floor)}층`:''}${x.kind?`<span class="extag" style="color:#00565C;background:#E0F2F3;border-color:#B9E4E6">${esc(x.kind)}</span>`:''}</small></span>
         <span class="val" style="color:var(--teal)">${x.amt.toFixed(1)}억<small>${esc(x.date)}</small></span>`)}</div>`;
-  const priceSection = `<div class="sec"><h3>평당가 랭킹</h3><div class="rng" style="margin-bottom:8px;color:var(--teal-dark)">단지당 평당가가 가장 높은 평형을 대표 표시 · 최근 3년 최고가 기준</div>${pyRows}</div>`;
+  const priceSection = `<div class="sec"><h3>평당가 랭킹</h3><div class="rng" style="margin-bottom:8px;color:var(--teal-dark)">단지당 평당가가 가장 높은 평형을 대표 표시 · 선택 기간 최고가 기준</div>${pyRows}</div>`;
   const html = `
   <div class="card">
     <div class="card-hd">
@@ -10157,6 +10227,7 @@ function syncListingIndividualView(){
   const prices=document.getElementById('listingIndividualPrices'),finder=document.getElementById('listingIndividualUpgrade');
   if(prices)prices.hidden=upgrade;
   if(finder)finder.hidden=!upgrade;
+  syncTabIntro();
 }
 function syncListingCombinedViews(){
   const active=mode==='listinggap'?'listinggap':(mode==='listingbudget'&&listingMoveUpParent?'upgrade':'');
@@ -10652,7 +10723,7 @@ function listingBudgetBandByValue(value){
 const LS_AGE_MAX = 40;
 // 평형 슬라이더 범위 — 10평 이하·60평 이상은 "그 이하/이상 전부"(기존 체크박스 목록의 17~51평 범위를 넉넉히 포함)
 const LS_PY_MIN = 10, LS_PY_MAX = 60;
-const LS_UNDERVALUE_PY_MAX = 40;
+const LS_UNDERVALUE_PY_MAX = 49;
 function lsPyBaseMax(m=mode){return m==='longpeaklisting'?LS_UNDERVALUE_PY_MAX:LS_PY_MAX;}
 const LS_SUBWAY_ALL = 60;
 const LS_SUBWAY_STEPS = [LS_SUBWAY_ALL,20,15,10,5];
@@ -10669,6 +10740,15 @@ function lsGet(){
     p0:+document.getElementById('lsPyMin').value, p1:+document.getElementById('lsPyMax').value,
     sw:lsSubwayValue() };
 }
+function lsNormalizePyRange(p0,p1,m=mode){
+  const baseMax=lsPyBaseMax(m);
+  if(p0<=LS_PY_MIN&&p1>=baseMax)return [LS_PY_MIN,baseMax];
+  // 구버전의 50평대 이상 단독 필터는 별도 알약이 없으므로 전체로 되돌린다.
+  if(p0>49||p1<LS_PY_MIN)return [LS_PY_MIN,baseMax];
+  const lo=Math.max(10,Math.min(40,Math.floor(p0/10)*10));
+  const hi=Math.max(lo,Math.min(40,Math.floor(Math.min(49,p1)/10)*10));
+  return [lo,hi+9];
+}
 function lsSet(v){
   v = v || {};
   document.getElementById('lsAskMin').value = Number.isFinite(v.q0) ? v.q0 : 0;
@@ -10679,8 +10759,9 @@ function lsSet(v){
   document.getElementById('lsHhMax').value = v.h1 || 5000;
   document.getElementById('lsRateMin').value = Number.isFinite(v.r0) ? v.r0 : LS_RATE_MIN;
   document.getElementById('lsRateMax').value = Number.isFinite(v.r1) ? v.r1 : LS_RATE_MAX;
-  document.getElementById('lsPyMin').value = v.p0 || LS_PY_MIN;
-  document.getElementById('lsPyMax').value = v.p1 || lsPyBaseMax();
+  const [pyMin,pyMax]=lsNormalizePyRange(v.p0||LS_PY_MIN,Number.isFinite(v.p1)?v.p1:lsPyBaseMax());
+  document.getElementById('lsPyMin').value = pyMin;
+  document.getElementById('lsPyMax').value = pyMax;
   const subwayMax=document.getElementById('lsSubwayMax');
   subwayMax.value=lsSubwayIndex(v.sw);
   lsSubwaySync();
@@ -10707,6 +10788,14 @@ function lsDataBounds(items,names=['py','ask','age','hh','rate']){
   // 각 범위는 자신의 필터를 제외하고 계산한다. 조건 해제 시 범위를 다시 넓힐 수 있다.
   const bounds=names.map(name=>{const f=LS_FACETS[name];const values=items.filter(x=>names.every(other=>other===name||lsFacetMatch(other,x,v))).map(f.value).filter(n=>Number.isFinite(n)&&(name==='rate'||n>0));return {name,values};});
   for(const {name,values} of bounds){const f=LS_FACETS[name],[lo,hi]=f.ids.map(id=>document.getElementById(id));
+    if(name==='py'){
+      // 평형대 알약은 고정된 10평 단위다. 데이터 최솟값/최댓값으로 버튼 범위를
+      // 움직이면 해당 평형 거래가 없을 때 선택 자체가 다른 평형으로 밀릴 수 있다.
+      lo.min=hi.min=LS_PY_MIN;lo.max=hi.max=lsPyBaseMax();lo.step=hi.step=1;lo.disabled=hi.disabled=false;
+      lo.value=active.py?Math.max(LS_PY_MIN,Math.min(lsPyBaseMax(),v.p0)):LS_PY_MIN;
+      hi.value=active.py?Math.max(+lo.value,Math.min(lsPyBaseMax(),v.p1)):lsPyBaseMax();
+      continue;
+    }
     if(!values.length){lo.disabled=hi.disabled=true;continue;}
     lo.disabled=hi.disabled=false;
     const min=Math.floor(Math.min(...values)/f.step)*f.step,max=Math.ceil(Math.max(...values)/f.step)*f.step;
@@ -10787,8 +10876,47 @@ function lsAskBounds(items){
 }
 function lsAskText(v){const {min,max}=lsAskLimits();return mode==='listingbudget'&&!listingManualFacets.has('ask')||v.q0===min && v.q1===max ? '전체' : `${v.q0.toFixed(1)}~${v.q1.toFixed(1)}억`;}
 function lsAskMatch(x,v){if(mode==='listingbudget'&&!listingManualFacets.has('ask'))return true;const {min,max}=lsAskLimits();return (v.q0===min || x.ask>=v.q0) && (v.q1===max || x.ask<=v.q1);}
-function lsPyActive(v){return listingManualFacets.has('py')&&(v.p0>LS_PY_MIN||v.p1<lsPyBaseMax());}
-function lsPyText(v){return v.p0===v.p1?`${v.p0}평`:!lsPyActive(v)?'전체':`${v.p0}~${v.p1}평`;}
+function lsPyPillRange(v=lsGet()){
+  if(!lsFacetActive('py',v)||v.p0>49||v.p1<LS_PY_MIN)return null;
+  const lo=Math.max(10,Math.min(40,Math.floor(v.p0/10)*10));
+  const hi=Math.max(10,Math.min(40,Math.floor(Math.min(49,v.p1)/10)*10));
+  return hi<lo?null:[lo,hi];
+}
+function lsPyPillNextRange(current,band){
+  if(![10,20,30,40].includes(band))return current;
+  if(!current)return [band,band];
+  const [lo,hi]=current;
+  if(band<lo)return [band,hi];
+  if(band>hi)return [lo,band];
+  if(lo===hi)return null;
+  if(band===lo)return [lo+10,hi];
+  if(band===hi)return [lo,hi-10];
+  return [band,band];
+}
+function lsPyPillBounds(range){return range?[range[0],range[1]+9]:[LS_PY_MIN,lsPyBaseMax()];}
+function lsPyPillSet(value){
+  const min=document.getElementById('lsPyMin'),max=document.getElementById('lsPyMax');
+  if(value==='all'){
+    min.value=LS_PY_MIN;max.value=lsPyBaseMax();listingManualFacets.delete('py');
+  }else{
+    const band=Number(value),next=lsPyPillNextRange(lsPyPillRange(),band);
+    const [lo,hi]=lsPyPillBounds(next);
+    min.value=lo;max.value=hi;
+    if(!next)listingManualFacets.delete('py');else listingManualFacets.add('py');
+  }
+  lsSync();lsApply();
+}
+function lsPyPillsSync(v=lsGet()){
+  const range=lsPyPillRange(v);
+  document.getElementById('lsPyTxt').textContent=range?`${range[0]}~${range[1]+9}평`:'전체';
+  document.querySelectorAll('#listingPyBandPills [data-py-band]').forEach(button=>{
+    const band=button.dataset.pyBand;
+    const selected=band==='all'?!range:!!range&&Number(band)>=range[0]&&Number(band)<=range[1];
+    button.setAttribute('aria-pressed',String(selected));
+  });
+}
+function lsPyActive(v){return !!lsPyPillRange(v);}
+function lsPyText(v){const range=lsPyPillRange(v);return range?`${range[0]}~${range[1]+9}평`:'전체';}
 function lsRateActive(v){return lsFacetActive('rate',v);}
 function lsRateText(v){const f=n=>(n>0?'+':'')+n+'%';return !lsRateActive(v)?'전체':v.r0===v.r1?f(v.r0):`${f(v.r0)} ~ ${f(v.r1)}`;}
 function lsRateMatch(x,v){return lsFacetMatch('rate',x,v);}
@@ -10849,6 +10977,7 @@ function lsSync(el){
   document.getElementById('lsHhTxt').textContent = lsHhText(v);
   document.getElementById('lsRateTxt').textContent = lsRateText(v);
   document.getElementById('lsPyTxt').textContent = lsPyText(v);
+  lsPyPillsSync(v);
   const fill = (id, lo, hi, min, max) => {
     const el = document.getElementById(id), pct = n => max===min ? 0 : (n - min) / (max - min) * 100;
     el.classList.toggle('single',max===min);
