@@ -558,6 +558,13 @@ try {
   #lsFilters .ls-row{display:flex;align-items:center;gap:10px;margin:3px 0;min-height:35px}
   #lsFilters .ls-hd{flex:0 0 80px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.35}
   #lsFilters .ls-dual{flex:1;min-width:0}
+  #lsFilters #lsPyRow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-items:stretch}
+  #lsFilters #lsPyRow .ls-hd{width:100%;flex:none;flex-direction:row;justify-content:space-between;align-items:center}
+  #listingPyBandPills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%;min-width:0}
+  #listingPyBandPills button{min-width:0;min-height:34px;padding:5px 3px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:clamp(10px,2.8vw,12px);font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+  #listingPyBandPills button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 2px 7px rgba(0,130,138,.16)}
+  #listingPyBandPills button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+  #lsPyLegacyControls{display:none!important}
   #lsSubwayPills{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
   #lsSubwayPills button{padding:5px 2px;font-size:clamp(9px,2.6vw,11px)}
   #analysisPyFilters .ls-row{display:flex;align-items:center;gap:10px;margin:3px 0;min-height:35px}
@@ -1399,12 +1406,17 @@ try {
     </div>
     <div id="lsFilters" class="ls-filters" style="display:none">
 
-      <!-- 평형 슬라이더 — 실매물 탭 공통(2026.09, 운영자 요청: 체크박스 다중선택 대신 연식·세대수와
-           같은 슬라이드 방식으로 통일). 떨어진 구간(예: 23~27평 + 37~41평만) 동시 선택은 안 되지만, 연속 구간을
-           자유롭게 끌어서 고를 수 있다. 양 끝(10평 이하·60평 이상)은 "그 이하/이상 전부". -->
+      <!-- 평형대 알약 선택 — 선택한 구간 사이를 연속 범위로 조회한다. -->
       <div class="ls-row" id="lsPyRow">
         <div class="ls-hd"><span>평형</span><b id="lsPyTxt">전체</b></div>
-        <div class="ls-control"><div class="ls-dual" id="lsPyDual">
+        <div id="listingPyBandPills" class="analysis-period-pills" role="group" aria-label="평형대">
+          <button type="button" data-py-band="all" aria-pressed="true" onclick="lsPyPillSet('all')">전체</button>
+          <button type="button" data-py-band="10" aria-pressed="false" onclick="lsPyPillSet('10')">10평대</button>
+          <button type="button" data-py-band="20" aria-pressed="false" onclick="lsPyPillSet('20')">20평대</button>
+          <button type="button" data-py-band="30" aria-pressed="false" onclick="lsPyPillSet('30')">30평대</button>
+          <button type="button" data-py-band="40" aria-pressed="false" onclick="lsPyPillSet('40')">40평대</button>
+        </div>
+        <div class="ls-control" id="lsPyLegacyControls" aria-hidden="true"><div class="ls-dual" id="lsPyDual">
           <input type="range" id="lsPyMin" min="10" max="60" step="1" value="10" oninput="lsSync(this)" onchange="lsApply()" aria-label="최소 평형">
           <input type="range" id="lsPyMax" min="10" max="60" step="1" value="60" oninput="lsSync(this)" onchange="lsApply()" aria-label="최대 평형">
         </div><div class="ls-numbers"><input type="number" id="lsPyMinNumber" aria-label="최소 평형 직접 입력" onchange="lsNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>~</span><input type="number" id="lsPyMaxNumber" aria-label="최대 평형 직접 입력" onchange="lsNumberApply(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}"><span>평</span></div></div>
@@ -10711,7 +10723,7 @@ function listingBudgetBandByValue(value){
 const LS_AGE_MAX = 40;
 // 평형 슬라이더 범위 — 10평 이하·60평 이상은 "그 이하/이상 전부"(기존 체크박스 목록의 17~51평 범위를 넉넉히 포함)
 const LS_PY_MIN = 10, LS_PY_MAX = 60;
-const LS_UNDERVALUE_PY_MAX = 40;
+const LS_UNDERVALUE_PY_MAX = 49;
 function lsPyBaseMax(m=mode){return m==='longpeaklisting'?LS_UNDERVALUE_PY_MAX:LS_PY_MAX;}
 const LS_SUBWAY_ALL = 60;
 const LS_SUBWAY_STEPS = [LS_SUBWAY_ALL,20,15,10,5];
@@ -10728,6 +10740,15 @@ function lsGet(){
     p0:+document.getElementById('lsPyMin').value, p1:+document.getElementById('lsPyMax').value,
     sw:lsSubwayValue() };
 }
+function lsNormalizePyRange(p0,p1,m=mode){
+  const baseMax=lsPyBaseMax(m);
+  if(p0<=LS_PY_MIN&&p1>=baseMax)return [LS_PY_MIN,baseMax];
+  // 구버전의 50평대 이상 단독 필터는 별도 알약이 없으므로 전체로 되돌린다.
+  if(p0>49||p1<LS_PY_MIN)return [LS_PY_MIN,baseMax];
+  const lo=Math.max(10,Math.min(40,Math.floor(p0/10)*10));
+  const hi=Math.max(lo,Math.min(40,Math.floor(Math.min(49,p1)/10)*10));
+  return [lo,hi+9];
+}
 function lsSet(v){
   v = v || {};
   document.getElementById('lsAskMin').value = Number.isFinite(v.q0) ? v.q0 : 0;
@@ -10738,8 +10759,9 @@ function lsSet(v){
   document.getElementById('lsHhMax').value = v.h1 || 5000;
   document.getElementById('lsRateMin').value = Number.isFinite(v.r0) ? v.r0 : LS_RATE_MIN;
   document.getElementById('lsRateMax').value = Number.isFinite(v.r1) ? v.r1 : LS_RATE_MAX;
-  document.getElementById('lsPyMin').value = v.p0 || LS_PY_MIN;
-  document.getElementById('lsPyMax').value = v.p1 || lsPyBaseMax();
+  const [pyMin,pyMax]=lsNormalizePyRange(v.p0||LS_PY_MIN,Number.isFinite(v.p1)?v.p1:lsPyBaseMax());
+  document.getElementById('lsPyMin').value = pyMin;
+  document.getElementById('lsPyMax').value = pyMax;
   const subwayMax=document.getElementById('lsSubwayMax');
   subwayMax.value=lsSubwayIndex(v.sw);
   lsSubwaySync();
@@ -10766,6 +10788,14 @@ function lsDataBounds(items,names=['py','ask','age','hh','rate']){
   // 각 범위는 자신의 필터를 제외하고 계산한다. 조건 해제 시 범위를 다시 넓힐 수 있다.
   const bounds=names.map(name=>{const f=LS_FACETS[name];const values=items.filter(x=>names.every(other=>other===name||lsFacetMatch(other,x,v))).map(f.value).filter(n=>Number.isFinite(n)&&(name==='rate'||n>0));return {name,values};});
   for(const {name,values} of bounds){const f=LS_FACETS[name],[lo,hi]=f.ids.map(id=>document.getElementById(id));
+    if(name==='py'){
+      // 평형대 알약은 고정된 10평 단위다. 데이터 최솟값/최댓값으로 버튼 범위를
+      // 움직이면 해당 평형 거래가 없을 때 선택 자체가 다른 평형으로 밀릴 수 있다.
+      lo.min=hi.min=LS_PY_MIN;lo.max=hi.max=lsPyBaseMax();lo.step=hi.step=1;lo.disabled=hi.disabled=false;
+      lo.value=active.py?Math.max(LS_PY_MIN,Math.min(lsPyBaseMax(),v.p0)):LS_PY_MIN;
+      hi.value=active.py?Math.max(+lo.value,Math.min(lsPyBaseMax(),v.p1)):lsPyBaseMax();
+      continue;
+    }
     if(!values.length){lo.disabled=hi.disabled=true;continue;}
     lo.disabled=hi.disabled=false;
     const min=Math.floor(Math.min(...values)/f.step)*f.step,max=Math.ceil(Math.max(...values)/f.step)*f.step;
@@ -10846,8 +10876,47 @@ function lsAskBounds(items){
 }
 function lsAskText(v){const {min,max}=lsAskLimits();return mode==='listingbudget'&&!listingManualFacets.has('ask')||v.q0===min && v.q1===max ? '전체' : `${v.q0.toFixed(1)}~${v.q1.toFixed(1)}억`;}
 function lsAskMatch(x,v){if(mode==='listingbudget'&&!listingManualFacets.has('ask'))return true;const {min,max}=lsAskLimits();return (v.q0===min || x.ask>=v.q0) && (v.q1===max || x.ask<=v.q1);}
-function lsPyActive(v){return listingManualFacets.has('py')&&(v.p0>LS_PY_MIN||v.p1<lsPyBaseMax());}
-function lsPyText(v){return v.p0===v.p1?`${v.p0}평`:!lsPyActive(v)?'전체':`${v.p0}~${v.p1}평`;}
+function lsPyPillRange(v=lsGet()){
+  if(!lsFacetActive('py',v)||v.p0>49||v.p1<LS_PY_MIN)return null;
+  const lo=Math.max(10,Math.min(40,Math.floor(v.p0/10)*10));
+  const hi=Math.max(10,Math.min(40,Math.floor(Math.min(49,v.p1)/10)*10));
+  return hi<lo?null:[lo,hi];
+}
+function lsPyPillNextRange(current,band){
+  if(![10,20,30,40].includes(band))return current;
+  if(!current)return [band,band];
+  const [lo,hi]=current;
+  if(band<lo)return [band,hi];
+  if(band>hi)return [lo,band];
+  if(lo===hi)return null;
+  if(band===lo)return [lo+10,hi];
+  if(band===hi)return [lo,hi-10];
+  return [band,band];
+}
+function lsPyPillBounds(range){return range?[range[0],range[1]+9]:[LS_PY_MIN,lsPyBaseMax()];}
+function lsPyPillSet(value){
+  const min=document.getElementById('lsPyMin'),max=document.getElementById('lsPyMax');
+  if(value==='all'){
+    min.value=LS_PY_MIN;max.value=lsPyBaseMax();listingManualFacets.delete('py');
+  }else{
+    const band=Number(value),next=lsPyPillNextRange(lsPyPillRange(),band);
+    const [lo,hi]=lsPyPillBounds(next);
+    min.value=lo;max.value=hi;
+    if(!next)listingManualFacets.delete('py');else listingManualFacets.add('py');
+  }
+  lsSync();lsApply();
+}
+function lsPyPillsSync(v=lsGet()){
+  const range=lsPyPillRange(v);
+  document.getElementById('lsPyTxt').textContent=range?`${range[0]}~${range[1]+9}평`:'전체';
+  document.querySelectorAll('#listingPyBandPills [data-py-band]').forEach(button=>{
+    const band=button.dataset.pyBand;
+    const selected=band==='all'?!range:!!range&&Number(band)>=range[0]&&Number(band)<=range[1];
+    button.setAttribute('aria-pressed',String(selected));
+  });
+}
+function lsPyActive(v){return !!lsPyPillRange(v);}
+function lsPyText(v){const range=lsPyPillRange(v);return range?`${range[0]}~${range[1]+9}평`:'전체';}
 function lsRateActive(v){return lsFacetActive('rate',v);}
 function lsRateText(v){const f=n=>(n>0?'+':'')+n+'%';return !lsRateActive(v)?'전체':v.r0===v.r1?f(v.r0):`${f(v.r0)} ~ ${f(v.r1)}`;}
 function lsRateMatch(x,v){return lsFacetMatch('rate',x,v);}
@@ -10908,6 +10977,7 @@ function lsSync(el){
   document.getElementById('lsHhTxt').textContent = lsHhText(v);
   document.getElementById('lsRateTxt').textContent = lsRateText(v);
   document.getElementById('lsPyTxt').textContent = lsPyText(v);
+  lsPyPillsSync(v);
   const fill = (id, lo, hi, min, max) => {
     const el = document.getElementById(id), pct = n => max===min ? 0 : (n - min) / (max - min) * 100;
     el.classList.toggle('single',max===min);
