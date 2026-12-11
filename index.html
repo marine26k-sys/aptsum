@@ -2686,6 +2686,7 @@ function addRegion(v){
   // (2026.08 — 전에는 칩만 갱신되고 sel.value는 그대로라 다른 탭으로 넘어가면 예전 지역이 남아있었음)
   if(!isAllScope(v) && add.length) sel.value = v;
   saveRecentRegionSearch(add);
+  if(listingUpgradePickerOpen)saveListingUpgradeRegions(regionSel);
   listingFilterSourceItems=[];saveRegionSel(); renderRegionChips();
 }
 function removeRegion(lawd){
@@ -2965,7 +2966,7 @@ function hideRegionPickerUI(){
   document.getElementById('rgPanel').classList.remove('on');
   syncRegionPickBtn();
   cmpPickerRow = null; // 다음에 singleRow의 "지역 선택"을 열 때 cmp 모드로 잘못 남아있지 않도록 항상 리셋
-  if(typeof listingUpgradePickerOpen!=='undefined'&&listingUpgradePickerOpen){listingUpgradeRegions=regionSel.slice();
+  if(typeof listingUpgradePickerOpen!=='undefined'&&listingUpgradePickerOpen){listingUpgradeRegions=regionSel.slice();saveListingUpgradeRegions();
     regionSel=listingUpgradePickerOpen.regions;sel.value=listingUpgradePickerOpen.lawd;listingUpgradePickerOpen=null;
     renderRegionChips();syncRegionPickBtn();renderListingUpgradeForm();}
 }
@@ -3607,7 +3608,7 @@ function setMode(m, fromRestore){
   document.getElementById('listingNameTrialBadge').hidden=!isListingTrial();
   updateListingComplexSearchHelp(isListingTrial());
   const individualListing=isIndividualListing();
-  if(m==='listingbudget'&&individualListing&&!fromRestore){listingUpgradeRegions=[];listingUpgradeAreaChoice=null;listingUpgradePyeongBands=[];}
+  if(m==='listingbudget'&&individualListing&&!fromRestore){listingUpgradeRegions=loadListingUpgradeRegions();listingUpgradeAreaChoice=null;listingUpgradePyeongBands=[];}
   listingIndividualView=m==='listingbudget'&&individualListing&&listingMoveUpParent?'upgrade':'complex';
   syncListingIndividualView();
   document.getElementById('searchBox').dataset.individual=String(m==='listingbudget'&&individualListing);
@@ -7334,6 +7335,12 @@ document.addEventListener('pointerdown', function(e){
     const line = document.getElementById('cmpHoverLine');
     if(line) line.style.opacity = 0;
   }
+  const activeMoveupCapture=e.target.closest&&e.target.closest('.mup-price-chart-capture');
+  document.querySelectorAll('.mup-price-chart-capture[data-pinned-index]').forEach(svg=>{
+    if(svg===activeMoveupCapture)return;
+    svg.dataset.pinnedIndex='-1';
+    const line=svg.querySelector('.mup-price-hover-line');if(line)line.style.opacity=0;
+  });
 });
 
 // ── SVG 월별 추이 차트 ──
@@ -10114,7 +10121,23 @@ function listingTrendUploadApply(){
   search({silentScroll:true});
 }
 const listingUpgradeCache={history:new Map()};
-let listingUpgradeRegions=[],listingUpgradeAreaChoice=null,listingUpgradePyeongBands=[],listingIndividualView='complex';
+const LISTING_UPGRADE_REGION_CACHE_KEY='apc:listingUpgradeRegions';
+function loadListingUpgradeRegions(){
+  try{
+    const rows=JSON.parse(localStorage.getItem(LISTING_UPGRADE_REGION_CACHE_KEY)||'[]');
+    if(!Array.isArray(rows))return [];
+    const known=new Set(REGIONS.flatMap(([,items])=>items.map(([,lawd])=>lawd)));
+    return [...new Map(rows.filter(row=>row&&known.has(String(row.lawd))).map(row=>[String(row.lawd),{lawd:String(row.lawd),name:regionNameByLawd(String(row.lawd))}])).values()].slice(0,UPGRADE_REGION_MAX);
+  }catch{return [];}
+}
+function saveListingUpgradeRegions(regions=listingUpgradeRegions){
+  try{
+    const known=new Set(REGIONS.flatMap(([,items])=>items.map(([,lawd])=>lawd)));
+    const rows=[...new Map((regions||[]).filter(row=>row&&known.has(String(row.lawd))).map(row=>[String(row.lawd),{lawd:String(row.lawd),name:regionNameByLawd(String(row.lawd))}])).values()].slice(0,UPGRADE_REGION_MAX);
+    localStorage.setItem(LISTING_UPGRADE_REGION_CACHE_KEY,JSON.stringify(rows));
+  }catch{}
+}
+let listingUpgradeRegions=loadListingUpgradeRegions(),listingUpgradeAreaChoice=null,listingUpgradePyeongBands=[],listingIndividualView='complex';
 let listingMoveUpParent=false;
 let listingUpgradeResultData=null,listingUpgradeAskRange=null;
 function listingUpgradeNameKey(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/아파트$/,'').replace(/[^0-9a-z가-힣]/g,'');}
@@ -10241,7 +10264,7 @@ function listingUpgradePickRegions(){
   if(!lastData?.individual)return;
   listingUpgradePickerOpen={regions:regionSel,lawd:sel.value};regionSel=listingUpgradeRegions.slice();openRegionPicker();
 }
-function listingUpgradeRemoveRegion(lawd){listingUpgradeRegions=listingUpgradeRegions.filter(x=>x.lawd!==lawd);renderListingUpgradeForm();}
+function listingUpgradeRemoveRegion(lawd){listingUpgradeRegions=listingUpgradeRegions.filter(x=>x.lawd!==lawd);saveListingUpgradeRegions();renderListingUpgradeForm();}
 function listingUpgradePrice(value){const n=Number(value);if(!Number.isFinite(n))return '-';const rounded=Math.round(Math.abs(n)*100)/100,display=rounded<=0.05?rounded.toFixed(2):(Math.round(rounded*10)/10).toFixed(1);return `${display}억`;}
 function listingUpgradeAsk(value){const n=Number(value);if(!Number.isFinite(n))return '-';return `${n.toFixed(1)}억`;}
 function listingUpgradeNarrowingEligible(value){const n=Number(value);return Number.isFinite(n)&&n>=0.5-1e-9;}
@@ -10268,6 +10291,35 @@ function listingUpgradeTargetMeta(target, includeFloor=true){
   if(Number(target.hh)>0)parts.push(`${Number(target.hh).toLocaleString()}세대`);
   if(includeFloor&&target.fl){const fl=String(target.fl);parts.push(/층$/.test(fl)?fl:`${fl}층`);}
   return parts.length?` · ${parts.map(esc).join(' · ')}`:'';
+}
+function listingUpgradeChartNearestIndex(e){
+  const svg=e.currentTarget.closest('svg'),xs=(svg?.dataset.monthXs||'').split(',').map(Number),bounds=svg?.getBoundingClientRect();
+  if(!svg||!xs.length||!bounds.width)return 0;
+  const x=(e.clientX-bounds.left)/bounds.width*360;let bestIndex=0,bestDistance=Infinity;
+  xs.forEach((value,index)=>{const distance=Math.abs(value-x);if(distance<bestDistance){bestDistance=distance;bestIndex=index;}});
+  return bestIndex;
+}
+function listingUpgradeChartSetMonth(svg,index){
+  const xs=(svg?.dataset.monthXs||'').split(',').map(Number),line=svg?.querySelector('.mup-price-hover-line');
+  if(line&&Number.isFinite(xs[index])){line.setAttribute('x1',xs[index]);line.setAttribute('x2',xs[index]);line.style.opacity=1;}
+}
+function listingUpgradeChartTip(e,svg,index){
+  const point=svg?.querySelector(`.mup-price-point[data-month-index="${index}"]`);
+  if(point)showTip(e,point.getAttribute('data-tip'));
+}
+function listingUpgradeChartHoverAt(e){
+  const svg=e.currentTarget.closest('svg'),index=listingUpgradeChartNearestIndex(e);
+  listingUpgradeChartSetMonth(svg,index);listingUpgradeChartTip(e,svg,index);
+}
+function listingUpgradeChartHoverEnd(e){
+  const svg=e.currentTarget.closest('svg'),pinned=Number(svg?.dataset.pinnedIndex??-1),line=svg?.querySelector('.mup-price-hover-line');
+  if(pinned>=0){listingUpgradeChartSetMonth(svg,pinned);if(e)listingUpgradeChartTip(e,svg,pinned);return;}
+  if(line)line.style.opacity=0;hideTip();
+}
+function listingUpgradeChartClick(e){
+  const svg=e.currentTarget.closest('svg'),index=listingUpgradeChartNearestIndex(e),pinned=Number(svg?.dataset.pinnedIndex??-1);
+  if(pinned===index){svg.dataset.pinnedIndex='-1';const line=svg.querySelector('.mup-price-hover-line');if(line)line.style.opacity=0;hideTip();return;}
+  svg.dataset.pinnedIndex=String(index);listingUpgradeChartSetMonth(svg,index);listingUpgradeChartTip(e,svg,index);
 }
 function listingUpgradeMonthlyPrices(sourceMonthly,targetMonthly){
   const toMonth=value=>{
@@ -10298,11 +10350,12 @@ function listingUpgradePriceChartHTML(prices,sourceName,targetName,averageGap){
   const series=[{key:'source',name:sourceName,color:'#00858B'},{key:'target',name:targetName,color:'#E52E2E'}];
   const lines=series.map(item=>`<polyline points="${prices.map((point,index)=>`${x(index).toFixed(1)},${y(point[item.key]).toFixed(1)}`).join(' ')}" fill="none" stroke="${item.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
   const circles=series.map(item=>prices.map((point,index)=>{
-    const delta=point.target-point.source,tooltip=`<b>${esc(point.ym)}</b><br>${fmt(point.source)}억 ${esc(sourceName)}<br>${fmt(point.target)}억 ${esc(targetName)}<br><strong style="color:#7FD4D9">${fmt(point.gap)}억 갭</strong>`;
-    return `<circle class="mup-price-point" cx="${x(index).toFixed(1)}" cy="${y(point[item.key]).toFixed(1)}" r="8" fill="transparent" pointer-events="all" tabindex="0" role="button" aria-label="${esc(`${point.ym} ${item.name} ${fmt(point[item.key])}억원, 두 단지 가격 차이 ${fmt(Math.abs(delta))}억원`)}" data-tip="${esc(tooltip)}"/><circle cx="${x(index).toFixed(1)}" cy="${y(point[item.key]).toFixed(1)}" r="2.7" fill="${item.color}" stroke="#fff" stroke-width="1.2" pointer-events="none"/>`;
+    const rows=[{name:sourceName,price:point.source},{name:targetName,price:point.target}].sort((a,b)=>b.price-a.price),tooltip=`<b>${esc(point.ym)}</b><br>${rows.map(row=>`${fmt(row.price)}억 ${esc(row.name)}`).join('<br>')}<br><strong style="color:#7FD4D9">${fmt(point.gap)}억 갭</strong>`;
+    return `<circle class="mup-price-point" data-month-index="${index}" cx="${x(index).toFixed(1)}" cy="${y(point[item.key]).toFixed(1)}" r="8" fill="transparent" pointer-events="all" tabindex="0" role="button" aria-label="${esc(`${point.ym} ${item.name} ${fmt(point[item.key])}억원, 두 단지 가격 차이 ${fmt(point.gap)}억원`)}" data-tip="${esc(tooltip)}"/><circle cx="${x(index).toFixed(1)}" cy="${y(point[item.key]).toFixed(1)}" r="2.7" fill="${item.color}" stroke="#fff" stroke-width="1.2" pointer-events="none"/>`;
   }).join('')).join('');
   const labels=prices.map((point,index)=>index===0||index===prices.length-1||index%3===0?`<text x="${x(index)}" y="${H-7}" text-anchor="middle" font-size="8" fill="#718198">${point.ym}</text>`:'').join('');
-  return `<details class="mup-gap-chart"><summary>최근 1년 월별 평균 실거래가 <b aria-hidden="true"></b></summary><div class="mup-gap-chart-body"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 12개월 두 단지의 월별 평균 실거래가"><title>최근 12개월 두 단지의 월별 평균 실거래가</title>${grid}${lines}${circles}${labels}<text x="${P.l-5}" y="${P.t-3}" text-anchor="end" font-size="8" fill="#718198">억</text></svg><div class="mup-gap-chart-legend">${series.map(item=>`<span><i style="border-color:${item.color}"></i>${esc(item.name)}</span>`).join('')}</div><p class="mup-gap-chart-note">각 점을 누르면 해당 월의 두 단지 시세와 가격 차이를 확인할 수 있습니다. 거래 없는 달은 직전 월 시세를 이어 계산합니다. 최근 1년 평균 갭 ${listingUpgradePrice(averageGap)}.</p></div></details>`;
+  const monthXs=prices.map((_,index)=>x(index).toFixed(1)).join(','),plotHeight=H-P.t-P.b;
+  return `<details class="mup-gap-chart"><summary>최근 1년 월별 평균 실거래가 <b aria-hidden="true"></b></summary><div class="mup-gap-chart-body"><svg viewBox="0 0 ${W} ${H}" data-month-xs="${monthXs}" data-pinned-index="-1" role="img" aria-label="최근 12개월 두 단지의 월별 평균 실거래가"><title>최근 12개월 두 단지의 월별 평균 실거래가</title>${grid}${lines}${circles}${labels}<text x="3" y="${P.t-4}" text-anchor="start" font-size="8" fill="#718198">억</text><line class="mup-price-hover-line" x1="${x(0)}" y1="${P.t}" x2="${x(0)}" y2="${H-P.b}" stroke="#0F2B3D" stroke-width="1" stroke-dasharray="3 3" opacity="0" style="pointer-events:none;transition:opacity .1s"/><rect class="chart-hover-capture mup-price-chart-capture" x="${P.l}" y="${P.t}" width="${W-P.l-P.r}" height="${plotHeight}" fill="transparent" tabindex="0" role="button" aria-label="그래프에서 월을 누르면 시세와 갭을 고정해 표시합니다" onpointerdown="listingUpgradeChartHoverAt(event)" onpointermove="listingUpgradeChartHoverAt(event)" onpointerleave="listingUpgradeChartHoverEnd(event)" onclick="listingUpgradeChartClick(event)"/></svg><div class="mup-gap-chart-legend">${series.map(item=>`<span><i style="border-color:${item.color}"></i>${esc(item.name)}</span>`).join('')}</div><p class="mup-gap-chart-note">각 점을 누르면 해당 월의 두 단지 시세와 가격 차이를 확인할 수 있습니다. 거래 없는 달은 직전 월 시세를 이어 계산합니다. 최근 1년 평균 갭 ${listingUpgradePrice(averageGap)}.</p></div></details>`;
 }
 function renderListingUpgrade(data,output=document.getElementById('listingUpgradeOutput')){
   if(!output)return;
