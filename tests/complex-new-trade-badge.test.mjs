@@ -130,4 +130,6 @@ test('신규 거래·신고가 평형 선택은 중복 선택하고 인접 평�
   assert.match(html,/if\(band==='all'\)selected\.splice\(0,selected\.length\)/);
   assert.match(html,/selectedBands\.some\(band=>py>=band&&py<band\+10\)/);
   assert.match(html,/newHighPyBands\.map\(value=>`\$\{value\}-\$\{value\+9\}`\)/);
+  const changeStart=html.indexOf('function setResultPyBand('),changeEnd=html.indexOf('\nfunction buildRegionPicker(',changeStart);
+  assert.doesNotMatch(html.slice(changeStart,changeEnd),/\bsearch\(\)|renderNewDeals\(lastData\)/);
 });
