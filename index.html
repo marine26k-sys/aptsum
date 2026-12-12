@@ -583,10 +583,9 @@ try {
   .analysis-filter-group.unified>.ls-filters{margin:0;padding:6px 0 8px;border:0;border-radius:0;background:transparent;box-shadow:none}
   .analysis-filter-group.analysis-period-only>.ls-filters:not(#monthsNSlider){display:none!important}
   #listingGapInvestmentFilters .slider-form-control .ls-dual{width:100%}
-  #listingGapFilters .ls-row label{display:grid;width:100%;min-width:0;box-sizing:border-box;grid-template-columns:80px minmax(0,1fr);align-items:center;gap:10px}
+  #listingGapFilters .listing-gap-pill-group{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:8px}
+  #listingGapFilters .analysis-period-pills{grid-template-columns:repeat(4,minmax(0,1fr))}
   #listingGapFilters .listing-gap-label{font-size:11px;line-height:1.35;font-weight:700;color:var(--sub)}
-  #listingGapFilters .analysis-select-slider{width:auto;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
-  #listingGapFilters .analysis-select-slider .ls-hd{display:none}
   #listingBudgetFavorites{padding:8px 10px}
   #listingBudgetFavorites summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--teal-dark)}
   #listingBudgetFavorites[open] summary{margin-bottom:8px}
@@ -1517,18 +1516,14 @@ try {
     </div>
     <div id="listingGapFilters" class="ls-filters" style="display:none">
       <div class="ls-hd"><span>비교 평형</span><b id="listingGapText">20평대 ↔ 30평대</b></div>
-      <div class="ls-row" style="display:flex;flex-direction:column;gap:8px">
-        <label style="flex:1;min-width:0"><span class="listing-gap-label">작은 평형</span>
-          <select id="listingGapSmall" style="width:100%;margin-top:4px" onchange="listingGapApply('small')">
-            <option value="10">10평대</option><option value="20" selected>20평대</option><option value="30">30평대</option><option value="40">40평대</option><option value="50">50평대</option>
-          </select>
-        </label>
-        <label style="flex:1;min-width:0"><span class="listing-gap-label">큰 평형</span>
-          <select id="listingGapLarge" style="width:100%;margin-top:4px" onchange="listingGapApply('large')">
-            <option value="20">20평대</option><option value="30" selected>30평대</option><option value="40">40평대</option><option value="50">50평대</option><option value="60">60평 이상</option>
-          </select>
-        </label>
-      </div>
+      <div class="listing-gap-pill-group"><span class="listing-gap-label">작은 평형</span><div id="listingGapSmallPills" class="analysis-period-pills" role="group" aria-label="작은 평형 선택">
+        <button type="button" class="analysis-period-pill" data-band="10" aria-pressed="false" onclick="listingGapApply('small',10)">10평대</button><button type="button" class="analysis-period-pill" data-band="20" aria-pressed="true" onclick="listingGapApply('small',20)">20평대</button><button type="button" class="analysis-period-pill" data-band="30" aria-pressed="false" onclick="listingGapApply('small',30)">30평대</button><button type="button" class="analysis-period-pill" data-band="40" aria-pressed="false" onclick="listingGapApply('small',40)">40평대</button>
+      </div></div>
+      <div class="listing-gap-pill-group"><span class="listing-gap-label">큰 평형</span><div id="listingGapLargePills" class="analysis-period-pills" role="group" aria-label="큰 평형 선택">
+        <button type="button" class="analysis-period-pill" data-band="20" aria-pressed="false" onclick="listingGapApply('large',20)">20평대</button><button type="button" class="analysis-period-pill" data-band="30" aria-pressed="true" onclick="listingGapApply('large',30)">30평대</button><button type="button" class="analysis-period-pill" data-band="40" aria-pressed="false" onclick="listingGapApply('large',40)">40평대</button><button type="button" class="analysis-period-pill" data-band="50" aria-pressed="false" onclick="listingGapApply('large',50)">50평대</button>
+      </div></div>
+      <select id="listingGapSmall" hidden aria-hidden="true"><option value="10">10평대</option><option value="20" selected>20평대</option><option value="30">30평대</option><option value="40">40평대</option></select>
+      <select id="listingGapLarge" hidden aria-hidden="true"><option value="20">20평대</option><option value="30" selected>30평대</option><option value="40">40평대</option><option value="50">50평대</option></select>
     </div>
     <button class="go" id="btn" onclick="search()">분석</button>
   </div>
@@ -3206,7 +3201,7 @@ function initializeAnalysisSelectSliders(){
   // 필터 초기화 바로 아래에 평형 조건을 두고, 그 다음에 다른 필터를 보여준다.
   const resetRow=document.getElementById('sliderFilterResetRow');
   resetRow.after(...['listingOccupancyFilters','listingFloorFilters','listingGapInvestmentFilters','analysisPyFilters','lsFilters','listingGapFilters'].map(id=>document.getElementById(id)));
-  for(const [id,title] of [['monthsN','조회 기간'],['risePeriodN','비교 기간'],['priceBandPeriodN','비교 시점'],['floorMin','층수'],['subwayWalkMax','도보 시간'],['priceBandN','금액대'],['listingGapSmall','작은 평형'],['listingGapLarge','큰 평형']]){
+  for(const [id,title] of [['monthsN','조회 기간'],['risePeriodN','비교 기간'],['priceBandPeriodN','비교 시점'],['floorMin','층수'],['subwayWalkMax','도보 시간'],['priceBandN','금액대']]){
     const select=document.getElementById(id),wrap=document.createElement('div');
     const isPeriodPills=id==='monthsN';
     wrap.id=id+'Slider';wrap.className='ls-filters analysis-select-slider'+(isPeriodPills?' analysis-period-pills-control':'');wrap.style.display='none';
@@ -3219,7 +3214,7 @@ function initializeAnalysisSelectSliders(){
       continue;
     }
     const number=document.createElement('input');number.type='number';number.id=id+'Number';number.step='any';number.setAttribute('aria-label',title+' 직접 입력');
-    const units={monthsN:'개월',risePeriodN:'개월 전',priceBandPeriodN:'개월 전',floorMin:'층 이상',subwayWalkMax:'분 이내',priceBandN:'억대',listingGapSmall:'평대',listingGapLarge:'평대'};
+    const units={monthsN:'개월',risePeriodN:'개월 전',priceBandPeriodN:'개월 전',floorMin:'층 이상',subwayWalkMax:'분 이내',priceBandN:'억대'};
     const numbers=document.createElement('div');numbers.className='ls-numbers';numbers.dataset.source=id;numbers.append(number);const unit=document.createElement('span');unit.textContent=units[id];numbers.append(unit);wrap.querySelector('.ls-control').append(numbers);
     number.addEventListener('change',()=>{
       const options=[...select.options].filter(o=>!o.disabled&&o.style.display!=='none'&&o.value!==''&&Number.isFinite(+o.value));
@@ -10051,32 +10046,34 @@ async function fetchListingHistory(lawd){
   return (listingHistoryMem[key] = await r.json());
 }
 
-function listingGapBandLabel(band){ return band===60 ? '60평 이상' : `${band}평대`; }
+function listingGapBandLabel(band){ return `${band}평대`; }
 function listingGapBands(){
   return { smallBand:+document.getElementById('listingGapSmall').value, largeBand:+document.getElementById('listingGapLarge').value };
 }
 function listingGapSet(small, large, changed){
-  small = [10,20,30,40,50].includes(+small) ? +small : 20;
-  large = [20,30,40,50,60].includes(+large) ? +large : 30;
-  if(small>=large){ if(changed==='large') small=large-10; else large=small+10; }
+  small = [10,20,30,40].includes(+small) ? +small : 20;
+  large = [20,30,40,50].includes(+large) ? +large : 30;
+  if(small>=large){ if(changed==='large') small=Math.max(10,large-10); else large=Math.min(50,small+10); }
   document.getElementById('listingGapSmall').value = small;
   document.getElementById('listingGapLarge').value = large;
   const label=document.getElementById('listingGapText');if(label)label.textContent=`${listingGapBandLabel(small)} ↔ ${listingGapBandLabel(large)}`;
-  for(const id of ['listingGapSmall','listingGapLarge']){const input=document.getElementById(id+'Number');if(input)input.value=document.getElementById(id).value;}
+  for(const [id,value] of [['listingGapSmallPills',small],['listingGapLargePills',large]])document.getElementById(id)?.querySelectorAll('[data-band]').forEach(button=>button.setAttribute('aria-pressed',String(+button.dataset.band===value)));
 }
-function listingGapApply(changed){
-  const {smallBand,largeBand} = listingGapBands();
+function listingGapApply(changed,selectedBand){
+  let {smallBand,largeBand} = listingGapBands();
+  if(changed==='small'&&selectedBand!==undefined)smallBand=selectedBand;
+  if(changed==='large'&&selectedBand!==undefined)largeBand=selectedBand;
   listingGapSet(smallBand,largeBand,changed);
   if(mode==='listinggap' && lastData?.mode==='listinggap') search({silentScroll:true});
 }
 function analyzeListingGap(items, smallBand, largeBand){
-  if(![10,20,30,40,50].includes(smallBand) || ![20,30,40,50,60].includes(largeBand) || smallBand>=largeBand) return [];
+  if(![10,20,30,40].includes(smallBand) || ![20,30,40,50].includes(largeBand) || smallBand>=largeBand) return [];
   const targetExArea = {20:59,30:84,40:109,50:134};
   const groups = new Map();
   for(const x of items){
     if(!x.nid || !(x.ask>0) || !(x.ex>0) || !(x.py>0) || !(x.hh>=LISTING_MIN_HH)) continue;
     const band = Math.floor(x.py/10)*10;
-    const side = band===smallBand ? 'small' : (band===largeBand || (largeBand===60 && band>=60)) ? 'large' : null;
+    const side = band===smallBand ? 'small' : band===largeBand ? 'large' : null;
     if(!side) continue;
     const key = `${x.lawd}|${x.nid}`;
     const g = groups.get(key) || {};
