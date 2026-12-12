@@ -35,7 +35,7 @@ test('신규 거래 결과는 평형 배지 없이 거래일을 표시하고 최
   assert.match(html,/\.new-deal-contract-date\{/);
   assert.match(html,/거래일 \$\{esc\(date\)\}/);
   assert.match(html,/new-deal-left-stack[\s\S]*?new-deal-location[\s\S]*?new-deal-price-stack[\s\S]*?new-deal-area/);
-  assert.match(html,/nm-title\{[^}]*-webkit-line-clamp:2/);
+  assert.match(html,/\.new-deal-heading \.nm-title\{[^}]*font-size:inherit;font-weight:inherit;line-height:1\.2/);
   assert.match(html,/class="new-deal-area new-deal-area-badge"/);
   assert.match(html,/const meta=\[built,hh,floor,kind\]/);
   assert.doesNotMatch(html,/x\.hh\?\.subwayWalk/);
@@ -76,10 +76,22 @@ test('신규 거래와 신고가 공용 결과 행은 거래일·전고점·차�
   assert.ok(row.indexOf('전고점')<row.indexOf('▼0.3억 (16%)'));
   assert.match(row,/9층/);
   assert.doesNotMatch(row,/최신/);
+  assert.match(row,/class="clickable" onclick="quick\('테스트단지','강남구','11680','역삼동'\)"/);
+  assert.doesNotMatch(row,/new-deal-link-mark|↗/);
   const flat=context.newTradeResultRowHTML({apt:'테스트단지',umd:'역삼동',gu:'강남구',lawd:'11680',amt:1.9,ym:'202606',d:'12',area:59,py:24,isNewHigh:true,previousPeak:{amt:1.9,date:'25.02.03'}},0);
   assert.doesNotMatch(flat,/new-deal-high-badge/);
   const exceeded=context.newTradeResultRowHTML({apt:'테스트단지',umd:'역삼동',gu:'강남구',lawd:'11680',amt:2.0,ym:'202606',d:'12',area:59,py:24,isNewHigh:true,previousPeak:{amt:1.9,date:'25.02.03'}},0);
   assert.match(exceeded,/new-deal-high-badge/);
+  const high=context.newTradeResultRowHTML({apt:'테스트단지',umd:'역삼동',gu:'강남구',lawd:'11680',amt:2.1,ym:'202606',d:'12',area:59,py:24,fresh7:true},0,{high:true,showFreshBadge:true});
+  assert.match(high,/class="clickable" onclick="quick\('테스트단지','강남구','11680','역삼동'\)"/);
+  assert.doesNotMatch(high,/new-deal-link-mark|↗/);
+});
+
+test('신규 거래 단지명은 단지 랭킹과 같은 크기·클릭 분석 방식으로 표시한다',()=>{
+  assert.match(html,/\.new-deal-main>\.nm\{[^}]*font-size:12px;font-weight:500/);
+  assert.match(html,/\.new-deal-heading \.nm-title\{[^}]*font-size:inherit;font-weight:inherit;line-height:1\.2/);
+  assert.match(html,/\.new-deal-heading \.clickable\{cursor:pointer;border-bottom:1px dotted var\(--sub\)\}/);
+  assert.match(html,/\.rk \.nm \.clickable\{cursor:pointer;border-bottom:1px dotted var\(--sub\)\}/);
 });
 
 test('신고가 분석은 직전 최고 거래의 날짜도 보존한다',()=>{

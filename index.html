@@ -69,8 +69,8 @@ try {
   .new-deal-main>.nm{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0;font-size:12px;font-weight:500}
   .new-deal-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
   .new-deal-left-stack{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
-  .new-deal-heading .nm-title{display:-webkit-box;min-width:0;overflow:hidden;color:var(--navy);font-size:13px;font-weight:800;line-height:1.25;text-overflow:ellipsis;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-  .new-deal-link-mark{margin-left:3px;color:var(--sub);font-size:11px;font-weight:700}
+  .new-deal-heading .nm-title{display:block;min-width:0;color:var(--navy);font-size:inherit;font-weight:inherit;line-height:1.2;white-space:normal;word-break:keep-all}
+  .new-deal-heading .clickable{cursor:pointer;border-bottom:1px dotted var(--sub)}
   .new-deal-price-stack{display:flex;flex:none;flex-direction:column;align-items:flex-end;gap:2px;min-width:94px;max-width:48%;text-align:right}
   .new-deal-price-top{display:flex;align-items:center;justify-content:flex-end;gap:6px;white-space:nowrap}
   .new-deal-area{color:var(--sub);font-size:10px;font-weight:700;white-space:nowrap}
@@ -9419,7 +9419,7 @@ function newTradeResultRowHTML(x,i,{high=false,multiRegion=false,showFreshBadge=
   return `<div class="new-deal-item"><div class="new-deal-main">
     <span class="no${i<3?' top3':''}">${i+1}</span>
     <span class="nm"><span class="new-deal-heading">
-      <span class="new-deal-left-stack"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span><span class="new-deal-link-mark" aria-hidden="true">↗</span>${high&&showFreshBadge&&x.fresh7?'<span class="nh" title="최근 7일 이내 계약">N</span>':''}${!high&&x.isNewHigh&&(!x.previousPeak||Number(x.amt)>Number(x.previousPeak.amt))?'<span class="new-deal-high-badge">신고가</span>':''}</span>
+      <span class="new-deal-left-stack"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span>${high&&showFreshBadge&&x.fresh7?'<span class="nh" title="최근 7일 이내 계약">N</span>':''}${!high&&x.isNewHigh&&(!x.previousPeak||Number(x.amt)>Number(x.previousPeak.amt))?'<span class="new-deal-high-badge">신고가</span>':''}</span>
       <small class="new-deal-location">${esc(address)}</small>${meta?`<small class="new-deal-subdetail">${esc(meta)}</small>`:''}</span>
       <span class="new-deal-price-stack"><span class="new-deal-price-top${high?' new-deal-high-price-top':''}"><span class="new-deal-area new-deal-area-badge">${esc(py)}평 (전용 ${area}㎡)</span><span class="val">${price.toFixed(1)}억</span></span><span class="new-deal-contract-date">거래일 ${esc(date)}</span>${change}</span>
     </span></span>
