@@ -2269,8 +2269,9 @@ const LISTING_BUDGET_REGION_FAVORITES_KEY='apc:listingBudgetRegionFavorites';
 function getListingBudgetRegionFavorites(){try{const rows=JSON.parse(localStorage.getItem(LISTING_BUDGET_REGION_FAVORITES_KEY)||'[]');return Array.isArray(rows)?rows.filter(x=>x&&Array.isArray(x.regions)&&x.regions.length&&typeof x.name==='string').slice(0,20):[];}catch{return [];}}
 function listingBudgetRegionFavoriteName(regions){const names=regions.map(x=>x.name.replace(/^(서울시|서울특별시|경기도|인천시|부산시|부산광역시)\s*/,''));return names.length>3?`${names.slice(0,2).join(' · ')} 외 ${names.length-2}곳`:names.join(' · ');}
 function listingBudgetRegionFavoriteKey(regions){return regions.map(x=>x.lawd).sort().join('|');}
+function isMultiRegionSelectionMode(){return ['complex','volume','gap','subway','region','shortval','peak','longpeak','longpeakdong','longpeaklisting','listingbudget','listingurgent','listingtrend','listingrise','listinggap','listingaskmap','newhigh','newlow','pyprice','inversion','longtermrise','jeonselongtermrise','pricebandrise'].includes(mode);}
 function saveListingBudgetRegionFavorite(){
-  const msg=document.getElementById('rgFavMsg'),regions=regionSel.filter(x=>x&&x.lawd&&x.name).map(x=>({lawd:x.lawd,name:x.name}));
+  const msg=document.getElementById('rgFavMsg'),regions=isMultiRegionSelectionMode()?regionSel.filter(x=>x&&x.lawd&&x.name).map(x=>({lawd:x.lawd,name:x.name})):(()=>{const lawd=sel.value,option=[...sel.options].find(x=>x.value===lawd);return lawd?[{lawd,name:option?.textContent||regionNameByLawd(lawd)}]:[];})();
   if(!regions.length){if(msg)msg.textContent='먼저 즐겨찾기에 저장할 지역을 선택해 주세요.';return false;}
   const suggested=listingBudgetRegionFavoriteName(regions),name=(window.prompt('지역 즐겨찾기 이름을 입력하세요.',suggested)||'').trim();
   if(!name)return false;
@@ -2282,8 +2283,9 @@ function saveListingBudgetRegionFavorite(){
 }
 function selectListingBudgetRegionFavorite(index){
   const favorite=getListingBudgetRegionFavorites()[index];if(!favorite)return;
-  regionSel=favorite.regions.slice(0,regionSelMax()).map(x=>({lawd:x.lawd,name:x.name}));
-  if(regionSel[0])sel.value=regionSel[0].lawd;saveRegionSel();renderRegionChips();syncRegionPickBtn();updateRegionFavBtn();renderFavRegions();
+  const regions=favorite.regions.slice(0,regionSelMax()).map(x=>({lawd:x.lawd,name:x.name}));
+  if(isMultiRegionSelectionMode()){regionSel=regions;if(regionSel[0])sel.value=regionSel[0].lawd;saveRegionSel();renderRegionChips();syncRegionPickBtn();updateRegionFavBtn();renderFavRegions();}
+  else if(regions[0]){sel.value=regions[0].lawd;sel.dispatchEvent(new Event('change'));syncRegionPickBtn();}
 }
 function deleteListingBudgetRegionFavorite(index){
   const items=getListingBudgetRegionFavorites(),favorite=items[index];if(!favorite)return;items.splice(index,1);
@@ -2687,7 +2689,7 @@ function renderRecentRegionCache(){
   if(!box)return;
   box.querySelector('#recentRegionCache')?.remove();
   if(mode==='newdeals'){box.replaceChildren();box.style.display='none';return;}
-  const favorites=mode==='listingbudget'&&!isIndividualListing()?getListingBudgetRegionFavorites():[];
+  const favorites=['newdeals','compare','listingfavorites'].includes(mode)?[]:getListingBudgetRegionFavorites();
   const rows=regionSel.length?[]:getRecentRegionCache();
   if(!favorites.length&&!rows.length)return;
   const favoritePills=favorites.map((x,i)=>`<span class="region-favorite-pill"><button type="button" class="load" onclick="selectListingBudgetRegionFavorite(${i})" title="${esc(x.name)}">★ ${esc(x.name)}</button><button type="button" class="remove" onclick="deleteListingBudgetRegionFavorite(${i})" aria-label="${esc(x.name)} 즐겨찾기 삭제">×</button></span>`).join('');
@@ -2756,10 +2758,18 @@ function renderRegionChips(){
   if(typeof syncRegionPickBtn === 'function') syncRegionPickBtn();
   if(typeof updateRegionFavBtn === 'function') updateRegionFavBtn();
   const box = document.getElementById('regionChips');
-  if(!(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise')){ box.style.display='none'; return; }
+  if(!(mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='newdeals'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise')){
+    const sharedPickerVisible=document.getElementById('singleRow')?.style.display!=='none'&&!['compare','listingfavorites','newdeals'].includes(mode);
+    if(!sharedPickerVisible){box.style.display='none';return;}
+    box.style.display='';box.innerHTML='';renderRecentRegionCache();return;
+  }
   if(mode==='newdeals'){box.replaceChildren();box.style.display='none';return;}
   box.style.display = '';
-  if(mode==='complex'){box.style.display='none';return;}
+  if(mode==='complex'){
+    box.innerHTML='';
+    if(getListingBudgetRegionFavorites().length){renderRecentRegionCache();return;}
+    box.style.display='none';return;
+  }
   if(!regionSel.length){
     box.innerHTML = '';
     renderRecentRegionCache();
@@ -2803,7 +2813,7 @@ function setNewDealsPyBand(band){
   }
 }
 function buildRegionPicker(){
-  const multi = !!listingUpgradePickerOpen || (mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise');
+  const multi = !!listingUpgradePickerOpen || isMultiRegionSelectionMode();
   const q = (document.getElementById('rgSearch').value||'').trim();
   const body = document.getElementById('rgBody');
   const upgrade=typeof listingUpgradePickerOpen!=='undefined' && listingUpgradePickerOpen;
@@ -2852,7 +2862,7 @@ function buildRegionPicker(){
 }
 function syncRegionPickerFavoriteButton(){
   const box=document.getElementById('rgFavFt');if(!box)return;
-  box.hidden=!(mode==='listingbudget'&&!isIndividualListing()&&!listingUpgradePickerOpen);
+  box.hidden=!!listingUpgradePickerOpen||!!cmpPickerRow||mode==='newdeals'||mode==='listingfavorites'||mode==='compare';
 }
 let cmpPickerRow = null; // 단지 비교 탭에서 특정 행(cmp-row)의 지역을 고르는 중이면 그 행의 hidden select를 가리킴(2026.08 추가)
 function regionNameByLawd(code){
