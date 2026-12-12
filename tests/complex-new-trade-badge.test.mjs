@@ -26,7 +26,7 @@ test('신규 거래 N 배지는 평형·최고가 열에 청록색으로 표시�
   assert.match(html,/\.trade-new-badge\{[^}]*color:#fff!important;[^}]*background:var\(--teal\)!important;/);
 });
 
-test('신규 거래 결과는 거래일을 표시하고 최신 가격 행은 만들지 않는다',()=>{
+test('신규 거래 결과는 평형 배지 없이 거래일을 표시하고 최신 가격 행은 만들지 않는다',()=>{
   const start=html.indexOf('function renderNewDeals(');
   const end=html.indexOf('function setRegionRankView(',start);
   const source=html.slice(start,end);
@@ -36,7 +36,26 @@ test('신규 거래 결과는 거래일을 표시하고 최신 가격 행은 만
   assert.match(html,/거래일 \$\{esc\(date\)\}/);
   assert.match(html,/new-deal-left-stack[\s\S]*?new-deal-location[\s\S]*?new-deal-price-stack[\s\S]*?new-deal-area/);
   assert.match(html,/nm-title\{[^}]*-webkit-line-clamp:2/);
-  assert.doesNotMatch(html,/new-deal-area-badge/);
+  assert.match(html,/new-deal-area\$\{high\?' new-deal-area-badge':''\}/);
+  assert.match(html,/const meta=\[built,hh,floor,kind\]/);
+  assert.doesNotMatch(html,/x\.hh\?\.subwayWalk/);
+});
+
+test('신규 거래와 신고가는 50평대를 빼고 같은 한 줄 평형 알약을 쓴다',()=>{
+  const start=html.indexOf('<div id="newDealsPyPills"');
+  const end=html.indexOf('</div>',html.indexOf('</div>',start)+6)+6;
+  const controls=html.slice(start,end);
+  assert.match(controls,/평형/);
+  assert.deepEqual([...controls.matchAll(/data-band="([^"]+)"/g)].map(x=>x[1]),['all','10','20','30','40']);
+  assert.match(html,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
+  assert.match(html,/style\.display=\(m==='newdeals'\|\|m==='newhigh'\)\?'flex':'none'/);
+});
+
+test('신고가의 금액대·연식 슬라이드는 숨기고 신고가 평형대는 배지로 표시한다',()=>{
+  assert.match(html,/document\.getElementById\('newHighPriceFilters'\)\.style\.display='none'/);
+  assert.match(html,/if\(m==='newhigh'\)setBuildYearValue\(''\)/);
+  assert.match(html,/\|\|m==='newhigh'\)\?'flex':'none'/);
+  assert.match(html,/new-deal-area\$\{high\?' new-deal-area-badge':''\}/);
 });
 
 test('신규 거래와 신고가 공용 결과 행은 거래일·전고점·차액 순으로 표시한다',()=>{
