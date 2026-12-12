@@ -592,7 +592,13 @@ try {
   #listingBudgetFavoriteName{border:1px solid var(--line);border-radius:8px;padding:7px 8px}
   .rgfavft{padding:0 12px 10px;background:#fff}
   .rgfavft[hidden]{display:none}
-  .rgfavft button{width:100%;border:1px solid var(--teal);border-radius:999px;padding:8px 12px;background:var(--teal-light-soft);color:var(--teal-dark);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}
+  .rgfavft>.rgfav-trigger{width:100%;border:1px solid var(--teal);border-radius:999px;padding:8px 12px;background:var(--teal-light-soft);color:var(--teal-dark);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}
+  .rgfav-name-form{display:flex;gap:5px;margin-top:6px}
+  .rgfav-name-form[hidden]{display:none}
+  .rgfav-name-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit;font-size:12px}
+  .rgfav-name-form button{flex:0 0 auto;border:0;border-radius:8px;padding:7px 10px;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+  .rgfav-name-form .save{background:var(--teal);color:#fff}
+  .rgfav-name-form .cancel{background:var(--slate-bg);color:var(--sub)}
   .rgfavft-msg{min-height:0;margin-top:4px;color:var(--sub);font-size:10px;text-align:center}
   .region-favorite-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
   .region-favorite-pill{display:inline-flex;align-items:center;border:1px solid var(--teal-light);border-radius:999px;background:var(--teal-light-soft);color:var(--teal-dark);font-size:11px;font-weight:800}
@@ -2273,14 +2279,21 @@ function isMultiRegionSelectionMode(){return ['complex','volume','gap','subway',
 function saveListingBudgetRegionFavorite(){
   const msg=document.getElementById('rgFavMsg'),regions=isMultiRegionSelectionMode()?regionSel.filter(x=>x&&x.lawd&&x.name).map(x=>({lawd:x.lawd,name:x.name})):(()=>{const lawd=sel.value,option=[...sel.options].find(x=>x.value===lawd);return lawd?[{lawd,name:option?.textContent||regionNameByLawd(lawd)}]:[];})();
   if(!regions.length){if(msg)msg.textContent='먼저 즐겨찾기에 저장할 지역을 선택해 주세요.';return false;}
-  const suggested=listingBudgetRegionFavoriteName(regions),name=(window.prompt('지역 즐겨찾기 이름을 입력하세요.',suggested)||'').trim();
-  if(!name)return false;
+  const input=document.getElementById('rgFavName'),name=(input?.value||'').trim();
+  if(!name){if(msg)msg.textContent='즐겨찾기 이름을 입력해 주세요.';document.getElementById('rgFavName')?.focus();return false;}
   const items=getListingBudgetRegionFavorites(),key=listingBudgetRegionFavoriteKey(regions),existing=items.findIndex(x=>listingBudgetRegionFavoriteKey(x.regions)===key);
   if(existing>=0)items.splice(existing,1);
   else if(items.length>=20){if(msg)msg.textContent='지역 즐겨찾기는 최대 20개까지 저장할 수 있습니다.';return false;}
   items.unshift({name,regions});
-  try{localStorage.setItem(LISTING_BUDGET_REGION_FAVORITES_KEY,JSON.stringify(items));renderRegionChips();if(msg)msg.textContent=`‘${name}’을(를) 지역 즐겨찾기에 저장했습니다.`;return true;}catch{if(msg)msg.textContent='지역 즐겨찾기를 저장하지 못했습니다. 브라우저 저장 공간 설정을 확인해 주세요.';return false;}
+  try{localStorage.setItem(LISTING_BUDGET_REGION_FAVORITES_KEY,JSON.stringify(items));document.getElementById('rgFavNameForm').hidden=true;if(input)input.value='';renderRegionChips();if(msg)msg.textContent=`‘${name}’을(를) 지역 즐겨찾기에 저장했습니다.`;return true;}catch{if(msg)msg.textContent='지역 즐겨찾기를 저장하지 못했습니다. 브라우저 저장 공간 설정을 확인해 주세요.';return false;}
 }
+function beginRegionFavoriteSave(){
+  const regions=isMultiRegionSelectionMode()?regionSel:sel.value?[{lawd:sel.value,name:regionNameByLawd(sel.value)}]:[];
+  const msg=document.getElementById('rgFavMsg');if(!regions.length){if(msg)msg.textContent='먼저 즐겨찾기에 저장할 지역을 선택해 주세요.';return;}
+  const input=document.getElementById('rgFavName');if(input){input.value=listingBudgetRegionFavoriteName(regions);document.getElementById('rgFavNameForm').hidden=false;input.focus();input.select();}
+  if(msg)msg.textContent='즐겨찾기 이름을 입력한 뒤 저장해 주세요.';
+}
+function cancelRegionFavoriteSave(){document.getElementById('rgFavNameForm').hidden=true;document.getElementById('rgFavName').value='';}
 function selectListingBudgetRegionFavorite(index){
   const favorite=getListingBudgetRegionFavorites()[index];if(!favorite)return;
   const regions=favorite.regions.slice(0,regionSelMax()).map(x=>({lawd:x.lawd,name:x.name}));
@@ -11999,7 +12012,12 @@ function renderLongPeak(d){
     <button type="button" class="ok" onclick="closeRegionPicker()">완료</button>
   </div>
   <div class="rgfavft" id="rgFavFt" hidden>
-    <button type="button" onclick="saveListingBudgetRegionFavorite()">☆ 지역 즐겨찾기</button>
+    <button type="button" class="rgfav-trigger" onclick="beginRegionFavoriteSave()">☆ 지역 즐겨찾기</button>
+    <div class="rgfav-name-form" id="rgFavNameForm" hidden>
+      <input id="rgFavName" type="text" maxlength="32" placeholder="즐겨찾기 이름" aria-label="즐겨찾기 이름" onkeydown="if(event.key==='Enter'){event.preventDefault();saveListingBudgetRegionFavorite()}">
+      <button type="button" class="save" onclick="saveListingBudgetRegionFavorite()">저장</button>
+      <button type="button" class="cancel" onclick="cancelRegionFavoriteSave()">취소</button>
+    </div>
     <div class="rgfavft-msg" id="rgFavMsg" role="status"></div>
   </div>
 </div>
