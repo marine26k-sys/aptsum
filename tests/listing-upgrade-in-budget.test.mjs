@@ -259,6 +259,20 @@ test('갈아타기 평균 갭은 단지 비교와 동일한 12개월 계산이�
   assert.equal(sourceSeries.length,12);
 });
 
+test('갈아타기 펼친 그래프는 각 단지의 1년 전고점과 최신 월 기준 변동률을 그래프 위에 표시한다',()=>{
+  const start=html.indexOf('function listingUpgradePriceChartHTML('),end=html.indexOf('\nfunction renderListingUpgrade(',start);
+  const ctx=vm.createContext({esc:String,listingUpgradePrice:value=>`${Number(value).toFixed(1)}억`});
+  vm.runInContext(html.slice(start,end),ctx);
+  const prices=Array.from({length:12},(_,index)=>({ym:`26.${String(index+1).padStart(2,'0')}`,source:10+index*.2,target:14+Math.min(index,8)*.125,gap:4}));
+  prices[11].source=10.8;prices[11].target=15;
+  const chart=ctx.listingUpgradePriceChartHTML(prices,'기준 단지','후보 단지',4.5);
+  assert.match(chart,/mup-gap-chart-summary/);
+  assert.match(chart,/기준 단지[\s\S]*전고점 <b>12\.0억<\/b> \(26\.11\)[\s\S]*변동률 <b class="mup-chart-change down">▼10\.0%/);
+  assert.match(chart,/후보 단지[\s\S]*전고점 <b>15\.0억<\/b> \(26\.09\)[\s\S]*변동률 <b class="mup-chart-change flat">보합 0\.0%/);
+  assert.ok(chart.indexOf('mup-gap-chart-summary')<chart.indexOf('<svg'));
+  assert.match(chart,/전고점은 최근 12개월 월평균 최고가/);
+});
+
 test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격을 보여준다',()=>{
   const start=html.indexOf('function listingUpgradePrice(');
   const end=html.indexOf('\nasync function searchListingUpgradeFromIndividual()',start);
