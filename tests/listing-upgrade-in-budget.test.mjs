@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const upgrade=readFileSync(new URL('../assets/listing-upgrade.js',import.meta.url),'utf8');
+const page=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=page.replace('function listingTrendChoices(',()=>upgrade+'\nfunction listingTrendChoices(');
 
 test('평형 갭과 갈아타기는 갈아타기 메뉴 아래 두 알약으로 묶고 갈아타기를 기본 선택한다',()=>{
   assert.match(html,/id="tabLGAP" href="\/move-up"[^>]*>[\s\S]*?갈아타기<\/a>/);
@@ -244,7 +246,7 @@ test('갈아타기 월평균 그래프와 갭 계산은 단지 분석처럼 1층
 test('갈아타기 평균 갭은 단지 비교와 동일한 12개월 계산이며 다른 평형을 섞지 않는다',()=>{
   const identityStart=html.indexOf('function listingUpgradeNameKey('),identityEnd=html.indexOf('\nfunction listingUpgradeMonthlySeries(',identityStart);
   const seriesStart=html.indexOf('function listingUpgradeMonthlySeries('),seriesEnd=html.indexOf('\nasync function listingUpgradeTradeMonths(',seriesStart);
-  const compareStart=html.indexOf('function compareOneYearAverageGap('),compareEnd=html.indexOf('\nfunction chartMulti(',compareStart);
+  const compareStart=html.indexOf('function listingUpgradeMonthlyPrices('),compareEnd=html.indexOf('function listingUpgradePriceChartHTML(',compareStart);
   const months=Array.from({length:13},(_,index)=>{const date=new Date(Date.now()+9*3600000);date.setUTCDate(1);date.setUTCMonth(date.getUTCMonth()-12+index);return date.toISOString().slice(0,7).replace('-','');});
   const ctx=vm.createContext({
     naverNameOf:(_lawd,name)=>name,R1:x=>Math.round(x*10)/10,avgA:items=>items.length?items.reduce((sum,item)=>sum+item.amt,0)/items.length:null,

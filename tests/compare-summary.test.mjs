@@ -93,7 +93,8 @@ test('단지 비교는 세션 복원 뒤 일반 매물과 분양권 매물을 �
 });
 test('단지 비교 그래프는 두 단지일 때 최근 12개월 공통 월평균 가격 차이를 표시한다',()=>{
  const c=setup();
- vm.runInContext(html.slice(html.indexOf('function compareOneYearAverageGap('),html.indexOf('function cmpSeries(')),c);
+ vm.runInContext(readFileSync(new URL('../assets/listing-upgrade.js',import.meta.url),'utf8'),c);
+ vm.runInContext(html.slice(html.indexOf('function chartMulti('),html.indexOf('function cmpSeries(')),c);
  const months=Array.from({length:13},(_,i)=>{const date=new Date(Date.UTC(2025,11+i,1));return {ym:String(date.getUTCFullYear()).slice(-2)+'.'+String(date.getUTCMonth()+1).padStart(2,'0'),avg:i===0?10:10};});
  const left={label:'가상A',color:'#00828A',monthly:months},right={label:'가상B',color:'#DC2626',monthly:months.map((month,i)=>({...month,avg:i===0?110:12}))};
  assert.equal(c.compareOneYearAverageGap([left,right]),2);
@@ -200,4 +201,20 @@ test('전세만 있는 단지는 비교에 포함하고 전세 보증금을 매�
  assert.equal(result.found,true);assert.equal(result.complexes[0].pys[0].area,59);
  assert.equal(result.complexes[0].pys[0].max,null);assert.equal(result.complexes[0].pys[0].currentPrice,undefined);
  assert.equal(result.complexes[0].pys[0].monthly.length,0);
+});
+
+test('12개월 가격 비교는 누락 가격, 비정상 월, 0원 거래를 계산에서 제외한다',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(readFileSync(new URL('../assets/listing-upgrade.js',import.meta.url),'utf8'),ctx);
+ const monthly=Array.from({length:12},(_,i)=>({ym:String(202601+i),avg:10}));
+ const target=monthly.map(p=>({...p,avg:12.5}));
+ const gap=()=>ctx.compareOneYearAverageGap([{monthly},{monthly:target}]);
+ assert.equal(gap(),2.5);
+ for(const avg of [null,'',0,-1,NaN,Infinity]){
+   target[11].avg=avg;
+   assert.equal(gap(),null);
+   assert.equal(ctx.listingUpgradeMonthlyPrices(monthly,target).length,0);
+ }
+ target[11]={ym:'202700',avg:12.5};
+ assert.equal(gap(),null);
 });

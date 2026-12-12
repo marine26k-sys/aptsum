@@ -268,3 +268,44 @@ test('refund overlapping code issuance retries and then revokes the issued code'
  assert.equal(claimCanRevealCode(app,{gen:2},now),false);
  assert.equal(claimCanRevealCode(app,{gen:1},now+CLAIM_MAX_AGE_MS),false);
  });
+
+test('두 상품의 결제 통보 HTTP 처리와 코드 발급, 중복 승인, 환불, 지연 승인을 연속 검증한다',async()=>{
+  const {processFeedbackRequest}=await import('../netlify/functions/payapp-feedback.mjs');
+  const {isActive}=await import('../shared/subscribers.mjs');
+  const env={...ENV,SUBSCRIBER_SESSION_SECRET:'test-only'};
+  const appStore=fakeStore(),subStore=fakeStore();
+  for(const product of applyProducts(env)){
+    const app=newApplication({...FORM,phone:'',product:product.id},product.price,NOW);
+    app.paymentMode='order';
+    await saveApplication(app,appStore);
+    const params=createPaymentParameters(app,env,'https://preview.example');
+    const send=async(pay_state,price=params.price)=>{
+      const body=new URLSearchParams({pay_state,price,userid:params.userid,var1:params.var1,
+        linkkey:env.PAYAPP_LINKKEY,linkval:env.PAYAPP_LINKVAL,recvphone:'01000000000',mul_no:'fixture-'+product.id});
+      const response=await processFeedbackRequest(new Request(params.feedbackurl,{method:'POST',body}),
+        p=>handleFeedback(p,{env,appStore,subStore,now:NOW}));
+      return [response.status,await response.text()];
+    };
+    const ok=[200,'SUCCESS'];
+    const read=()=>appStore.m.get('app:'+app.id);
+    assert.deepEqual(await send('1'),ok);
+    assert.deepEqual(await send('4',1),[403,'FAIL']);
+    assert.equal(read().status,'pending');
+    assert.deepEqual(await send('4'),ok);
+    const subId=read().subId;
+    const sub=()=>subStore.m.get('sub:'+subId);
+    assert.equal(read().status,'paid');
+    assert.equal(sub().product,product.id);
+    assert.equal(sub().scope,'listings');
+    assert.equal(isActive(sub(),NOW),true);
+    assert.equal(read().includesMail,product.includesMail);
+    assert.deepEqual(await send('4'),ok);
+    assert.equal(read().subId,subId);
+    for(const state of ['9','64','4']) {
+      assert.deepEqual(await send(state),ok);
+      assert.equal(read().status,'refunded');
+      assert.equal(isActive(sub(),NOW),false);
+    }
+  }
+  assert.equal([...subStore.m.keys()].filter(k=>k.startsWith('sub:')).length,2);
+});

@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {snapshotForHistory} from '../netlify/functions/listings.mjs';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const ctx=vm.createContext({Date,Map,LISTING_MIN_HH:300,lsPyMatch:()=>true});
-vm.runInContext(html.slice(html.indexOf('function listingTrendProductionKey('),html.indexOf('function listingPreviousPricePoint(')),ctx);
+vm.runInContext(html.slice(html.indexOf('function listingTrendProductionItems('),html.indexOf('function listingPreviousPricePoint(')),ctx);
 vm.runInContext(html.slice(html.indexOf('function listingTrendChoices('),html.indexOf('async function searchListingTrend(')),ctx);
 const item=(ask,extra={})=>({nid:'a',ex:84,ask,hh:500,apt:'옛 단지',py:34,url:'https://fin.land.naver.com/articles/1',...extra});
 const snapshots=[12,11,10,13].map((ask,i)=>({uploadId:`u${i}`,asOf:`2026.10.0${i+1}`,items:[item(ask)]}));
@@ -103,7 +103,7 @@ test('상승은 이전 구간 최저가를 기준으로 분류하고 연속 조�
 
 test('newly appearing price filter compares identities rather than price changes',()=>{
  const c=vm.createContext({Set});
- vm.runInContext(html.slice(html.indexOf('function listingTrendProductionKey('),html.indexOf('function listingPreviousPricePoint(')),c);
+ vm.runInContext(html.slice(html.indexOf('function listingTrendProductionItems('),html.indexOf('function listingPreviousPricePoint(')),c);
  vm.runInContext(html.slice(html.indexOf('function listingBudgetNewKeys('),html.indexOf('async function searchListingTab(')),c);
  const previous={uploadId:'old',items:[item(4.5)]};
  const current={uploadId:'now',items:[item(4.2),item(6,{nid:'b'}),item(7,{ex:110})]};
@@ -120,4 +120,18 @@ test('호가 변동 탭도 단지 분석의 세 예시와 날짜·분류가 일�
   const rows=ctx.listingTrendSnapshotRows(h[2],h,{},'11680','강남구',false,direction);
   assert.equal(rows.length,1);assert.equal(rows[0].prevAsk,from);assert.equal(rows[0].ask,to);assert.equal(rows[0].previousPricePoint.date,date);assert.equal(rows[0].drop,+Math.abs(to-from).toFixed(2));
  }
+});
+
+test('호가 변동은 전용이 같아도 공급평을 유지하고 다른 평형의 소멸을 가격 변동으로 보지 않는다',()=>{
+ const item=(py,ask)=>({nid:'A',ex:84.91,py,ask,hh:1000,n:1});
+ const pack=(uploadId,items)=>({uploadId,items:ctx.listingTrendProductionItems(items)});
+ const first=pack('1',[item(32,10),item(34,12),item(34,13),item(34,0)]);
+ assert.deepEqual(Array.from(first.items,x=>[x.py,x.ask,x.n]),[[32,10,1],[34,12,2]]);
+ const next=pack('2',[item(34,12)]);
+ const changes=last=>ctx.listingTrendSnapshotRows(last,[first,last],null,'00000','가상구',false,'up',0);
+ assert.equal(changes(next).length,0);
+ const raised=changes(pack('3',[item(34,13)]));
+ assert.equal(raised.length,1);
+ assert.equal(raised[0].prevAsk,12);
+ assert.equal(raised[0].drop,1);
 });
