@@ -268,7 +268,7 @@ test('갈아타기 펼친 그래프 위 참고란은 최근 3년 실제 최고 �
   const peaks={source:{price:15,ym:'24.03'},target:{price:20,ym:'23.11'}};
   const chart=ctx.listingUpgradePriceChartHTML(prices,'기준 단지','후보 단지',peaks,4.5);
   assert.match(chart,/mup-gap-chart-summary/);
-  assert.match(chart,/후보 단지[\s\S]*최근 3년 실거래 전고점 <b>20\.0억<\/b> \(23\.11\)[\s\S]*현재 월평균 <b>15\.0억<\/b> · 전고점 대비 <b class="mup-chart-change down">▼25\.0%/);
+  assert.match(chart,/후보 단지[\s\S]*최근 3년 실거래 전고점 <b>20\.0억<\/b> \(23\.11\)[\s\S]*전고점 대비 <b class="mup-chart-change down">▼25\.0%<\/b> · 현재 월평균 <b>15\.0억<\/b>/);
   const summary=chart.match(/<div class="mup-gap-chart-summary"[^>]*>([\s\S]*?)<\/div><svg/)[1];
   assert.doesNotMatch(summary,/기준 단지/);
   assert.match(summary,/후보 단지/);

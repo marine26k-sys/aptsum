@@ -10643,7 +10643,7 @@ function listingUpgradePriceChartHTML(prices,sourceName,targetName,actualPeaks,a
     const peak=actualPeaks?.[item.key],latest=Number(prices.at(-1)[item.key]);
     if(!peak||!Number.isFinite(Number(peak.price))||Number(peak.price)<=0)return '';
     const change=(latest/Number(peak.price)-1)*100,tone=change>0.05?'up':change<-.05?'down':'flat',changeLabel=tone==='up'?`▲${Math.abs(change).toFixed(1)}%`:tone==='down'?`▼${Math.abs(change).toFixed(1)}%`:'보합 0.0%';
-    return `<div class="mup-gap-chart-summary-row"><span class="mup-gap-chart-summary-name" style="color:${item.color}">${esc(item.name)}</span><span>최근 3년 실거래 전고점 <b>${listingUpgradePrice(peak.price)}</b> (${esc(peak.ym)})</span><span>현재 월평균 <b>${listingUpgradePrice(latest)}</b> · 전고점 대비 <b class="mup-chart-change ${tone}">${changeLabel}</b></span></div>`;
+    return `<div class="mup-gap-chart-summary-row"><span class="mup-gap-chart-summary-name" style="color:${item.color}">${esc(item.name)}</span><span>최근 3년 실거래 전고점 <b>${listingUpgradePrice(peak.price)}</b> (${esc(peak.ym)})</span><span>전고점 대비 <b class="mup-chart-change ${tone}">${changeLabel}</b> · 현재 월평균 <b>${listingUpgradePrice(latest)}</b></span></div>`;
   }).filter(Boolean).join('');
   const lines=series.map(item=>`<polyline points="${prices.map((point,index)=>`${x(index).toFixed(1)},${y(point[item.key]).toFixed(1)}`).join(' ')}" fill="none" stroke="${item.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
   const circles=series.map(item=>prices.map((point,index)=>{
