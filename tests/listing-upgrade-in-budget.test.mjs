@@ -375,3 +375,29 @@ test('갈아타기 후보 조회 진행률을 결과 영역과 조회 버튼 배
   assert.match(html,/class="mup-run-status" id="listingUpgradeRunStatus" role="status" aria-live="polite" hidden/);
   assert.match(html,/\.mup-run-status:before\{content:"";width:8px;height:8px/);
 });
+
+test('갈아타기 기준 지역과 후보가 있는 지역만 한 번씩 조회한다',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(html.match(/function listingUpgradeTradeLawds[^]+?\n}/)[0],ctx);
+  assert.deepEqual([...ctx.listingUpgradeTradeLawds('A',[{lawd:'B'},{lawd:'A'},{lawd:'B'}])],['A','B']);
+});
+
+test('갈아타기 월별 오류는 재시도하며 캐시 크기와 유효 시간을 제한한다',async()=>{
+  let now=0,calls=0,wrong=true;
+  const history=new Map();
+  const ctx=vm.createContext({listingUpgradeCache:{history,limit:2},searchAbortController:null,Date:{now:()=>now},
+    fetch:async()=>{calls++;return {ok:true,json:async()=>({items:[{ym:wrong?'202601':'202602'}]})};},
+    mergeTradeAndPresaleForRanking:(a,b)=>[...a,...b]});
+  vm.runInContext(html.match(/async function listingUpgradeTradeMonths[^]+?\n}/)[0],ctx);
+  const load=code=>ctx.listingUpgradeTradeMonths(code,['202602']);
+  await assert.rejects(load('A'),/형식 오류/);
+  assert.equal(history.size,0);
+  wrong=false;
+  await load('A');await load('B');await load('A');
+  assert.equal(calls,6);
+  await load('C');
+  assert.deepEqual([...history.keys()],['A|202602','C|202602']);
+  now=300000;
+  await load('C');
+  assert.equal(calls,10);
+});

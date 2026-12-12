@@ -35,7 +35,9 @@ export function newCode() {
 export function expiryFromDate(date) {
   if (!date) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NaN;
-  return Date.parse(`${date}T23:59:59+09:00`);
+  const end = Date.parse(`${date}T23:59:59+09:00`);
+  if (!Number.isFinite(end) || new Date(end).toISOString().slice(0, 10) !== date) return NaN;
+  return end;
 }
 
 export function isActive(sub, now = Date.now()) {

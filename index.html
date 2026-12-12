@@ -2341,7 +2341,6 @@ function deleteListingBudgetRegionFavorite(index){
   const items=getListingBudgetRegionFavorites(),favorite=items[index];if(!favorite)return;items.splice(index,1);
   try{localStorage.setItem(LISTING_BUDGET_REGION_FAVORITES_KEY,JSON.stringify(items));renderRegionChips();}catch{}
 }
-function isCurrentListingBudgetRegionFavorite(){const key=listingBudgetRegionFavoriteKey(regionSel);return !!key&&getListingBudgetRegionFavorites().some(x=>listingBudgetRegionFavoriteKey(x.regions)===key);}
 function toggleFavRegion(){
   if(mode==='listingbudget'&&!isIndividualListing()){saveListingBudgetRegionFavorite();return;}
   // 지역 랭킹에서 칩(복수 선택)이 쌓여 있으면 그 조합 전체를 즐겨찾기 대상으로 삼는다.
@@ -10170,7 +10169,6 @@ let listingGapInvestmentMaxCap=30;
 function listingGapInvestmentBandOf(gap){return gap<1?'under1':gap>=10?'10+':String(Math.floor(gap));}
 function listingGapInvestmentBandLabel(v){return LISTING_GAP_BANDS.find(b=>b.v===v)?.l||'전체';}
 function listingGapInvestmentValues(){const b=LISTING_GAP_BANDS.find(x=>x.v===listingGapInvestmentBand);if(b)return {min:b.lo,max:b.hi,band:b.v};const min=+document.getElementById('listingGapInvestmentMin').value,max=+document.getElementById('listingGapInvestmentMax').value;return {min,max:max>=listingGapInvestmentMaxCap-1e-9?Infinity:max,band:null};}
-function listingGapInvestmentText(v=listingGapInvestmentValues()){return v.band?listingGapInvestmentBandLabel(v.band):'전체';}
 function listingGapInvestmentSync(){const v=listingGapInvestmentValues();document.getElementById('listingGapInvestmentTxt').textContent=v.band?listingGapInvestmentBandLabel(v.band):(v.min===0&&v.max===Infinity?'전체':`${v.min.toFixed(1)}~${v.max===Infinity?listingGapInvestmentMaxCap.toFixed(1):v.max.toFixed(1)}억`);const lo=document.getElementById('listingGapInvestmentMin'),hi=document.getElementById('listingGapInvestmentMax');if(v.band){lo.value=v.min;hi.value=v.max===Infinity?listingGapInvestmentMaxCap:v.max;}document.getElementById('listingGapInvestmentMinNumber').value=lo.value;document.getElementById('listingGapInvestmentMaxNumber').value=hi.value;const dual=document.getElementById('listingGapInvestmentDual'),pct=n=>listingGapInvestmentMaxCap?Math.max(0,Math.min(100,n/listingGapInvestmentMaxCap*100)):0;dual.style.setProperty('--lo',pct(+lo.value)+'%');dual.style.setProperty('--hi',pct(+hi.value)+'%');}
 function listingGapInvestmentSetMax(rows){
   const gaps=(rows||[]).map(x=>Number(x.ask)-Number(x.rentMean)).filter(x=>Number.isFinite(x)&&x>=0);
@@ -10326,7 +10324,10 @@ function listingTrendUploadApply(){
   listingTrendUploadId=document.getElementById('listingTrendUpload').value;
   search({silentScroll:true});
 }
-const listingUpgradeCache={history:new Map()};
+const listingUpgradeCache={history:new Map(),limit:UPGRADE_REGION_MAX+1};
+function listingUpgradeTradeLawds(sourceLawd,candidates){
+  return [...new Set([sourceLawd,...candidates.map(item=>item.lawd)])];
+}
 const LISTING_UPGRADE_REGION_CACHE_KEY='apc:listingUpgradeRegions';
 const LISTING_UPGRADE_AREA_CACHE_KEY='apc:listingUpgradeAreaChoice';
 const LISTING_UPGRADE_REGION_FAVORITES_KEY='apc:listingUpgradeRegionFavorites';
@@ -10411,9 +10412,15 @@ function listingUpgradeMonthlySeries(key,months,historyMonths,monthlyByEntity){
     return label===`${ym.slice(0,4)}-${ym.slice(4,6)}-${String(day).padStart(2,'0')}`&&label<=today;
   };
   const graphHistory=clean.filter(trade=>!trade.direct&&parseInt(trade.floor,10)!==1&&validToday(trade));
-  const graphMonths=[...new Set([...months,...graphHistory.filter(trade=>trade.ym<=months.at(-1)).map(trade=>trade.ym)])].sort();
+  const byMonth=new Map();
+  for(const trade of graphHistory){
+    if(trade.ym>months.at(-1))continue;
+    if(!byMonth.has(trade.ym))byMonth.set(trade.ym,[]);
+    byMonth.get(trade.ym).push(trade);
+  }
+  const graphMonths=[...new Set([...months,...byMonth.keys()])].sort();
   return fillMonthlyChartGaps(graphMonths.map(ym=>{
-    const monthTrades=graphHistory.filter(trade=>trade.ym===ym);
+    const monthTrades=byMonth.get(ym)||[];
     return monthTrades.length?{ym:ymLabel(ym),avg:R1(avgA(monthTrades)),n:monthTrades.length}:null;
   }).filter(Boolean),graphMonths).filter(point=>months.some(ym=>ymLabel(ym)===point.ym));
 }
@@ -10434,24 +10441,42 @@ function listingUpgradeActualThreeYearPeak(key,historyMonths,monthlyByEntity){
 }
 async function listingUpgradeTradeMonths(lawd,months){
   const cacheKey=`${lawd}|${months.join(',')}`;
-  if(listingUpgradeCache.history.has(cacheKey))return listingUpgradeCache.history.get(cacheKey);
-  const rows=Array(months.length);let next=0;
-  const readMonthFile=async response=>{
-    if(response.status===404)return null;
+  const {history,limit}=listingUpgradeCache;
+  const cached=history.get(cacheKey);
+  history.delete(cacheKey);
+  if(cached && cached.expires>Date.now()){
+    history.set(cacheKey,cached);
+    return cached.rows;
+  }
+  // 검색 도중 새 검색이 시작돼도 기존 작업은 원래 취소 신호만 사용한다.
+  const signal=searchAbortController?.signal;
+  const rows=Array(months.length);
+  let next=0, stopped=false;
+  async function readMonth(kind,ym){
+    const response=await fetch(`/data/${kind}/${encodeURIComponent(lawd)}/${ym}.json`,{cache:'default',signal});
+    if(response.status===404)return [];
     if(!response.ok)throw new Error(`실거래 월 자료를 불러오지 못했습니다 (${response.status}).`);
-    return response.json();
-  };
-  const worker=async()=>{while(next<months.length){const i=next++,ym=months[i];try{
-    const [saleResponse,presaleResponse]=await Promise.all([
-      fetch(`/data/analyze/${encodeURIComponent(lawd)}/${ym}.json`,{cache:'default',signal:searchAbortController?.signal}),
-      fetch(`/data/presale/${encodeURIComponent(lawd)}/${ym}.json`,{cache:'default',signal:searchAbortController?.signal}),
-    ]);
-    const [saleData,presaleData]=await Promise.all([readMonthFile(saleResponse),readMonthFile(presaleResponse)]);
-    const saleItems=Array.isArray(saleData?.items)?saleData.items:[],presaleItems=Array.isArray(presaleData?.items)?presaleData.items:[];
-    rows[i]={ym,items:mergeTradeAndPresaleForRanking(saleItems,presaleItems,lawd)};
-  }catch(error){throw error;}}};
-  await Promise.all(Array.from({length:Math.min(5,months.length)},worker));
-  listingUpgradeCache.history.set(cacheKey,rows);return rows;
+    const data=await response.json();
+    if(!Array.isArray(data?.items)||(data.ym!==undefined&&data.ym!==ym)||!data.items.every(item=>item?.ym===ym))
+      throw new Error(`${ym} 실거래 월 자료 형식 오류`);
+    return data.items;
+  }
+  async function worker(){
+    while(!stopped && next<months.length){
+      signal?.throwIfAborted();
+      const i=next++,ym=months[i];
+      const [saleItems,presaleItems]=await Promise.all([readMonth('analyze',ym),readMonth('presale',ym)]);
+      rows[i]={ym,items:mergeTradeAndPresaleForRanking(saleItems,presaleItems,lawd)};
+    }
+  }
+  try{
+    await Promise.all(Array.from({length:Math.min(5,months.length)},worker));
+    signal?.throwIfAborted();
+  }finally{stopped=true;}
+  // 기준 지역과 비교 지역 한 세트까지만 보관한다.
+  history.set(cacheKey,{rows,expires:Date.now()+300000});
+  if(history.size>limit)history.delete(history.keys().next().value);
+  return rows;
 }
 function listingUpgradePanelHTML(data){
   if(!data?.individual||!data.nameSearch)return '';
@@ -10743,7 +10768,7 @@ async function searchListingUpgradeFromIndividual(){
     }
     if(!candidates.length){listingUpgradeResultData={rows:[],sources,areaRange,asOf,sourceSellPrice,sourceSellPriceMode:customPriceMode?'custom':'lowest'};renderListingUpgrade(listingUpgradeResultData,output);scrollListingUpgradeHeader(output);return;}
     const historyMonthKeys=lastMonthsYm(73).slice().reverse(),monthKeys=historyMonthKeys.slice(-12);
-    const tradeLawds=[...indexes.keys()];let tradeDone=0;
+    const tradeLawds=listingUpgradeTradeLawds(selected.lawd,candidates);let tradeDone=0;
     const tradeResults=await Promise.all(tradeLawds.map(async lawd=>{
       const months=await listingUpgradeTradeMonths(lawd,historyMonthKeys);
       tradeDone+=1;if(myToken===searchToken)listingUpgradeProgress(output,50+40*tradeDone/tradeLawds.length);
@@ -10755,7 +10780,7 @@ async function searchListingUpgradeFromIndividual(){
       const index=indexes.get(lawd);
       if(!index)continue;
       for(const month of months)for(const trade of month.items){
-        if(!Number.isFinite(Number(trade.amt)))continue;
+        if(!Number.isFinite(Number(trade.amt))||Number(trade.amt)<=0)continue;
         const key=listingUpgradeFindEntity(index,lawd,trade);if(!key||!eligibleKeys.has(key))continue;
         let entityTrades=monthlyByEntity.get(key);if(!entityTrades)monthlyByEntity.set(key,entityTrades=[]);
         entityTrades.push({...trade,ym:month.ym,amt:Number(trade.amt)});
