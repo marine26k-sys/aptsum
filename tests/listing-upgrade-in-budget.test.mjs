@@ -91,6 +91,11 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
   assert.match(panel,/id="listingUpgradeSellPriceSave"[^>]*hidden/);
   assert.match(panel,/갈아타기 후보 찾기/);
   assert.doesNotMatch(panel,/과거 1년 평균 갭/);
+  ctx.loadListingUpgradeSellPrice=()=>11.2;
+  const savedPanel=ctx.listingUpgradePanelHTML({individual:true,nameSearch:true,individualTarget:{apt:'현재 단지',region:'안양시',umd:'비산동'},rows:[{ex:59,py:25},{ex:84,py:34}]});
+  assert.match(savedPanel,/value="custom" checked/);
+  assert.match(savedPanel,/value="11\.2"/);
+  assert.match(savedPanel,/id="listingUpgradeSellPriceSave" onclick="listingUpgradeSaveSellPrice\(\)"\s*>저장<\/button>/);
 });
 
 test('직접 입력한 매도 예상가는 단지와 평형별로 저장하고 다시 불러온다',()=>{
