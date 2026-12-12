@@ -274,16 +274,22 @@ test('갈아타기 평균 갭은 단지 비교와 동일한 12개월 계산이�
   assert.equal(sourceSeries.length,12);
 });
 
-test('갈아타기 펼친 그래프 위 참고란은 최근 3년 실제 최고 거래가와 최신 월평균 변동률을 표시한다',()=>{
+test('갈아타기 펼친 그래프 위 참고란은 최근 3년 실제 최고 거래가와 현재 최저 호가 변동률을 표시한다',()=>{
   const start=html.indexOf('function listingUpgradePriceChartHTML('),end=html.indexOf('\nfunction renderListingUpgrade(',start);
   const ctx=vm.createContext({esc:String,listingUpgradePrice:value=>`${Number(value).toFixed(1)}억`});
   vm.runInContext(html.slice(start,end),ctx);
   const prices=Array.from({length:12},(_,index)=>({ym:`26.${String(index+1).padStart(2,'0')}`,source:10+index*.2,target:14+Math.min(index,8)*.125,gap:4}));
   prices[11].source=10.8;prices[11].target=15;
   const peaks={source:{price:15,ym:'24.03'},target:{price:20,ym:'23.11'}};
-  const chart=ctx.listingUpgradePriceChartHTML(prices,'기준 단지','후보 단지',peaks,4.5);
+  const render=ask=>ctx.listingUpgradePriceChartHTML(prices,'기준 단지','후보 단지',peaks,4.5,ask);
+  const chart=render(18);
+  assert.match(ctx.listingUpgradePriceChartHTML(prices,"기준","아크로리버파크",{target:{price:95,ym:"25.07"}},84.5,50),/▼47%.*현재 최저 호가 <b>50\.0억/);
+  assert.match(render(22),/▲10%/);
+  assert.match(render(20),/보합 0%/);
+  for(const ask of [null,undefined,0])assert.doesNotMatch(render(ask),/mup-chart-change/);
+  assert.match(html,/row\.actualPeaks,row\.averageGap,row\.target\.ask\)/);
   assert.match(chart,/mup-gap-chart-summary/);
-  assert.match(chart,/후보 단지[\s\S]*최근 3년 실거래 전고점 <b>20\.0억<\/b> \(23\.11\)[\s\S]*전고점 대비 <b class="mup-chart-change down">▼25%<\/b> · 현재 월평균 <b>15\.0억<\/b>/);
+  assert.match(chart,/후보 단지[\s\S]*최근 3년 실거래 전고점 <b>20\.0억<\/b> \(23\.11\)[\s\S]*전고점 대비 매물가격 변동률 <b class="mup-chart-change down">▼10%<\/b> · 현재 최저 호가 <b>18\.0억<\/b>/);
   assert.match(chart,/style="color:#102B3A"/);
   assert.match(chart,/stroke="#102B3A"/);
   assert.doesNotMatch(chart,/color:#E52E2E|stroke="#E52E2E"/);

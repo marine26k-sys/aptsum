@@ -48,7 +48,8 @@ try {
 <script>const ADSENSE_ENABLED=false; if(ADSENSE_ENABLED && document.documentElement.classList.contains('analysis-menu')){const adScript=document.createElement('script');adScript.async=true;adScript.crossOrigin='anonymous';adScript.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8856204814619199';document.head.appendChild(adScript);}</script>
 <script src="/assets/listing-requests.js"></script>
 <script src="/assets/subscriber-session.js?v=1"></script>
-<script src="/shared/complex-identity.js?v=1"></script>
+<script src="/assets/trade-feed.js"></script>
+<script src="/shared/complex-identity.js?v=2"></script>
 <script src="/shared/metro-tile-map.js"></script>
 <link rel="stylesheet" href="/assets/page-header.css">
 </head>
@@ -2176,6 +2177,7 @@ function setNewDealsPyBand(band){
   if(mode==='newdeals'&&lastData?.mode==='newdeals'){
     molitPageCounts.delete(lastData);
     renderNewDeals(lastData);
+    attachHHCountsAsync(lastData,searchToken,sel.value);
   }
 }
 function setResultPyBand(band){
@@ -3341,7 +3343,7 @@ async function fetchChunksLimited(chunks, fetchFn, lawd){
   return results;
 }
 
-async function ensureMonths(lawd, n, refreshLatest=false){
+async function ensureMonths(lawd, n, refreshLatest=false, strict=false){
   lsLoad(lawd);
   const yms = lastMonthsYm(n);
   const cache = monthCache[lawd] = monthCache[lawd] || {};
@@ -3370,6 +3372,8 @@ async function ensureMonths(lawd, n, refreshLatest=false){
       applyMonthResults(cache, chunk, items, now);
     }
     lsSave(lawd);
+    if(strict && (settled.length!==chunks.length || settled.some(x=>!x.items||x.items.failedMonths.length)))
+      throw Error('일부 월의 거래 자료를 확인하지 못했습니다. 잠시 후 다시 조회해 주세요.');
   }
   return yms.flatMap(ym => cache[ym] ? cache[ym].items : []);
 }
@@ -3423,7 +3427,7 @@ async function postFetchP(lawd, yms){
   if (!Array.isArray(d.items) || !Array.isArray(d.failedMonths)) throw new Error('월별 응답 형식 오류');
   return { items: d.items, failedMonths: d.failedMonths };
 }
-async function ensureMonthsP(lawd, n, refreshLatest=false){
+async function ensureMonthsP(lawd, n, refreshLatest=false, strict=false){
   lsLoadP(lawd);
   const yms = lastMonthsYm(n);
   const cache = monthCacheP[lawd] = monthCacheP[lawd] || {};
@@ -3447,6 +3451,8 @@ async function ensureMonthsP(lawd, n, refreshLatest=false){
       applyMonthResults(cache, chunk, items, now);
     }
     lsSaveP(lawd);
+    if(strict && (settled.length!==chunks.length || settled.some(x=>!x.items||x.items.failedMonths.length)))
+      throw Error('일부 월의 거래 자료를 확인하지 못했습니다. 잠시 후 다시 조회해 주세요.');
   }
   return yms.flatMap(ym => cache[ym] ? cache[ym].items : []);
 }
@@ -3670,7 +3676,7 @@ function isNewlyCollectedDeal(t, days=7, now=Date.now()){
 }
 function collectedDayKST(value){
   const time=typeof value==='number'?value:Date.parse(value||'');
-  return Number.isFinite(time)?new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(time):'';
+  return Number.isFinite(time)?new Date(time+32400000).toISOString().slice(0,10):'';
 }
 function analyzeNewDeals(all, now=Date.now()){
   const today=collectedDayKST(now), groups=new Map();
@@ -5919,22 +5925,7 @@ function renderSubway(d){
 // KB 면적 목록에 타입이 없고 최근 3년 거래가 1건뿐인 것으로 확인된 특이 거래.
 // 공용 매매·분양권 병합 단계에서 제외해 각 분석/랭킹 탭에 함께 반영한다.
 function isKnownExceptionalPresaleTrade(t,lawd){
-  const name=String(t?.apt||'').replace(/\s/g,'');
-  const day=String(t?.d||'').padStart(2,'0');
-  const exceptional=[
-    // KB 전용면적 목록에 없는 단일 거래로 확인된 입주권·특이 면적 거래.
-    ['잠실래미안아이파크','신천동','202506','27',56.0736,19.2,1,'입주권'],
-    ['광명자이더샵포레나','광명동','202511','14',29.8504,4.5,0,'입주권'],
-    [['광주송정중흥S-클래스파크뷰','송정중흥S-클래스파크뷰'],'송정동','202408','16',51.767,4.4,0,''],
-    ['두산위브더제니스센트럴여의','숭의동','202407','22',97.02,3.9,0,'입주권'],
-    ['부평역해링턴플레이스','부평동','202409','10',44.226,2.9,0,''],
-  ];
-  const canonicalName=aptsumComplexIdentity.canonical(t?.apt,t?.umd,NAVER_NAMES[lawd]||{},lawd).replace(/\s/g,'');
-  return exceptional.some(([apt,umd,ym,d,area,amount,direct,ownership])=>
-    (Array.isArray(apt)?apt.includes(canonicalName)||apt.includes(name):canonicalName===apt)&&
-    t?.umd===umd&&t?.ym===ym&&day===d&&Math.abs(Number(t?.area)-area)<0.0001&&
-    Number(t?.amt)===amount&&Number(t?.direct)===direct&&(t?.ownership||t?.kind||'')===ownership
-  );
+  return aptsumComplexIdentity.isKnownExceptionalPresaleTrade(t,lawd,NAVER_NAMES[lawd]||{});
 }
 // 랭킹류(지역/거래량/등락/저평가) 공용: 매매 데이터에 분양권을 이름 정규화해서 합친다.
 // 표기(띄어쓰기 등)만 다른 같은 단지가 별개 항목으로 갈라지지 않도록 정규화 —
@@ -6174,7 +6165,11 @@ async function runSearch(opts){
 
   try{
     // 결과 목록에 네이버 단지명을 표시하려면 매핑표가 먼저 있어야 한다(aptLabel) — 지역별 작은 정적 파일
-    await Promise.all((allScope ? multiTargets.map(t=>t.lawd) : [lawd]).map(ensureNaverNames));
+    const strictTrades=mode==='newdeals'||mode==='newhigh';
+    const feedPromise=allScope && multiTargets.length>=3 && strictTrades && (mode==='newdeals'||!buildYearLabel())
+      ?loadTradeFeed(mode,multiTargets,REGIONS,searchAbortController?.signal):null;
+    const [feed]=await Promise.all([feedPromise,Promise.all((allScope?multiTargets.map(t=>t.lawd):[lawd]).map(ensureNaverNames))]);
+    if(myToken!==searchToken)return;
     const months = lastMonthsYm(neededMN); // 분석 창(윈도우) 계산용 — effMN치로 받아온 원본 중 이 개월들만 실제 분석에 사용
     const neededSet = new Set(months);
     const floorF = arr => fM ? arr.filter(t=>parseInt(t.floor,10)>=fM) : arr;
@@ -6188,11 +6183,12 @@ async function runSearch(opts){
       // 시·도 전체 통합 조회: 브라우저·서버 양쪽 부하를 감안해 한 번에 6개 지역씩 끊어서 조회한다
       // (25~39개를 동시에 던지면 모바일에서 일부 요청이 타임아웃되거나 순서가 크게 밀림)
       const targets = multiTargets;
-      const merged = [];
+      const merged = feed?.rows||[];
+      if(feed)for(const [key,value] of feed.households)hhMem[key]=value;
       const mergedRent = []; // jeonseupdown·jeonselongtermrise에서만 채움(전세가율 추세 탭은 2026.09 삭제)(그 외 탭은 전세 조회 자체를 안 해서 항상 빈 배열)
       const failed = [];
       const CHUNK = 6;
-      for(let i=0;i<targets.length;i+=CHUNK){
+      for(let i=0;!feed&&i<targets.length;i+=CHUNK){
         if(myToken!==searchToken)return;
         const part = targets.slice(i, i+CHUNK);
         showLookupProgress(i,targets.length);
@@ -6200,8 +6196,8 @@ async function runSearch(opts){
         // 존재할 수 있어, 전체를 한꺼번에 정규화하면 서로 다른 구의 단지가 잘못 합쳐질 수 있음)
         const needsRent = mode==='jeonselongtermrise'||mode==='complex'||mode==='gap';
         const gotTriples = await Promise.all(part.map(t => Promise.all([
-          ensureMonths(t.lawd, mode==='newdeals'?4:effMN, mode==='newdeals').catch(()=>{ failed.push(t.name); return []; }),
-          ensureMonthsP(t.lawd, mode==='newdeals'?4:effMN, mode==='newdeals').catch(()=>[]),
+          ensureMonths(t.lawd, mode==='newdeals'?4:effMN, mode==='newdeals',strictTrades).catch(err=>{ if(strictTrades)throw err; failed.push(t.name); return []; }),
+          ensureMonthsP(t.lawd, mode==='newdeals'?4:effMN, mode==='newdeals',strictTrades).catch(err=>{if(strictTrades)throw err;return [];}),
           needsRent ? ensureMonthsJ(t.lawd, effMN).catch(()=>[]) : Promise.resolve([]),
         ])));
         if(myToken===searchToken)showLookupProgress(Math.min(i+CHUNK,targets.length),targets.length);
@@ -6215,14 +6211,14 @@ async function runSearch(opts){
           for(const t of rentArr) mergedRent.push({ ...t, gu: guName, lawd: guLawd });
         });
       }
-      if(mode==='newdeals'){
+      if(!feed&&mode==='newdeals'){
         const today=collectedDayKST(Date.now());
         const candidateTargets=targets.filter(t=>merged.some(x=>x.lawd===t.lawd&&collectedDayKST(x.firstSeenAt)===today));
         for(let i=0;i<candidateTargets.length;i+=CHUNK){
           if(myToken!==searchToken)return;
           const part=candidateTargets.slice(i,i+CHUNK);
           const histories=await Promise.all(part.map(t=>Promise.all([
-            ensureMonths(t.lawd,73),ensureMonthsP(t.lawd,73).catch(()=>[])
+            ensureMonths(t.lawd,73,false,true),ensureMonthsP(t.lawd,73,false,true)
           ])));
           histories.forEach(([sale,presale],k)=>{
             const target=part[k];
@@ -6367,8 +6363,8 @@ async function runSearch(opts){
       // 단지 분석은 먼저 매매·분양권으로 화면을 구성하고, 전세는 결과 표시 뒤 백그라운드에서 채운다.
       // 매매 자료가 없는 전세 전용 단지만 예외로 전세 조회까지 기다려 검색 가능 여부를 판단한다.
       let [raw, rawPFetched, rawJFetched] = await Promise.all([
-        ensureMonths(lawd, mode==='newdeals'?4:effMN, mode==='newdeals'),
-        ensureMonthsP(lawd, mode==='newdeals'?4:effMN, mode==='newdeals').catch(()=>[]),
+        ensureMonths(lawd, mode==='newdeals'?4:effMN, mode==='newdeals',strictTrades),
+        ensureMonthsP(lawd, mode==='newdeals'?4:effMN, mode==='newdeals',strictTrades).catch(err=>{if(strictTrades)throw err;return [];}),
         (mode==='gap'||mode==='jeonselongtermrise') ? ensureMonthsJ(lawd, effMN).catch(()=>[]) : Promise.resolve([]),
       ]);
       rawP = rawPFetched;
@@ -6380,7 +6376,7 @@ async function runSearch(opts){
       let rawMerged = raw;
       rawMerged = mergeTradeAndPresaleForRanking(raw,rawP,lawd);
       if(mode==='newdeals'&&rawMerged.some(t=>collectedDayKST(t.firstSeenAt)===collectedDayKST(Date.now()))){
-        [raw,rawP]=await Promise.all([ensureMonths(lawd,73),ensureMonthsP(lawd,73).catch(()=>[])]);
+        [raw,rawP]=await Promise.all([ensureMonths(lawd,73,false,true),ensureMonthsP(lawd,73,false,true)]);
         raw=unifyNaverSplit(raw,lawd);rawP=unifyNaverSplit(rawP,lawd);
         rawMerged=mergeTradeAndPresaleForRanking(raw,rawP,lawd);
       }
@@ -6708,25 +6704,25 @@ async function attachHHCountsAsync(d, myToken, lawd){
       if(myToken===searchToken) renderVolume(d);
     } else if(d.mode==='newdeals'){
       const byLawd={};
-      (d.newDeals||[]).forEach(x=>{const lw=x.lawd||lawd;(byLawd[lw] ||= []).push(x);});
+      (d.newDeals||[]).slice(0,molitPageCounts.get(d)||100).forEach(x=>{const lw=x.lawd||lawd;(byLawd[lw] ||= []).push(x);});
       await Promise.all(Object.entries(byLawd).map(async([lw,list])=>{
         const names=[...new Set(list.map(x=>x.apt))];
         const umds=Object.fromEntries(list.map(x=>[x.apt,x.umd||'']));
         const map=await fetchHHCntBatch(lw,names,umds);
         list.forEach(x=>{x.hh=map[x.apt]||null;});
       }));
-      if(myToken===searchToken)renderNewDeals(d);
+      if(myToken===searchToken&&lastData===d)renderNewDeals(d);
     } else if(d.mode==='newhigh'){
       if(d.newHigh && d.newHigh.length){
         // 지역 복수선택 시 항목마다 실제 소속 구가 다를 수 있으므로 구별로 그룹핑해서 조회(2026.07 신고가 지역 복수선택 추가)
         const byLawd = {};
-        d.newHigh.forEach(x=>{ const lw = x.lawd || lawd; (byLawd[lw] ||= []).push(x); });
+        d.newHigh.slice(0,molitPageCounts.get(d)||100).forEach(x=>{ const lw = x.lawd || lawd; (byLawd[lw] ||= []).push(x); });
         await Promise.all(Object.entries(byLawd).map(async ([lw, list])=>{
           const map = await fetchHHCntBatch(lw, list.map(x=>x.apt));
           list.forEach(x=>{ x.hh = map[x.apt] || null; });
         }));
       }
-      if(myToken===searchToken) renderNewHigh(d);
+      if(myToken===searchToken&&lastData===d) renderNewHigh(d);
     } else if(d.mode==='newlow'){
       // 신저가는 300세대 필터 적용을 위해 search() 단계에서 이미 세대수를 조회·부착해뒀으므로(위 참고) 여기선 재조회 불필요
     } else if(d.mode==='pyprice'){
@@ -8625,6 +8621,8 @@ function appendMolitMore(d){
   button.onclick=()=>{
     molitPageCounts.set(page.source,page.count+100);
     page.render(page.source);
+    if(page.source.mode==='newhigh'||page.source.mode==='newdeals')
+      attachHHCountsAsync(page.source,searchToken,sel.value);
   };
   document.getElementById('result').appendChild(button);
 }

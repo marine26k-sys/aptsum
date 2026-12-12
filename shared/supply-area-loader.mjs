@@ -152,7 +152,16 @@ async function load(origin,lawd) {
 export async function applySupplyAreaOverrides(items,lawd,origin) {
   items=excludeConfirmedPublicRental(items,lawd);
   if(!origin||!lawd)return items;
-  const {map,naver,kbTypes}=await load(origin,lawd);
+  return applyLoadedSupply(items,lawd,await load(origin,lawd));
+}
+export function localSupplyTables(hub,naver,kbTypes){
+  return {map:new Map(Object.entries(hub?.items||{}).map(([n,t])=>[norm(n),t])),naver,kbTypes};
+}
+export function prepareLocalTrades(items,lawd,tables,presale){
+  if(presale)items=applyKBTypeSupplyPyeong(correctPresaleSupplyAreas(items,tables.naver,lawd),tables.kbTypes);
+  return applyLoadedSupply(excludeConfirmedPublicRental(items,lawd),lawd,tables);
+}
+function applyLoadedSupply(items,lawd,{map,naver,kbTypes}){
   const hubItems=items.map(t=>{
     const types=map.get(norm(t.apt));if(!Array.isArray(types))return t;
     const match=types.find(ty=>Math.round(ty.exclusiveArea)===Math.round(t.area));
