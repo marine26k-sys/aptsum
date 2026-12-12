@@ -229,6 +229,23 @@ test('거래가 없는 달은 직전 월평균 시세를 이어 과거 1년 평�
   assert.deepEqual(Array.from(target,point=>point.avg),[14,14,15,15]);
 });
 
+test('갈아타기 월평균 그래프와 갭 계산은 단지 분석처럼 1층 거래를 제외한다',()=>{
+  const start=html.indexOf('function listingUpgradeMonthlySeries('),end=html.indexOf('\nfunction listingUpgradeActualThreeYearPeak(',start);
+  const ctx=vm.createContext({
+    Date,R1:x=>Math.round(x*10)/10,avgA:items=>items.reduce((sum,item)=>sum+item.amt,0)/items.length,
+    ymLabel:ym=>`${ym.slice(2,4)}.${ym.slice(4)}`,priceHistoryMonths:(_trades,history)=>history,
+    fillMonthlyChartGaps:(actual,history)=>{const values=new Map(actual.map(item=>[item.ym,item]));let previous=null;return history.flatMap(ym=>{const label=`${ym.slice(2,4)}.${ym.slice(4)}`,point=values.get(label);if(point){previous=point;return [point];}return previous?[{ym:label,avg:previous.avg,n:0,carriedFrom:previous.ym}]:[];});},
+    markOutliers:trades=>trades.filter(trade=>!trade.direct),
+  });
+  vm.runInContext(html.slice(start,end),ctx);
+  const months=['202601','202602'],trades=new Map([
+    ['source',[{ym:'202601',d:10,amt:50,floor:'1'},{ym:'202601',d:12,amt:10,floor:'2'},{ym:'202602',d:10,amt:60,floor:'1'},{ym:'202602',d:12,amt:12,floor:'2'}]],
+  ]);
+  const series=ctx.listingUpgradeMonthlySeries('source',months,months,trades);
+  assert.deepEqual(Array.from(series,point=>point.avg),[10,12]);
+  assert.deepEqual(Array.from(series,point=>point.n),[1,1]);
+});
+
 test('갈아타기 평균 갭은 단지 비교와 동일한 12개월 계산이며 다른 평형을 섞지 않는다',()=>{
   const identityStart=html.indexOf('function listingUpgradeNameKey('),identityEnd=html.indexOf('\nfunction listingUpgradeMonthlySeries(',identityStart);
   const seriesStart=html.indexOf('function listingUpgradeMonthlySeries('),seriesEnd=html.indexOf('\nasync function listingUpgradeTradeMonths(',seriesStart);

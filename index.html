@@ -5862,7 +5862,7 @@ function analyzeCompare(itemsByLawd, targets, months, now=Date.now(), rentItemsB
       const arr = clean.length? clean : arrRaw;
       const labelTrades=arr.length?arr:historyHits.filter(t=>exclusiveAreaKey(t)===Number(areaKey));
       const averageTrades=clean.filter(t=>!t.direct&&Number.isFinite(tradeDay(t))&&tradeDay(t)<=today);
-      const graphHistory=markOutliers((m.hits||[]).filter(t=>exclusiveAreaKey(t)===Number(areaKey)).map(t=>({...t})),priceHistoryMonths(m.hits||[],months)).filter(t=>!t.direct&&Number.isFinite(tradeDay(t))&&tradeDay(t)<=today);
+      const graphHistory=markOutliers((m.hits||[]).filter(t=>exclusiveAreaKey(t)===Number(areaKey)).map(t=>({...t})),priceHistoryMonths(m.hits||[],months)).filter(t=>!t.direct&&parseInt(t.floor,10)!==1&&Number.isFinite(tradeDay(t))&&tradeDay(t)<=today);
       const graphMonths=[...new Set([...monthsAsc,...graphHistory.filter(t=>t.ym<=monthsAsc.at(-1)).map(t=>t.ym)])].sort();
       const monthly = fillMonthlyChartGaps(graphMonths.map(ym=>{
         const mA = graphHistory.filter(t=>t.ym===ym);
@@ -5873,12 +5873,13 @@ function analyzeCompare(itemsByLawd, targets, months, now=Date.now(), rentItemsB
       const byDate=arr.slice().sort((a,b)=>String(a.ym||'').localeCompare(String(b.ym||''))||(Number(a.d)||0)-(Number(b.d)||0));
       const deal=t=>t?{price:t.amt,ym:t.ym,day:t.d,floor:t.floor}:null;
       const referenceRaw=(m.hits||[]).filter(t=>exclusiveAreaKey(t)===Number(areaKey)&&referenceMonths.includes(t.ym)&&tradeDay(t)<=today);
-      const reference=markOutliers(referenceRaw,referenceMonths).filter(t=>!t.direct);
+      const referenceHistory=markOutliers(referenceRaw,referenceMonths).filter(t=>!t.direct);
+      const reference=referenceHistory.filter(t=>parseInt(t.floor,10)!==1);
       const periodAvg=(count,offset=0)=>monthlyPriceAverage(reference,calendarMonths(count,offset,now));
       const currentAverage=periodAvg(1);
       const currentPrice=currentAverage?{...currentAverage,ym:calendarMonths(1,0,now)[0]}:null;
       const high3Months=new Set(calendarMonths(36,0,now));
-      const high3=reference.filter(t=>high3Months.has(t.ym)).sort((a,b)=>tradeDay(a)-tradeDay(b)).reduce((best,t)=>!best||t.amt>=best.amt?t:best,null);
+      const high3=referenceHistory.filter(t=>high3Months.has(t.ym)).sort((a,b)=>tradeDay(a)-tradeDay(b)).reduce((best,t)=>!best||t.amt>=best.amt?t:best,null);
       const changeAt=offset=>{
         const past=periodAvg(1,offset);
         if(!currentPrice||!past||past.v<=0)return null;
@@ -10414,7 +10415,7 @@ function listingUpgradeMonthlySeries(key,months,historyMonths,monthlyByEntity){
     const date=Date.UTC(Number(ym.slice(0,4)),Number(ym.slice(4,6))-1,day),label=new Date(date).toISOString().slice(0,10);
     return label===`${ym.slice(0,4)}-${ym.slice(4,6)}-${String(day).padStart(2,'0')}`&&label<=today;
   };
-  const graphHistory=clean.filter(trade=>!trade.direct&&validToday(trade));
+  const graphHistory=clean.filter(trade=>!trade.direct&&parseInt(trade.floor,10)!==1&&validToday(trade));
   const graphMonths=[...new Set([...months,...graphHistory.filter(trade=>trade.ym<=months.at(-1)).map(trade=>trade.ym)])].sort();
   return fillMonthlyChartGaps(graphMonths.map(ym=>{
     const monthTrades=graphHistory.filter(trade=>trade.ym===ym);
