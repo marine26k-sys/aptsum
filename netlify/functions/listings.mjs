@@ -14,7 +14,7 @@ import { LISTING_USAGE_WARN_PER_HOUR, LISTING_UNIQUE_REGION_WARN_PER_HOUR, listL
 //   GET  ?lawd=<코드>   구독자(또는 관리자) 세션 필요 — 그 지역 요약 {asOf, items}. nid+umd를 주면 해당 단지만 반환. 단 설정된 무료체험 지역은 누구나
 //   GET  ?lawd=<코드>&history=1   같은 지역 인증 규칙으로 최근 2주의 최저 호가 이력 조회
 //   GET  ?meta=1        관리자 세션 필요 — 마지막 업로드 정보
-//   GET  ?usage=1       관리자 세션 필요 — 최근 24시간 구독자별 API 조회량·이상 사용 현황
+//   GET  ?usage=1       관리자 세션 필요 — 최근 48시간 구독자별 API 조회량·이상 사용 현황
 //   POST {action:"put", uploadId, asOf, regions:{"시|구": items[]}}  관리자 — 지역 묶음 저장(여러 번 나눠 보냄)
 //   POST {action:"finish", uploadId, asOf, lawds[], rows, types}     관리자 — 이번 업로드에 없는 지역 삭제·메타 기록
 //
@@ -81,16 +81,18 @@ export function hasListingsAccess(session) {
   if (!session) return false;
   if (session.kind === "shared") return true;
   // Missing scope is retained for legacy full-access subscribers.
-  return !session.sub?.scope || session.sub.scope === "all" || session.sub.scope === "listings";
+  if (session.kind !== "personal" || !session.sub?.id) return false;
+  const scope = session.sub.scope;
+  return scope == null || scope === "" || scope === "all" || scope === "listings";
 }
 
-async function checkListingUsage(session, lawd, route) {
+async function checkListingUsage(storeFor, session, lawd, route) {
   // Admin and subscriber cookies can coexist. Count requests only when a valid
   // subscriber session is present, attributing personal and shared codes correctly.
   if (!session) return null;
   const accountId = session.kind === "personal" ? session.sub.id : "shared";
   try {
-    return await recordListingRequest(getStore("listing-usage"), accountId, { lawd, route });
+    return await recordListingRequest(storeFor("listing-usage"), accountId, { lawd, route, did: session.did, secret: process.env.SUBSCRIBER_SESSION_SECRET });
   } catch (error) {
     // Tracking is for review only; logging failures must not interrupt subscriber access.
     console.error("listing_usage_tracking_failed");
@@ -280,10 +282,12 @@ export function validListingRegions(lawds) {
   return Array.isArray(lawds) && lawds.length>0 && lawds.every(code=>LAWDS.has(code));
 }
 
-export default async (request) => {
+export default async (request) => handleListings(request, getStore);
+
+export async function handleListings(request, storeFor) {
   const secret = process.env.SUBSCRIBER_SESSION_SECRET;
   if (!secret) return json({ error: "auth_not_configured" }, 503);
-  const store = getStore("listings");
+  const store = storeFor("listings");
   const isAdmin = hasValidStatsSession(request, secret);
 
   if (request.method === "GET") {
@@ -306,11 +310,11 @@ export default async (request) => {
     }
     if (q.get("usage") === "1") {
       if (!isAdmin) return json({ error: "stats_auth_required" }, 401);
-      const subscribersStore = getStore("subscribers");
+      const subscribersStore = storeFor("subscribers");
       const { blobs } = await subscribersStore.list({ prefix: "sub:" });
       const subscribers = (await Promise.all(blobs.map(({ key }) => subscribersStore.get(key, { type: "json", consistency: "strong" })))).filter(Boolean);
       return json({
-        items: await listListingUsage(getStore("listing-usage"), subscribers),
+        items: await listListingUsage(storeFor("listing-usage"), subscribers),
         warnPerHour: LISTING_USAGE_WARN_PER_HOUR,
         warnRegionsPerHour: LISTING_UNIQUE_REGION_WARN_PER_HOUR,
       });
@@ -326,7 +330,7 @@ export default async (request) => {
       if(query.replace(/\s/g,"").length<2)return json({error:"query_too_short"},400);
       const occupancy=q.get("occupancy")||"available";
       if(!["available","tenant","presale"].includes(occupancy))return json({error:"invalid_occupancy"},400);
-      await checkListingUsage(session, "search", "search");
+      await checkListingUsage(storeFor, session, "search", "search");
       const matches=new Map(),failed=[],floorMissing=[];
       const entries=REGIONS.flatMap(([si,list])=>list.map(([gu,lawd])=>({gu:`${si} ${gu}`,lawd}))).filter(t=>!trial||trialLawds.has(t.lawd));
       for(let start=0;start<entries.length;start+=10)await Promise.all(entries.slice(start,start+10).map(async t=>{
@@ -361,7 +365,7 @@ export default async (request) => {
     if (!isAdmin && !hasListingsAccess(session) && !(await currentTrialRegion(store)).lawds.includes(lawd)) return json({ error: "subscriber_required" }, 401);
     const occupancy = q.get("occupancy") || "available";
     if (!["available", "tenant", "presale"].includes(occupancy)) return json({error:"invalid_occupancy"},400);
-    await checkListingUsage(session, lawd, new URL(request.url).searchParams.get("history") === "1" ? "history" : "current");
+    await checkListingUsage(storeFor, session, lawd, new URL(request.url).searchParams.get("history") === "1" ? "history" : "current");
     const selectedItems = items => listingItemsForFloor(items,occupancy,floorScope);
     if (q.get("history") === "1") {
       const index = (await store.get(historyIndexKey(lawd), { type: "json", consistency: "strong" })) || [];
@@ -454,4 +458,4 @@ export default async (request) => {
   }
 
   return json({ error: "invalid_action" }, 400);
-};
+}

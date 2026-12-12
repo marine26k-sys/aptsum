@@ -486,19 +486,39 @@ async function subApi(body){
   if(!res.ok) throw new Error({ name_required:"이름을 입력하세요.", invalid_expires:"만료일 형식이 올바르지 않습니다.", not_found:"이미 삭제된 구독자입니다." }[d.error] || "처리하지 못했습니다. 잠시 후 다시 시도하세요.");
   return d;
 }
+function usageRankingHtml(items, knownIds){
+  const ranked=items.filter(x=>x.accountId!=="shared"&&knownIds.has(x.accountId)&&x.requests48h>0)
+    .sort((a,b)=>b.requests48h-a.requests48h||b.lastAt-a.lastAt);
+  const row=(x,i)=>`<div style="display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)">
+    <span style="flex:1;min-width:0;overflow-wrap:anywhere"><b>${i+1}. ${esc(x.name)}</b>
+    ${x.suspicious?`<br><span style="color:#905900">${esc(x.reasons?.join(" · ")||"확인 필요")}</span>`:""}</span>
+    <b style="color:var(--teal-dark)">${Number(x.requests48h).toLocaleString()}회</b></div>`;
+  const flagged=ranked.filter(x=>x.suspicious);
+  return `<section style="background:white;border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;font-size:12px;line-height:1.6;color:var(--ink)">
+    <b style="font-size:14px">개인 계정 조회 순위 · 최근 48시간</b>
+    <div style="margin:4px 0 10px;color:var(--sub)">조회 ${ranked.length}개 · 확인 필요 ${flagged.length}개 · 자동 차단 없음</div>
+    ${ranked.slice(0,5).map(row).join("")}
+    ${ranked.length>5?`<details><summary>6위 이하 모두 보기</summary>${ranked.slice(5).map((x,i)=>row(x,i+5)).join("")}</details>`:""}
+    ${flagged.length?`<details><summary>확인 대상 전체 보기 (${flagged.length}개)</summary>${flagged.map(row).join("")}</details>`:""}
+    <details style="margin-top:8px;color:var(--sub)"><summary>확인 기준과 해석</summary>
+    한국시간 정각부터 한 시간 동안 요청 120회 이상 또는 12개 지역 이상, 같은 분에 동일 지역 10회 이상, 서로 다른 로그인 세션이 같은 분에 조회한 구간이 48시간 내 2개 이상이면 표시합니다. 한 번의 광역 조회나 재로그인으로도 표시될 수 있습니다. 세션 수는 실제 기기 수와 다릅니다. 세션 집계는 기능 적용 이후부터 시작됩니다.</details>
+  </section>`;
+}
 function subscriberUsageHtml(usage, error=""){
   if(error)return `<div style="margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);font-size:10.5px;color:#d95d5d">API 사용량을 불러오지 못했습니다.</div>`;
   const requests=Number(usage?.requests48h)||0;
   const regions=Array.isArray(usage?.regions)?usage.regions:[];
   const details=regions.length?`<details style="margin-top:4px"><summary style="cursor:pointer;color:var(--teal-dark);font-weight:700">지역별 횟수 보기 (${regions.length}곳)</summary><div style="padding:5px 0;color:var(--sub);overflow-wrap:anywhere">${regions.map(r=>`${esc(r.name||r.code)} ${Number(r.requests||0).toLocaleString()}회`).join(" · ")}</div></details>`:"";
-  const warning=usage?.suspicious?` <b style="color:#9a6700">· 확인 필요</b>`:"";
-  return `<div style="margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--sub)"><b style="color:var(--navy)">최근 48시간 API</b>${warning}<br>${requests.toLocaleString()}회 · 분당 최대 ${Number(usage?.peakMinute||0)}회 · 시간당 최대 ${Number(usage?.peakHour||0).toLocaleString()}회 · 지역 ${Number(usage?.regions48h||0)}곳 · 시간당 최대 지역 ${Number(usage?.peakRegionsHour||0)}곳 · 전국검색 ${Number(usage?.searches48h||0).toLocaleString()}회${usage?.lastAt?` · 마지막 ${esc(listingUsageTime(usage.lastAt))}`:""}${details}</div>`;
+  const warning=usage?.suspicious?` <b style="color:#9a6700">· 확인 필요 ${esc(usage.reasons?.join(" · ")||"")}</b>`:"";
+  const repeats=usage?.peakRepeat?`<br>같은 지역 분당 최대 ${Number(usage.peakRepeat)}회 · 10회 이상인 구간 ${Number(usage.repeatMinutes)}개`:"";
+  const overlaps=usage?.peakSessions?`<br>분당 최대 ${Number(usage.peakSessions)}개 세션 · 중복 조회 ${Number(usage.overlapMinutes)}분${usage.lastOverlapAt?` · 최근 중복 ${esc(listingUsageTime(usage.lastOverlapAt))}`:""}`:"";
+  return `<div style="margin-top:8px;padding-top:7px;border-top:1px dashed var(--line);font-size:10.5px;color:var(--sub)"><b style="color:var(--navy)">최근 48시간 API</b>${warning}<br>${requests.toLocaleString()}회 · 분당 최대 ${Number(usage?.peakMinute||0)}회 · 시간당 최대 ${Number(usage?.peakHour||0).toLocaleString()}회 · 지역 ${Number(usage?.regions48h||0)}곳 · 시간당 최대 지역 ${Number(usage?.peakRegionsHour||0)}곳 · 전국검색 ${Number(usage?.searches48h||0).toLocaleString()}회${usage?.lastAt?` · 마지막 ${esc(listingUsageTime(usage.lastAt))}`:""}${repeats}${overlaps}${details}</div>`;
 }
 function subRow(s, usage, usageError=""){
   const now = Date.now();
   const expired = s.expiresAt && s.expiresAt <= now;
   const state = s.revoked ? ["해지됨","#d95d5d"] : expired ? ["만료됨","#d95d5d"] : ["사용 중","var(--teal-dark)"];
-  const warn = s.devices >= 4 ? ` <b style="color:#d95d5d">· 공유 의심</b>` : "";
+  const warn = s.devices >= 4 ? ` <b style="color:#d95d5d">· 기기 수 확인</b>` : "";
   const btn = (act, label, color="var(--sub)") => `<button data-act="${act}" data-id="${esc(s.id)}" style="padding:4px 6px;border:1.5px solid var(--line);border-radius:6px;background:#fff;color:${color};font:inherit;font-size:10.5px;font-weight:700;cursor:pointer">${label}</button>`;
   return `
     <div class="subscriber-code-card">
@@ -546,7 +566,7 @@ async function loadSubscribers(msg = ""){
       const name=x.accountId==="shared"?"공용 코드":"삭제된 구독자";
       return `<div class="subscriber-code-card"><b style="font-size:13px;color:var(--ink)">${name}</b><div style="font-size:10.5px;color:var(--sub)">계정 ID ${esc(x.accountId)}</div>${subscriberUsageHtml(x)}</div>`;
     }).join("");
-    box.innerHTML = `<div style="padding:8px 10px;margin-bottom:8px;border-radius:8px;background:#DDF2F2;color:var(--teal-dark);font-weight:800">현재 발급 ${counts.total}개 · 사용 중 ${counts.active}개 · 만료 ${counts.expired}개 · 해지 ${counts.revoked}개</div><div style="font-size:10px;margin-bottom:8px">최근 48시간 계정별 API 호출 횟수와 지역별 내역을 각 코드 아래에 표시합니다. 시간당 120회 또는 12개 지역부터는 관리자 확인 표시만 하며 자동 차단·해지는 하지 않습니다. 삭제한 코드는 발급 개수에서 제외됩니다.</div>` + subscriberRows + otherUsage
+    box.innerHTML = `<div style="padding:8px 10px;margin-bottom:8px;border-radius:8px;background:#DDF2F2;color:var(--teal-dark);font-weight:800">현재 발급 ${counts.total}개 · 사용 중 ${counts.active}개 · 만료 ${counts.expired}개 · 해지 ${counts.revoked}개</div><div style="font-size:10px;margin-bottom:8px">최근 48시간 계정별 API 호출 횟수와 지역별 내역을 각 코드 아래에 표시합니다. 삭제한 코드는 발급 개수에서 제외됩니다.</div>` + (usageError?"":usageRankingHtml(usageItems,knownIds)) + subscriberRows + otherUsage
       + `<div style="font-size:10px;color:var(--sub);margin-top:8px;line-height:1.6">`
       + (d.sharedCodeEnabled
         ? `공용 비번(SUBSCRIBER_CODE)도 아직 쓸 수 있습니다. 모두 개인 코드로 옮기면 Netlify 환경변수에서 SUBSCRIBER_CODE를 지우고 재배포하세요. 그러면 공용 비번으로 로그인한 기기는 로그아웃됩니다.`
