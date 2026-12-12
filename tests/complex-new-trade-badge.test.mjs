@@ -59,6 +59,10 @@ test('신고가의 금액대·연식 슬라이드는 숨기고 신고가 평형�
   assert.match(html,/if\(m==='newhigh'\)setBuildYearValue\(''\)/);
   assert.match(html,/\|\|m==='newhigh'\)\?'block':'none'/);
   assert.match(html,/new-deal-area\$\{high\?' new-deal-area-badge':''\}/);
+  const start=html.indexOf('function renderNewHigh('),end=html.indexOf('function renderNewLow(',start);
+  const render=html.slice(start,end);
+  assert.match(render,/resultPyeongHeaderLabel\(d\.pyBand\)/);
+  assert.doesNotMatch(render,/d\.pyBand\? ` · <b style="color:#7FD4D9">/);
 });
 
 test('신규 거래와 신고가 공용 결과 행은 거래일·전고점·차액 순으로 표시한다',()=>{
