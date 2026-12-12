@@ -3417,7 +3417,7 @@ function syncTabIntro(){
     complex:['단지 분석','선택한 아파트의 평형별 최근 실거래와 시세를 보여줘요.\n기간을 바꿔 가격 흐름과 전고점을 확인할 수 있어요.'],
     compare:['단지 비교','여러 단지의 평형별 시세와 거래 흐름을 나란히 비교해요.\n최근 1년 평균 가격 차이와 최저 실매물도 확인할 수 있어요.'],
     region:regionRankView==='pyprice'?['평당가 랭킹','조회 기간 중 평당가가 가장 높은 평형을 단지 대표로 골라요.\n대표 평형의 평당가와 매매가로 단지 순위를 보여줘요.']:['단지 랭킹','선택한 지역에서 기간 중 최고가 거래가 높은 단지를 보여줘요.\n평형대별로 거래 가격과 단지 순위를 확인할 수 있어요.'],
-    newdeals:['신규 거래','오늘 발표된 국토부 거래를 모아봐요.\n신고가·전고점·직전 거래 대비를 확인해요.'],
+    newdeals:['신규 거래','오늘 발표된 국토부 거래를 모아봐요.\n신고가 여부와 전고점 대비 가격을 확인해요.'],
     newhigh:newHighWeekOnly?['신고가 (7일 이내)','최근 7일 안에 계약된 신고가 거래를 모아봐요.\n이전 최고가와 비교해 단지별 신규 고점을 확인할 수 있어요.']:['신고가 (1개월 이내)','최근 한 달 안에 계약된 신고가 거래를 모아봐요.\n이전 최고가와 비교해 단지별 신규 고점을 확인할 수 있어요.'],
     newlow:['하락 거래','최근 한 달 거래 중 1년 최고가보다 낮은 거래를 찾아요.\n최고가와 현재 거래의 차이, 계약 시점을 볼 수 있어요.'],
     volume:['거래량 랭킹','선택한 기간에 거래 건수가 많은 단지를 먼저 보여줘요.\n거래 건수와 세대수 대비 회전율로 활발한 곳을 찾을 수 있어요.'],
@@ -9230,12 +9230,12 @@ function renderNewDeals(d){
     const detail=[x.floor?`${x.floor}층`:null,`계약 ${contractDate}`].filter(Boolean).join(' · ');
     return `<div class="new-deal-item">
       <div class="new-deal-main"><span class="no${i<3?' top3':''}">${i+1}</span><span class="nm"><span class="new-deal-heading"><span class="new-deal-left-stack"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span>${x.isNewHigh?'<span class="new-deal-high-badge">신고가</span>':''}</span><small class="new-deal-location">${esc(address)}</small><small class="new-deal-subdetail">${esc(detail)}</small></span><span class="new-deal-price-stack"><span class="val">${Number(x.amt).toFixed(1)}억</span><span class="new-deal-badge new-deal-area-badge">${esc(x.py||areaToPy(area))}평 · 전용 ${area}㎡</span></span></span></span></div>
-      <table class="new-deal-comparisons"><thead><tr><th>기준</th><th>기준가</th><th>변동</th></tr></thead><tbody>${newDealChangeHTML('전고점',x.amt,x.previousPeak)}${newDealChangeHTML('직전 거래',x.amt,x.previousDeal)}</tbody></table>
+      <table class="new-deal-comparisons"><thead><tr><th>기준</th><th>기준가</th><th>변동</th></tr></thead><tbody>${newDealChangeHTML('전고점',x.amt,x.previousPeak)}</tbody></table>
     </div>`;
   }).join(''):allItems.length?`<div class="rng new-deals-empty-filter">오늘 발표된 거래 ${allItems.length}건이 있지만, 선택한 ${band}평대 거래는 없습니다. <button type="button" onclick="setNewDealsPyBand('all')">전체 평형 보기</button></div>`:'<div class="rng" style="padding:16px 4px">오늘 발표된 거래가 없습니다.</div>';
   const regionName=d.scopeLabel||sel.options[sel.selectedIndex]?.textContent||'지역';
   const total=d._molitPage?.total??items.length;
-  const html=`<div class="card"><div class="card-hd">${hdTop('신규 거래')}<h2>${esc(shortRegionLabel(regionName))}</h2><div class="meta">${esc(d.today||collectedDayKST(Date.now()))} · 오늘 국토부 발표 거래 ${total}건</div></div><div class="sec"><h3>오늘 발표된 거래</h3>${list}</div></div><div class="src-note">전고점과 직전 거래는 같은 단지·전용면적 기준입니다. 국토교통부 공개 자료에서 오늘 확인된 신규 거래를 표시합니다.</div>`;
+  const html=`<div class="card"><div class="card-hd">${hdTop('신규 거래')}<h2>${esc(shortRegionLabel(regionName))}</h2><div class="meta">${esc(d.today||collectedDayKST(Date.now()))} · 오늘 국토부 발표 거래 ${total}건</div></div><div class="sec"><h3>오늘 발표된 거래</h3>${list}</div></div><div class="src-note">전고점은 같은 단지·전용면적 기준입니다. 국토교통부 공개 자료에서 오늘 확인된 신규 거래를 표시합니다.</div>`;
   document.getElementById('loadMsg').textContent='조회 완료 100%';
   const r=document.getElementById('result');r.innerHTML=html;r.classList.add('on');appendMolitMore(d);
 }
