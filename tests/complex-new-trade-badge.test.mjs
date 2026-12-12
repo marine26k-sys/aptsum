@@ -26,12 +26,51 @@ test('신규 거래 N 배지는 평형·최고가 열에 청록색으로 표시�
   assert.match(html,/\.trade-new-badge\{[^}]*color:#fff!important;[^}]*background:var\(--teal\)!important;/);
 });
 
-test('신규 거래 결과는 지역명과 층·계약일을 두 줄로 분리하고 가운데 점으로 잇는다',()=>{
+test('신규 거래 결과는 거래일을 표시하고 최신 가격 행은 만들지 않는다',()=>{
   const start=html.indexOf('function renderNewDeals(');
   const end=html.indexOf('function setRegionRankView(',start);
   const source=html.slice(start,end);
-  assert.match(source,/const detail=\[x\.floor\?`\$\{x\.floor\}층`:null,`계약 \$\{contractDate\}`\]\.filter\(Boolean\)\.join\(' · '\)/);
-  assert.match(source,/<small class="new-deal-location">\$\{esc\(address\)\}<\/small><small class="new-deal-subdetail">\$\{esc\(detail\)\}<\/small>/);
-  assert.doesNotMatch(source,/new-deal-badges/);
-  assert.match(source,/new-deal-left-stack[\s\S]*?new-deal-location[\s\S]*?new-deal-price-stack[\s\S]*?new-deal-area-badge/);
+  assert.match(source,/newTradeResultRowHTML\(x,i/);
+  assert.doesNotMatch(source,/최신/);
+  assert.match(html,/\.new-deal-contract-date\{/);
+  assert.match(html,/거래일 \$\{esc\(date\)\}/);
+  assert.match(html,/new-deal-left-stack[\s\S]*?new-deal-location[\s\S]*?new-deal-price-stack[\s\S]*?new-deal-area-badge/);
+});
+
+test('신규 거래와 신고가 공용 결과 행은 거래일·전고점·차액 순으로 표시한다',()=>{
+  const start=html.indexOf('function newDealChangeHTML(');
+  const end=html.indexOf('function renderNewDeals(',start);
+  const context={R1:x=>Math.round(x*10)/10,esc:String,ymLabel:()=> '26.06',areaToPy:()=>24,buildAgeLabel:()=> '10년차',aptLabel:()=> '테스트단지',guShort:x=>x};
+  vm.createContext(context);
+  vm.runInContext(html.slice(start,end),context);
+  const row=context.newTradeResultRowHTML({apt:'테스트단지',umd:'역삼동',gu:'강남구',lawd:'11680',amt:1.6,ym:'202606',d:'12',area:59,py:24,floor:'9',build:2010,previousPeak:{amt:1.9,date:'25.02.03'}},0);
+  assert.ok(row.indexOf('거래일 26.06.12')<row.indexOf('전고점'));
+  assert.ok(row.indexOf('전고점')<row.indexOf('▼0.3억 (16%)'));
+  assert.match(row,/9층/);
+  assert.doesNotMatch(row,/최신/);
+});
+
+test('신고가 분석은 직전 최고 거래의 날짜도 보존한다',()=>{
+  const start=html.indexOf('function analyzeNewHigh(');
+  const end=html.indexOf('// ═══ 신저가 탭',start);
+  const context={
+    dkey:t=>`${t.ym}${t.d}`,
+    exclusiveAreaKey:t=>Math.floor(t.area),
+    isRecentDeal:()=>true,
+    R1:x=>Math.round(x*10)/10,
+    representativePy:()=>24,
+    ymLabel:ym=>`${ym.slice(2,4)}.${ym.slice(4,6)}`,
+    yearsLabel:()=> '3년',
+  };
+  vm.createContext(context);
+  vm.runInContext(html.slice(start,end),context);
+  const all=[
+    {apt:'테스트',umd:'역삼동',area:59,amt:2.1,ym:'202612',d:'10',floor:'12',lawd:'11680'},
+    {apt:'테스트',umd:'역삼동',area:59,amt:1.9,ym:'202502',d:'03',floor:'8',lawd:'11680'},
+    {apt:'테스트',umd:'역삼동',area:59,amt:1.8,ym:'202401',d:'02',floor:'5',lawd:'11680'},
+  ];
+  const result=context.analyzeNewHigh(all,['202612'],false,[0,100]).newHigh[0];
+  assert.equal(result.previousPeak.amt,1.9);
+  assert.equal(result.previousPeak.date,'25.02.03');
+  assert.equal(result.previousPeak.floor,'8');
 });
