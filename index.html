@@ -10638,11 +10638,11 @@ function listingUpgradePriceChartHTML(prices,sourceName,targetName,actualPeaks,a
   const W=360,H=154,P={t:14,r:9,b:25,l:34},values=prices.flatMap(point=>[point.source,point.target]),lo=Math.max(0,Math.floor(Math.min(...values)*.92*10)/10),hi=Math.max(lo+.5,Math.ceil(Math.max(...values)*1.08*10)/10);
   const x=index=>P.l+index*(W-P.l-P.r)/(prices.length-1),y=value=>P.t+(hi-value)/(hi-lo)*(H-P.t-P.b),fmt=value=>Number(value).toFixed(1);
   const grid=[0,.5,1].map(fr=>{const gy=P.t+fr*(H-P.t-P.b),value=hi-fr*(hi-lo);return `<line x1="${P.l}" y1="${gy}" x2="${W-P.r}" y2="${gy}" stroke="#DFE7ED"/><text x="${P.l-5}" y="${gy+3}" text-anchor="end" font-size="8.5" fill="#718198">${fmt(value)}</text>`;}).join('');
-  const series=[{key:'source',name:sourceName,color:'#00858B'},{key:'target',name:targetName,color:'#E52E2E'}];
+  const series=[{key:'source',name:sourceName,color:'#00858B'},{key:'target',name:targetName,color:'#356FE5'}];
   const summary=series.filter(item=>item.key==='target').map(item=>{
     const peak=actualPeaks?.[item.key],latest=Number(prices.at(-1)[item.key]);
     if(!peak||!Number.isFinite(Number(peak.price))||Number(peak.price)<=0)return '';
-    const change=(latest/Number(peak.price)-1)*100,tone=change>0.05?'up':change<-.05?'down':'flat',changeLabel=tone==='up'?`▲${Math.abs(change).toFixed(1)}%`:tone==='down'?`▼${Math.abs(change).toFixed(1)}%`:'보합 0.0%';
+    const change=(latest/Number(peak.price)-1)*100,tone=change>0.05?'up':change<-.05?'down':'flat',changeLabel=tone==='up'?`▲${Math.abs(change).toFixed(0)}%`:tone==='down'?`▼${Math.abs(change).toFixed(0)}%`:'보합 0%';
     return `<div class="mup-gap-chart-summary-row"><span class="mup-gap-chart-summary-name" style="color:${item.color}">${esc(item.name)}</span><span>최근 3년 실거래 전고점 <b>${listingUpgradePrice(peak.price)}</b> (${esc(peak.ym)})</span><span>전고점 대비 <b class="mup-chart-change ${tone}">${changeLabel}</b> · 현재 월평균 <b>${listingUpgradePrice(latest)}</b></span></div>`;
   }).filter(Boolean).join('');
   const lines=series.map(item=>`<polyline points="${prices.map((point,index)=>`${x(index).toFixed(1)},${y(point[item.key]).toFixed(1)}`).join(' ')}" fill="none" stroke="${item.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
