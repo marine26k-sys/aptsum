@@ -52,13 +52,8 @@ test('갈아타기와 평당가 랭킹 공유 링크는 조건 쿼리 대신 고
 });
 
 test('갈아타기 안내는 핵심 조건을 강조해 보여준다',()=>{
-  const start=html.indexOf('id="listingUpgradeIntro"');
-  const end=html.indexOf('</div>',html.indexOf('listing-upgrade-guide-foot',start));
-  const guide=html.slice(start,end);
-  assert.match(guide,/내 단지보다 상위 급지로 갈아타기/);
-  assert.match(guide,/최근 1년 평균 갭 <b>2억 이상<\/b>/);
-  assert.match(guide,/현재 최저 실매물 갭 <b>0\.5억 이상 축소<\/b>/);
-  assert.match(guide,/중층 이상 실매물 기준/);
+  assert.doesNotMatch(html,/listingUpgradeIntro|listing-upgrade-guide-flow/);
+  assert.match(html,/최근 1년 평균 갭이 2억 이상이었던 비교 단지 중 현재 갭이 0\.5억 이상 줄어든 곳/);
 });
 
 test('단지 호가 화면에는 갈아타기 전환을 중복 노출하지 않는다',()=>{
