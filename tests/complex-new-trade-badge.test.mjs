@@ -48,13 +48,16 @@ test('신규 거래와 신고가는 50평대를 빼고 같은 한 줄 평형 알
   assert.match(controls,/평형/);
   assert.deepEqual([...controls.matchAll(/data-band="([^"]+)"/g)].map(x=>x[1]),['all','10','20','30','40']);
   assert.match(html,/grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
-  assert.match(html,/style\.display=\(m==='newdeals'\|\|m==='newhigh'\)\?'flex':'none'/);
+  assert.match(html,/style\.display=\(m==='newdeals'\|\|m==='newhigh'\)\?'block':'none'/);
+  assert.match(controls,/class="ls-filters new-deals-py-pills"/);
+  assert.match(controls,/class="ls-hd"><span>평형<\/span><b id="resultPyBandText">전체<\/b>/);
+  assert.match(controls,/class="analysis-period-pill"/);
 });
 
 test('신고가의 금액대·연식 슬라이드는 숨기고 신고가 평형대는 배지로 표시한다',()=>{
   assert.match(html,/document\.getElementById\('newHighPriceFilters'\)\.style\.display='none'/);
   assert.match(html,/if\(m==='newhigh'\)setBuildYearValue\(''\)/);
-  assert.match(html,/\|\|m==='newhigh'\)\?'flex':'none'/);
+  assert.match(html,/\|\|m==='newhigh'\)\?'block':'none'/);
   assert.match(html,/new-deal-area\$\{high\?' new-deal-area-badge':''\}/);
 });
 

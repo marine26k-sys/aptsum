@@ -55,12 +55,12 @@ try {
   .analysis-mode-nav [role=tablist],.listing-tab-pills{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
   .analysis-mode-nav [role=tab],.listing-tab-pills [role=tab]{display:block;flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;text-decoration:none;cursor:pointer}
   .analysis-mode-nav [role=tab][aria-selected=true],.listing-tab-pills [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
-  .new-deals-py-pills{display:none;margin:8px 0 10px;padding:8px 10px 10px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0}
-  .new-deals-py-pills-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;color:var(--sub);font-size:12px;font-weight:700}
-  .new-deals-py-pills-hd b{color:var(--teal-dark);font-size:12px}
-  .new-deals-py-pills-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;min-width:0}
-  .new-deals-py-pills button{min-width:0;min-height:34px;padding:5px 3px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:clamp(10px,2.8vw,12px);font-weight:800;white-space:nowrap;cursor:pointer;touch-action:manipulation}
-  .new-deals-py-pills button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 2px 7px rgba(0,130,138,.16)}
+  .new-deals-py-pills{display:none;margin:8px 0 10px;padding:8px 10px 4px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0}
+  .new-deals-py-pills .new-deals-py-pills-row{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-items:stretch;margin:2px 0 6px}
+  .new-deals-py-pills .ls-hd{width:100%;flex:none;flex-direction:row;justify-content:space-between;align-items:center;line-height:1.35}
+  .new-deals-py-pills .ls-hd b{color:var(--teal-dark);font-size:12px}
+  .new-deals-py-pills-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%;min-width:0}
+  .new-deals-py-pills-options .analysis-period-pill{min-width:0;min-height:34px;padding:5px 3px;font-size:clamp(10px,2.8vw,12px)}
   .new-deal-area-badge{display:inline-flex;align-items:center;padding:2px 6px;border:1px solid #d7ecec;border-radius:999px;background:#eff8f8;color:var(--teal-dark);line-height:1.2}
   .new-deal-item{padding:10px 0;border-bottom:1px dashed var(--line)}
   .new-deal-item:last-child{border-bottom:0}
@@ -1288,14 +1288,16 @@ try {
       <button type="button" class="rgpick" id="rgPick" onclick="openRegionPicker()"><span id="rgPickTxt">지역 선택</span><b>▼</b></button>
       <button id="regionFavBtn" onclick="toggleFavRegion()" title="이 지역 즐겨찾기" style="flex:0 0 auto;width:38px;background:#fff;border:1.5px solid var(--line);border-radius:12px;color:#D97706;font-size:15px;cursor:pointer">☆</button>
     </div>
-    <div id="newDealsPyPills" class="new-deals-py-pills" role="group" aria-label="평형 선택">
-      <div class="new-deals-py-pills-hd"><span>평형</span><b id="resultPyBandText">전체</b></div>
-      <div class="new-deals-py-pills-options">
-      <button type="button" data-band="all" aria-pressed="true" onclick="setResultPyBand('all')">전체</button>
-      <button type="button" data-band="10" aria-pressed="false" onclick="setResultPyBand('10')">10평대</button>
-      <button type="button" data-band="20" aria-pressed="false" onclick="setResultPyBand('20')">20평대</button>
-      <button type="button" data-band="30" aria-pressed="false" onclick="setResultPyBand('30')">30평대</button>
-      <button type="button" data-band="40" aria-pressed="false" onclick="setResultPyBand('40')">40평대</button>
+    <div id="newDealsPyPills" class="ls-filters new-deals-py-pills" role="group" aria-label="평형 선택">
+      <div class="ls-row new-deals-py-pills-row">
+        <div class="ls-hd"><span>평형</span><b id="resultPyBandText">전체</b></div>
+        <div class="analysis-period-pills new-deals-py-pills-options">
+          <button type="button" class="analysis-period-pill" data-band="all" aria-pressed="true" onclick="setResultPyBand('all')">전체</button>
+          <button type="button" class="analysis-period-pill" data-band="10" aria-pressed="false" onclick="setResultPyBand('10')">10평대</button>
+          <button type="button" class="analysis-period-pill" data-band="20" aria-pressed="false" onclick="setResultPyBand('20')">20평대</button>
+          <button type="button" class="analysis-period-pill" data-band="30" aria-pressed="false" onclick="setResultPyBand('30')">30평대</button>
+          <button type="button" class="analysis-period-pill" data-band="40" aria-pressed="false" onclick="setResultPyBand('40')">40평대</button>
+        </div>
       </div>
     </div>
     <div id="regionChips" style="display:none"></div>
@@ -3666,7 +3668,7 @@ function setMode(m, fromRestore){
   document.getElementById('tabGap').classList.toggle('on', m==='gap');
   document.getElementById('tabSub').classList.toggle('on', m==='subway');
   document.getElementById('singleRow').style.display = (m==='complex'||m==='compare'||m==='listingfavorites') ? 'none' : '';
-  document.getElementById('newDealsPyPills').style.display=(m==='newdeals'||m==='newhigh')?'flex':'none';
+  document.getElementById('newDealsPyPills').style.display=(m==='newdeals'||m==='newhigh')?'block':'none';
   document.getElementById('favRegions').style.display='';
   document.getElementById('btn').style.display='';
   syncNewDealsPyPills();syncRegionPickBtn();
