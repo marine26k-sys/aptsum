@@ -35,7 +35,9 @@ export function newCode() {
 export function expiryFromDate(date) {
   if (!date) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return NaN;
-  return Date.parse(`${date}T23:59:59+09:00`);
+  const end = Date.parse(`${date}T23:59:59+09:00`);
+  if (!Number.isFinite(end) || new Date(end).toISOString().slice(0, 10) !== date) return NaN;
+  return end;
 }
 
 export function isActive(sub, now = Date.now()) {
@@ -114,12 +116,12 @@ function readPersonalToken(request, secret) {
 }
 
 // 구독자 세션 확인 — { kind: "shared" } | { kind: "personal", sub, did } | null
-export async function getSubscriberSession(request, secret) {
+export async function getSubscriberSession(request, secret, store) {
   if (hasValidSession(request, secret, process.env.SUBSCRIBER_CODE) ||
       (process.env.STATS_ACCESS_CODE && hasValidSession(request, secret, process.env.STATS_ACCESS_CODE))) return { kind: "shared" };
   const data = readPersonalToken(request, secret);
   if (!data) return null;
-  const sub = await getSubscriber(data.sid);
+  const sub = await getSubscriber(data.sid, store);
   if (!isActive(sub) || sub.gen !== data.gen) return null;
   return { kind: "personal", sub, did: data.did, expiresAt: data.expiresAt };
 }

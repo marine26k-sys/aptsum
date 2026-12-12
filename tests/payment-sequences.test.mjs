@@ -51,3 +51,8 @@ test('payment counter handles concurrent products and repeated notifications wit
   assert.equal(stored.includes('payment-9900'), false);
   assert.equal(stored.includes('payment-4900'), false);
 });
+
+test('결제 시각이 비어 있는 행은 다음 구매의 회차를 밀지 않는다',()=>{
+  const rows=[null,'',' ',0,-1,'100'].map((paidAt,id)=>({id,phone:'00000000000',status:'paid',paidAt}));
+  assert.deepEqual([...paymentSequences(rows)],[[5,1]]);
+});

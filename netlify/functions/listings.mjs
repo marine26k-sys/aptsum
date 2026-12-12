@@ -14,7 +14,7 @@ import { LISTING_USAGE_WARN_PER_HOUR, LISTING_UNIQUE_REGION_WARN_PER_HOUR, listL
 //   GET  ?lawd=<코드>   구독자(또는 관리자) 세션 필요 — 그 지역 요약 {asOf, items}. nid+umd를 주면 해당 단지만 반환. 단 설정된 무료체험 지역은 누구나
 //   GET  ?lawd=<코드>&history=1   같은 지역 인증 규칙으로 최근 2주의 최저 호가 이력 조회
 //   GET  ?meta=1        관리자 세션 필요 — 마지막 업로드 정보
-//   GET  ?usage=1       관리자 세션 필요 — 최근 24시간 구독자별 API 조회량·이상 사용 현황
+//   GET  ?usage=1       관리자 세션 필요 — 최근 48시간 구독자별 API 조회량·이상 사용 현황
 //   POST {action:"put", uploadId, asOf, regions:{"시|구": items[]}}  관리자 — 지역 묶음 저장(여러 번 나눠 보냄)
 //   POST {action:"finish", uploadId, asOf, lawds[], rows, types}     관리자 — 이번 업로드에 없는 지역 삭제·메타 기록
 //
@@ -77,23 +77,25 @@ function json(body, status = 200) {
   });
 }
 
-function hasListingsAccess(session) {
+export function hasListingsAccess(session) {
   if (!session) return false;
   if (session.kind === "shared") return true;
   // Missing scope is retained for legacy full-access subscribers.
-  return !session.sub?.scope || session.sub.scope === "all" || session.sub.scope === "listings";
+  if (session.kind !== "personal" || !session.sub?.id) return false;
+  const scope = session.sub.scope;
+  return scope == null || scope === "" || scope === "all" || scope === "listings";
 }
 
-async function checkListingUsage(session, lawd, route) {
+async function checkListingUsage(storeFor, session, lawd, route) {
   // Admin and subscriber cookies can coexist. Count requests only when a valid
   // subscriber session is present, attributing personal and shared codes correctly.
   if (!session) return null;
   const accountId = session.kind === "personal" ? session.sub.id : "shared";
   try {
-    return await recordListingRequest(getStore("listing-usage"), accountId, { lawd, route });
+    return await recordListingRequest(storeFor("listing-usage"), accountId, { lawd, route, did: session.did, secret: process.env.SUBSCRIBER_SESSION_SECRET });
   } catch (error) {
     // Tracking is for review only; logging failures must not interrupt subscriber access.
-    console.error("listing_usage_tracking_failed", error?.message || error);
+    console.error("listing_usage_tracking_failed");
     return null;
   }
 }
@@ -218,6 +220,10 @@ export function listingSearchMatch(item,region,query){
   return String(query||'').trim().split(/\s+/).filter(Boolean).every(word=>{const key=norm(word);return fields.some(field=>field.includes(key))||abbreviated(key);});
 }
 
+function secondOffer(x){
+  const price=num(x?.secondAsk);
+  return num(x?.n)>=2 && price>=num(x.ask) && price>0 ? {secondAsk:price} : {};
+}
 export function cleanItem(x) {
   const peak = num(x?.peak), ask = num(x?.ask), ex = num(x?.ex);
   if ((!(peak > 0) && x?.occupancy !== "presale") || !(ask > 0) || !(ex > 0)) return null;
@@ -230,14 +236,14 @@ export function cleanItem(x) {
     nid: str(x.nid, 20), apt: str(x.apt, 80), umd: str(x.umd, 30), hh: num(x.hh), built: str(x.built, 10),
     ...(subwayMinutes!==null&&subwayMinutes>=0?{subwayMinutes}:{}),
     midAvailable:x.midAvailable!==false,
-    ...(x.allFloors && num(x.allFloors.ask)>0 ? {allFloors:{ask:num(x.allFloors.ask),n:num(x.allFloors.n)||1,fl:str(x.allFloors.fl,12),dong:str(x.allFloors.dong,20),d:str(x.allFloors.d,8),urgent:x.allFloors.urgent?1:0,url:/^https:\/\/(fin\.land|new\.land|m\.land|land)\.naver\.com\//.test(str(x.allFloors.url,300))?str(x.allFloors.url,300):""}}:{}),
+    ...(x.allFloors && num(x.allFloors.ask)>0 ? {allFloors:{...secondOffer(x.allFloors),ask:num(x.allFloors.ask),n:num(x.allFloors.n)||1,fl:str(x.allFloors.fl,12),dong:str(x.allFloors.dong,20),d:str(x.allFloors.d,8),urgent:x.allFloors.urgent?1:0,url:/^https:\/\/(fin\.land|new\.land|m\.land|land)\.naver\.com\//.test(str(x.allFloors.url,300))?str(x.allFloors.url,300):""}}:{}),
     occupancy: ["tenant", "presale"].includes(x.occupancy) ? x.occupancy : "available",
     ...(num(x.rentMean)>0?{rentMean:num(x.rentMean),rentCount:num(x.rentCount)>0?Math.floor(num(x.rentCount)):null}:{}),
     ...(validLatest?{latestSale:{price:num(latest.price),date:latestDate,floor:latest.floor!==null&&latest.floor!==undefined&&String(latest.floor).trim()!==""&&Number.isInteger(Number(latest.floor))?Number(latest.floor):null}}:{}),
     ex, py: num(x.py),
     ...(x.supplyAreaFloor!==null&&x.supplyAreaFloor!==undefined&&Number.isInteger(num(x.supplyAreaFloor))?{supplyAreaFloor:num(x.supplyAreaFloor)}:{}),
     ...(x.groupVersion==='supply-pyeong-exclusive-v1'?{groupVersion:'supply-pyeong-exclusive-v1'}:{}),
-    peak: peak > 0 ? peak : 0, peakYm: str(x.peakYm, 6), ask, n: num(x.n) || 1,
+    peak: peak > 0 ? peak : 0, peakYm: str(x.peakYm, 6), ask, ...secondOffer(x), n: num(x.n) || 1,
     fl: str(x.fl, 12), dong: str(x.dong, 20), d: str(x.d, 8), urgent: x.urgent ? 1 : 0,
     url: /^https:\/\/(fin\.land|new\.land|m\.land|land)\.naver\.com\//.test(url) ? url : "",
   };
@@ -246,7 +252,8 @@ export function cleanItem(x) {
 export function listingItemsForFloor(items,occupancy,floorScope='mid'){
   return (items||[]).filter(x=>(x.occupancy||'available')===occupancy && (floorScope==='all'?x.allFloors?.ask>0:x.midAvailable!==false)).map(x=>{
     const {allFloors,...base}=x;
-    return floorScope==='all'?{...base,...allFloors}:base;
+    if(floorScope==='all'){delete base.secondAsk;return {...base,...allFloors};}
+    return base;
   });
 }
 export function listingTypeHistoryKey(item){
@@ -260,14 +267,32 @@ export function listingTypeHistoryKey(item){
 export function snapshotForHistory(data, occupancy, details = false) {
   if (!data) return null;
   const items = listingItemsForFloor(data.items,occupancy);
-  return { asOf:data.asOf, uploadId:data.uploadId,
+  return { asOf:data.asOf, uploadId:data.uploadId, ...(data.uploadedAt?{uploadedAt:data.uploadedAt}:{}),
     items:details ? items : items.map(i => ({nid:i.nid, ex:i.ex, ask:i.ask, py:i.py,supplyAreaFloor:i.supplyAreaFloor,groupVersion:i.groupVersion})) };
 }
 
-export default async (request) => {
+export function prepareListingUpload(regions) {
+  const batches = [], unknown = [];
+  for (const [key, items] of Object.entries(regions || {})) {
+    const lawd = GU_TO_LAWD.get(key);
+    if (!lawd) { unknown.push(key); continue; }
+    const clean = Array.isArray(items) ? items.map(cleanItem).filter(Boolean) : [];
+    if (!clean.length) return {error:"empty_region"};
+    batches.push({lawd,clean});
+  }
+  return {batches,unknown};
+}
+
+export function validListingRegions(lawds) {
+  return Array.isArray(lawds) && lawds.length>0 && lawds.every(code=>LAWDS.has(code));
+}
+
+export default async (request) => handleListings(request, getStore);
+
+export async function handleListings(request, storeFor) {
   const secret = process.env.SUBSCRIBER_SESSION_SECRET;
   if (!secret) return json({ error: "auth_not_configured" }, 503);
-  const store = getStore("listings");
+  const store = storeFor("listings");
   const isAdmin = hasValidStatsSession(request, secret);
 
   if (request.method === "GET") {
@@ -290,11 +315,11 @@ export default async (request) => {
     }
     if (q.get("usage") === "1") {
       if (!isAdmin) return json({ error: "stats_auth_required" }, 401);
-      const subscribersStore = getStore("subscribers");
+      const subscribersStore = storeFor("subscribers");
       const { blobs } = await subscribersStore.list({ prefix: "sub:" });
       const subscribers = (await Promise.all(blobs.map(({ key }) => subscribersStore.get(key, { type: "json", consistency: "strong" })))).filter(Boolean);
       return json({
-        items: await listListingUsage(getStore("listing-usage"), subscribers),
+        items: await listListingUsage(storeFor("listing-usage"), subscribers),
         warnPerHour: LISTING_USAGE_WARN_PER_HOUR,
         warnRegionsPerHour: LISTING_UNIQUE_REGION_WARN_PER_HOUR,
       });
@@ -310,7 +335,7 @@ export default async (request) => {
       if(query.replace(/\s/g,"").length<2)return json({error:"query_too_short"},400);
       const occupancy=q.get("occupancy")||"available";
       if(!["available","tenant","presale"].includes(occupancy))return json({error:"invalid_occupancy"},400);
-      await checkListingUsage(session, "search", "search");
+      await checkListingUsage(storeFor, session, "search", "search");
       const matches=new Map(),failed=[],floorMissing=[];
       const entries=REGIONS.flatMap(([si,list])=>list.map(([gu,lawd])=>({gu:`${si} ${gu}`,lawd}))).filter(t=>!trial||trialLawds.has(t.lawd));
       for(let start=0;start<entries.length;start+=10)await Promise.all(entries.slice(start,start+10).map(async t=>{
@@ -341,12 +366,11 @@ export default async (request) => {
       return json(await loadCurrentAskMap(store, lawd));
     }
     // 무료 체험 지역은 한 곳만 인증 없이 조회 가능 — 나머지는 구독자·관리자만
-    const trialLawds = (await currentTrialRegion(store)).lawds;
     const session=await getSubscriberSession(request,secret);
-    if (!trialLawds.includes(lawd) && !isAdmin && !hasListingsAccess(session)) return json({ error: "subscriber_required" }, 401);
+    if (!isAdmin && !hasListingsAccess(session) && !(await currentTrialRegion(store)).lawds.includes(lawd)) return json({ error: "subscriber_required" }, 401);
     const occupancy = q.get("occupancy") || "available";
     if (!["available", "tenant", "presale"].includes(occupancy)) return json({error:"invalid_occupancy"},400);
-    await checkListingUsage(session, lawd, new URL(request.url).searchParams.get("history") === "1" ? "history" : "current");
+    await checkListingUsage(storeFor, session, lawd, new URL(request.url).searchParams.get("history") === "1" ? "history" : "current");
     const selectedItems = items => listingItemsForFloor(items,occupancy,floorScope);
     if (q.get("history") === "1") {
       const index = (await store.get(historyIndexKey(lawd), { type: "json", consistency: "strong" })) || [];
@@ -388,16 +412,15 @@ export default async (request) => {
   if (!uploadId) return json({ error: "invalid_upload" }, 400);
 
   if (body.action === "put") {
-    const saved = [], unknown = [];
-    for (const [key, items] of Object.entries(body.regions || {})) {
-      const lawd = GU_TO_LAWD.get(key);
-      if (!lawd) { unknown.push(key); continue; }
-      const clean = (Array.isArray(items) ? items : []).map(cleanItem).filter(Boolean);
+    const prepared = prepareListingUpload(body.regions);
+    if (prepared.error) return json({error:prepared.error},400);
+    const saved = [], {unknown,batches} = prepared;
+    for (const {lawd,clean} of batches) {
       const latestKey = `lawd:${lawd}`;
       const previous = await store.get(latestKey, { type: "json", consistency: "strong" });
       // 배포 전 최신본도 첫 새 업로드 때 이력으로 편입한다.
       if (previous) await saveSnapshot(store, lawd, previous);
-      const next = { asOf, uploadId, items: clean };
+      const next = { asOf, uploadId, uploadedAt:new Date().toISOString(), items: clean };
       await saveSnapshot(store, lawd, next);
       await store.setJSON(latestKey, next);
       // 화면을 열 때 과거 이력을 계산하지 않도록 업로드 직후 공개용 집계를 미리 갱신한다.
@@ -412,7 +435,8 @@ export default async (request) => {
   }
 
   if (body.action === "finish") {
-    const keep = new Set((body.lawds || []).filter((l) => LAWDS.has(l)));
+    if (!validListingRegions(body.lawds)) return json({error:"invalid_regions"},400);
+    const keep = new Set(body.lawds);
     // 이전 업로드에만 있던 지역은 지워야 옛 호가가 계속 보이지 않는다.
     const { blobs } = await store.list({ prefix: "lawd:" });
     const removed = [];
@@ -439,4 +463,4 @@ export default async (request) => {
   }
 
   return json({ error: "invalid_action" }, 400);
-};
+}

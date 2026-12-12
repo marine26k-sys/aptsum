@@ -1,9 +1,10 @@
+import {analysisPage} from './analysis-page.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=analysisPage;
 const start=html.indexOf('function isNewlyCollectedDeal');
 const end=html.indexOf('// 준공연도',start);
 const context={Date};

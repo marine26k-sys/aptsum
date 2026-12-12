@@ -561,3 +561,18 @@ export default async (req) => {
     return new Response(JSON.stringify({ found: false }), { headers: cacheHeadersMiss });
   }
 };
+
+// 배치에서는 라이브 API를 호출하지 않는다. 미확인 항목은 화면에서 정상 조회한다.
+export function householdLookup(lawd,items,naver){
+  const list=items.map(it=>({kaptCode:it.kaptCode,kaptName:it.name}));
+  const byCode=new Map(items.map(it=>[it.kaptCode,it]));
+  return (name,umd)=>{
+    const override=checkOverride(lawd,name);
+    const hits=override?[]:matchKapt(list,name).map(h=>byCode.get(h.kaptCode)).filter(Boolean);
+    const match=override||(hits.length?mergeFull(hits):null);
+    let result=match?{found:true,name,...match}:{found:false};
+    if(naver&&!override)result=applyFallback(naver,lawd,name,result,umd||null);
+    result=applyPartialOverride(lawd,name,result);
+    return result?.found?result:null;
+  };
+}

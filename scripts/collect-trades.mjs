@@ -13,6 +13,7 @@
 // - force: 전체를 무조건 재수집 (최초 백필 재실행 등)
 // - only: 특정 지역 코드만 (콤마 구분) — 디버그/부분 재수집용
 
+import { inspectTradeMonth } from '../shared/trade-integrity.mjs';
 import { mkdir, writeFile, readFile, access, rename } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { execFileSync, execSync } from "node:child_process";
@@ -51,7 +52,7 @@ function commitProgress(message) {
   try {
     // 아직 한 건도 성공 못 해서 폴더 자체가 없는 kind가 섞여 있으면 git add가 그 경로에서
     // "pathspec did not match any files"로 죽어버리므로(exit 128), 존재하는 디렉토리만 add
-    const paths = ["data/analyze", "data/presale", "data/rent", "data/tier-map.json", "data/regional-change.json", "data/regional-samples.json", "data/regional-all-samples.json", "data/regional-change-details", "data/trade-batch-status.json", "data/complex-index.json"].filter((d) => existsSync(d));
+    const paths = ["data/trade-feed", "data/analyze", "data/presale", "data/rent", "data/tier-map.json", "data/regional-change.json", "data/regional-samples.json", "data/regional-all-samples.json", "data/regional-change-details", "data/trade-batch-status.json", "data/complex-index.json"].filter((d) => existsSync(d));
     if (!paths.length) return;
     execSync(`git add ${paths.join(" ")}`, { stdio: "inherit" });
     const diff = execSync("git diff --cached --name-only").toString().trim();
@@ -223,10 +224,15 @@ async function main() {
       // 실패 사유(resultCode 등)를 그대로 던져 로그에 남긴다 — 실패는 파일을 안 남겨서 다음 실행 때 재시도됨
       let items;
       for(let attempt=0;attempt<2;attempt++){
-        try{items=await fetchMergedMonth(cfg,key,lawd,ym);break;}
+        try{
+          items=await fetchMergedMonth(cfg,key,lawd,ym);
+          if (kind === 'presale') items = await correctPresaleAreasForLawd(items, lawd);
+          const {zeroDeposits}=inspectTradeMonth(kind,ym,items);
+          if(zeroDeposits) console.warn(`${kind} ${lawd} ${ym}: 보증금 0 표시 ${zeroDeposits}건 확인 필요`);
+          break;
+        }
         catch(error){if(attempt===1){failedMonths.push({kind,lawd,ym});throw error;}console.warn(`${kind} ${lawd} ${ym}: 30초 후 재시도`);await new Promise(resolve=>setTimeout(resolve,30000));}
       }
-      if (kind === "presale") items = await correctPresaleAreasForLawd(items, lawd);
 
       await mkdir(dir, { recursive: true });
       let previousItems=[];
@@ -251,6 +257,7 @@ async function main() {
   // 이미 중간 커밋했더라도 현재 작업 디렉터리의 최신 파일을 읽어 최종 커밋에 포함한다.
   // 한 대시보드 생성이 실패해도 다른 대시보드는 최신 수집 자료로 갱신한다.
   for (const [label, args] of [
+    ["신규 거래·신고가", ["scripts/build-trade-feed.mjs"]],
     ["단지 검색 목록", ["scripts/build-complex-index.mjs"]],
     ["급지 대시보드", ["scripts/build-tier-map.mjs", "--months=36"]],
     ["지역 변동률", ["scripts/build-regional-change.mjs"]],

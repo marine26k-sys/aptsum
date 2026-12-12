@@ -244,3 +244,14 @@ test('K-apt 별도 관리단지는 역세권 순위에서 중복 제거하고 �
   assert.equal(c2.resolveSubwayTradeName('11620', ['봉천우성'], '관악우성아파트', new Map([['봉천우성','봉천동']])), '봉천우성');
   assert.equal(c2.resolveSubwayTradeName('11620', ['두산'], '봉천두산1,2단지', new Map([['두산','봉천동']])), '두산');
 });
+
+test('추천 단지는 거래가 반복돼도 단지·동별 한 번만 변환하고 후보 순서를 유지한다',()=>{
+  const source=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  let calls=0;
+  const ctx=vm.createContext({naverNameOf:()=>{ calls++; return '가상단지'; }});
+  vm.runInContext(source.slice(source.indexOf('function complexSuggestionNames('),source.indexOf('function complexTradeBuild(')),ctx);
+  const rows=Array.from({length:1000},(_,i)=>({apt:'A',umd:i%2?'가동':'나동'}));
+  const names=ctx.complexSuggestionNames(rows,['A','B','A [다동]'],'00000');
+  assert.deepEqual([...names],['가상단지 [나동]','가상단지 [가동]','B','A [다동]']);
+  assert.equal(calls,2);
+});

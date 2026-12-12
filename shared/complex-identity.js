@@ -33,5 +33,23 @@
     }
     return [...groups.values()].map(row=>({...row,names:[...row.names]}));
   }
-  root.aptsumComplexIdentity={key,canonical,mergeSources,indexEntries};
+function isKnownExceptionalPresaleTrade(t,lawd,names){
+  const name=String(t?.apt||'').replace(/\s/g,'');
+  const day=String(t?.d||'').padStart(2,'0');
+  const exceptional=[
+    // KB 전용면적 목록에 없는 단일 거래로 확인된 입주권·특이 면적 거래.
+    ['잠실래미안아이파크','신천동','202506','27',56.0736,19.2,1,'입주권'],
+    ['광명자이더샵포레나','광명동','202511','14',29.8504,4.5,0,'입주권'],
+    [['광주송정중흥S-클래스파크뷰','송정중흥S-클래스파크뷰'],'송정동','202408','16',51.767,4.4,0,''],
+    ['두산위브더제니스센트럴여의','숭의동','202407','22',97.02,3.9,0,'입주권'],
+    ['부평역해링턴플레이스','부평동','202409','10',44.226,2.9,0,''],
+  ];
+  const canonicalName=canonical(t?.apt,t?.umd,names,lawd).replace(/\s/g,'');
+  return exceptional.some(([apt,umd,ym,d,area,amount,direct,ownership])=>
+    (Array.isArray(apt)?apt.includes(canonicalName)||apt.includes(name):canonicalName===apt)&&
+    t?.umd===umd&&t?.ym===ym&&day===d&&Math.abs(Number(t?.area)-area)<0.0001&&
+    Number(t?.amt)===amount&&Number(t?.direct)===direct&&(t?.ownership||t?.kind||'')===ownership
+  );
+}
+  root.aptsumComplexIdentity={isKnownExceptionalPresaleTrade,key,canonical,mergeSources,indexEntries};
 })(globalThis);

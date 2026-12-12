@@ -4,6 +4,8 @@ const REPO='marine26k-sys/aptsum';
 const revisionCache=new Map();
 export const config={path:'/api/dashboard-data'};
 export function dashboardPath(kind,lawd){
+ if(['trade-feed-newdeals','trade-feed-newhigh'].includes(kind)&&/^(?:(?:11|26|28)-0|41-[0-4])$/.test(lawd||''))return 'data/trade-feed/'+kind.slice(11)+'-'+lawd+'.json';
+ if(kind==='trade-status')return 'data/trade-batch-status.json';
  if(kind==='complex-index')return 'data/complex-index.json';
  if(kind==='complex-type-households'&&ALL_LAWDS.includes(lawd||''))return `data/complex-type-households/${lawd}.json`;
  if(kind==='tier')return 'data/tier-map.json';
@@ -45,6 +47,12 @@ export default async request=>{
   const res=await fetch(`https://raw.githubusercontent.com/${REPO}/${revision}/${path}`,{signal:AbortSignal.timeout(15000)});
   if(!res.ok)throw Error('data unavailable');
   const data=await res.json();
+  if(kind.startsWith('trade-feed-')){
+    const status=await fetch(`https://raw.githubusercontent.com/${REPO}/${revision}/data/trade-batch-status.json`,{signal:AbortSignal.timeout(8000)});
+    if(!status.ok)throw Error('status unavailable');
+    const batch=await status.json();
+    if(batch.status!=='success'||!(data.generatedAt>=Date.parse(batch.startedAt)))throw Error('incomplete trade feed');
+  }
   if(kind==='complex-type-households'){
    const normalize=value=>String(value||'').normalize('NFKC').replace(/[\s·ㆍ()\[\]{}.,_-]/g,'').toLocaleLowerCase('ko-KR');
    const key=`${normalize(q.get('name'))}|${normalize(q.get('dong'))}`;

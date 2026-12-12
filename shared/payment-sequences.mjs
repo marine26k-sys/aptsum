@@ -3,7 +3,8 @@ export function paymentSequences(apps) {
   const byPhone = new Map();
   for (const app of apps) {
     const phone = String(app.phone || "").replace(/\D/g, "");
-    if (!phone || !["paid", "refunded"].includes(app.status) || !Number.isFinite(Number(app.paidAt))) continue;
+    const paidAt = Number(app.paidAt);
+    if (!phone || !["paid", "refunded"].includes(app.status) || !Number.isFinite(paidAt) || paidAt <= 0) continue;
     if (!byPhone.has(phone)) byPhone.set(phone, []);
     byPhone.get(phone).push(app);
   }

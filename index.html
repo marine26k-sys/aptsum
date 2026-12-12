@@ -2,10 +2,11 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
 <meta name="text-scale" content="scale">
 <title>아파트썸 | 실거래 · 실매물 · 아파트 분석</title>
 <meta name="description" content="국토부 실거래가와 네이버 실매물을 한곳에서 분석하세요. 단지 비교, 실매물 선별, 최저 호가 변동, 평형 간 가격차를 확인할 수 있습니다.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"아파트썸","url":"https://aptsum.kr/","inLanguage":"ko-KR"}</script>
 <meta name="theme-color" content="#0F2B3D">
 
 <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
@@ -42,724 +43,13 @@ try {
 </script>
 <script>if(/Instagram|Threads|Barcelona/i.test(navigator.userAgent))document.documentElement.classList.add('app-native-selects');</script>
 <script>const hasInitialAnalysis=new URLSearchParams(location.search).has('m')||!!window.APTSUM_TAB_ROUTES?.modeFromURL();document.documentElement.classList.add(hasInitialAnalysis?'analysis-page':'analysis-menu');if(hasInitialAnalysis)document.documentElement.classList.add('analysis-view-loading');</script>
-<style>
-  html.analysis-view-loading #searchBox,html.analysis-view-loading #result,html.analysis-view-loading #favRegions,html.analysis-view-loading #recentComplexes,html.analysis-view-loading #favs,html.analysis-view-loading #favDashBtn{visibility:hidden!important}
-  html.analysis-view-loading .brand-description{visibility:hidden}
-  html.analysis-menu #searchBox,html.analysis-menu #result,html.analysis-menu #favRegions,html.analysis-menu #favs,html.analysis-menu #favDashBtn{display:none!important}
-  html:not(.complex-analysis) #recentComplexes,html:not(.complex-analysis) #favs,html:not(.complex-analysis) #favDashBtn{display:none!important}
-  .complex-mode-nav{display:none}
-  html.complex-mode .complex-mode-nav{display:flex}
-  .analysis-mode-nav{display:none}
-  html.region-ranking-mode .analysis-mode-nav,html.undervalue-mode .analysis-mode-nav,html.newhigh-mode .analysis-mode-nav,html.newdeals-mode .analysis-mode-nav{display:flex}
-  html.newhigh-week-mode .analysis-mode-nav{display:none}
-  .analysis-mode-nav [role=tablist],.listing-tab-pills{display:flex;flex:0 0 auto;flex-wrap:wrap;gap:7px;margin:0}
-  .analysis-mode-nav [role=tab],.listing-tab-pills [role=tab]{display:block;flex:0 0 auto!important;min-height:0;padding:7px 12px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:#fff!important;color:var(--sub)!important;font:inherit;font-size:12px!important;font-weight:800!important;line-height:1.4!important;text-decoration:none;cursor:pointer}
-  .analysis-mode-nav [role=tab][aria-selected=true],.listing-tab-pills [role=tab][aria-selected=true]{border-color:#008b91!important;background:#e0f3f4!important;color:#00565c!important}
-  .new-deals-py-pills{display:none;margin:8px 0 10px;padding:8px 10px 4px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0}
-  .new-deals-py-pills .new-deals-py-pills-row{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-items:stretch;margin:2px 0 6px}
-  .new-deals-py-pills .ls-hd{width:100%;flex:none;flex-direction:row;justify-content:space-between;align-items:center;line-height:1.35}
-  .new-deals-py-pills .ls-hd b{color:var(--teal-dark);font-size:12px}
-  .new-deals-py-pills-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%;min-width:0}
-  .new-deals-py-pills-options .analysis-period-pill{min-width:0;min-height:34px;padding:5px 3px;font-size:clamp(10px,2.8vw,12px)}
-  .new-deal-area-badge{display:inline-flex;align-items:center;padding:2px 6px;border:1px solid #d7ecec;border-radius:999px;background:#eff8f8;color:var(--teal-dark);line-height:1.2}
-  .new-deal-item{padding:10px 0;border-bottom:1px dashed var(--line)}
-  .new-deal-item:last-child{border-bottom:0}
-  .new-deal-main{display:flex;align-items:flex-start;gap:9px;min-width:0;font-size:12px}
-  .new-deal-main>.no{flex:none}
-  .new-deal-main>.nm{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0;font-size:12px;font-weight:500}
-  .new-deal-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
-  .new-deal-left-stack{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
-  .new-deal-heading .nm-title{display:block;min-width:0;color:var(--navy);font-size:inherit;font-weight:inherit;line-height:1.2;white-space:normal;word-break:keep-all}
-  .new-deal-heading .clickable{cursor:pointer;border-bottom:1px dotted var(--sub)}
-  .new-deal-price-stack{display:flex;flex:none;flex-direction:column;align-items:flex-end;gap:2px;min-width:94px;max-width:48%;text-align:right}
-  .new-deal-price-top{display:flex;align-items:center;justify-content:flex-end;gap:6px;white-space:nowrap}
-  .new-deal-area{color:var(--sub);font-size:10px;font-weight:700;white-space:nowrap}
-  .new-deal-contract-date{color:var(--sub);font-size:10px;font-weight:700;white-space:nowrap}
-  .new-deal-reference{display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--sub);font-size:10px;line-height:1.35;white-space:nowrap}
-  .new-deal-reference b{color:var(--navy);font-size:11px}
-  .new-deal-delta{display:inline-flex;align-items:center;justify-content:center;padding:2px 6px;border-radius:999px;background:#e1f2f3;color:var(--teal-dark);font-size:10px;font-weight:800;white-space:nowrap}
-  .new-deal-delta.up{background:#fff0f0;color:#c62828}
-  .new-deal-delta.down{background:#edf3ff;color:#2463d4}
-  .new-deal-delta.flat{background:#f1f4f7;color:var(--sub)}
-  .new-deal-location{display:block;max-width:100%;overflow:visible;color:var(--sub);font-size:10px;line-height:1.3;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
-  .new-deal-subdetail{display:block;max-width:100%;overflow:visible;color:var(--sub);font-size:10px;line-height:1.3;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
-  .new-deal-high-badge{display:inline-flex;align-items:center;margin-left:4px;padding:1px 5px;border-radius:999px;background:#fff0f0;color:#c62828;font-size:9px;font-weight:800;line-height:1.35;vertical-align:1px;white-space:nowrap}
-  .new-deals-empty-filter{padding:16px 4px;line-height:1.6}
-  .new-deals-empty-filter button{margin:8px 0 0;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:11px;font-weight:800;cursor:pointer}
-  .new-deal-main .val{flex:none;color:var(--teal);font-size:14px;font-weight:800;white-space:nowrap}
-  @media(max-width:420px){.new-deal-heading{gap:5px}.new-deal-price-stack{min-width:0;max-width:48%}.new-deal-price-top{gap:4px}.new-deal-price-top.new-deal-high-price-top{flex-wrap:wrap}.new-deal-area{font-size:9px}.new-deal-main .val{font-size:13px}.new-deal-reference{font-size:9px}.new-deal-reference b{font-size:10px}.new-deal-delta{font-size:9px;padding:2px 5px}}
-  .new-deal-badge{display:inline-flex;flex:0 1 auto;align-items:center;min-width:0;min-height:21px;overflow:hidden;padding:2px 5px;border:1px solid #d7ecec;border-radius:999px;background:#eff8f8;color:var(--teal-dark);font-size:10px;font-weight:800;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
-  #newDealsModePicker{display:none}
-  html.newdeals-mode #newDealsModePicker{display:flex}
-  html.analysis-page #mainUtilityBar,html.analysis-page .channels-links{display:none!important}
-  html.analysis-page #contactCard,html.analysis-page .tabs,html.analysis-page .ad-banner,html.analysis-page .coupang-ad{display:none}
-  .analysis-back{display:none;position:absolute;left:15px;top:50%;transform:translateY(-50%);color:#fff;text-decoration:none;width:36px;height:36px;border:1px solid rgba(255,255,255,.35);border-radius:10px;background:rgba(255,255,255,.12);align-items:center;justify-content:center}
-  .analysis-back:hover,.analysis-back:active{background:rgba(255,255,255,.22)}
-  .analysis-back:focus-visible{outline:2px solid #83D1D2;outline-offset:3px}
-  html.analysis-page .analysis-back{display:flex}
-  html.analysis-page header{padding-left:50px}
-
-  a.tab{text-decoration:none}
-  select.analysis-slider-source{display:none!important}
-  .analysis-select-slider{flex:none;width:100%;box-sizing:border-box;min-width:0;margin:4px 0;padding:7px 10px}
-  #optRow,#risePeriodRow,#priceBandRow,#subwayRow{flex-direction:column}
-  #listingGapInvestmentBands{display:none!important}
-  .price-basis{flex:none;width:100%;box-sizing:border-box;display:flex;gap:6px;padding:4px;border:1px solid var(--line);border-radius:10px;background:#F3F7F6}
-  .price-basis button{flex:1;padding:9px 5px;border:1px solid transparent;border-radius:7px;background:transparent;color:#5F706C;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-  .price-basis:has(option[value="current"]:checked) [data-basis="current"],.price-basis:has(option[value="past"]:checked) [data-basis="past"]{background:var(--teal);color:white;border-color:var(--teal)}
-
-  html.app-native-selects #pyBandNative{display:block!important;position:absolute;inset:0;opacity:0;width:100%;height:100%;z-index:2;cursor:pointer}
-  html.app-native-selects #pyBandMultiBtn{pointer-events:none}
-  #rgPanel{max-height:94dvh}
-  #rgPanel .rggrid{gap:3px;margin-bottom:4px}
-  #rgPanel .rgitem{padding:4px 7px;font-size:11px}
-  #rgPanel .rgitem:disabled{opacity:.4;cursor:default}
-  #rgPanel .rggrp{padding:5px 3px 3px}
-
-  html.region-view-loading .wrap{visibility:hidden}
-  html.native-region-document #rgPanel{height:90dvh;max-height:90dvh}
-
-  :root{
-    --teal:#00828A; --teal-dark:#00565C; --teal-soft:#E0F2F3; --teal-light:#A8E0E4; --teal-light-soft:#F2FBFB;
-    --navy:#0F2B3D; --slate-bg:#F1F5F9; --ink:#1E293B; --sub:#64748B;
-    --line:#E2E8F0; --red:#DC2626; --blue:#2563EB; --yellow:#F5B400;
-  }
-  *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:'Noto Sans KR',sans-serif;background:var(--slate-bg);color:var(--ink);line-height:1.6;font-variant-numeric:tabular-nums;min-height:100vh;word-break:keep-all;overflow-wrap:break-word}
-  .wrap{max-width:420px;margin:0 auto;padding:0 16px 60px;position:relative}
-  @media(min-width:900px){html.complex-mode:not(.complex-analysis) .wrap{max-width:1180px;padding-right:24px;padding-left:24px}html.complex-mode:not(.complex-analysis) #cmpLegend>span{flex:0 0 calc(50% - 5px)!important;width:calc(50% - 5px)!important}html.complex-mode:not(.complex-analysis) #cmpChart .chart-wrap{max-width:650px;margin:0 auto}}
-  header{padding:10px 54px 10px 18px;text-align:center;background:linear-gradient(120deg,#102D3F,#17394B);border:1px solid rgba(255,255,255,.12);border-radius:17px;margin:10px 0 14px;box-shadow:0 8px 22px rgba(15,43,61,.10);position:relative}
-  .logo{display:inline-flex;align-items:center;gap:11px;color:#fff;text-align:left}
-  .brand-mark{flex:none;width:27px;height:27px;color:#83D1D2}
-  .brand-copy{display:flex;flex-direction:column;gap:1px}
-  .brand-name{font-weight:700;font-size:21px;line-height:1.35;letter-spacing:-.8px}
-  html.analysis-menu .brand-description{font-size:11px;letter-spacing:0}
-  .brand-description{font-weight:500;font-size:10.5px;line-height:1.6;letter-spacing:.3px;color:#B7CBD5}
-  .header-share{position:absolute;top:50%;right:15px;transform:translateY(-50%);background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.20);border-radius:10px;width:34px;height:34px;color:#D5E6EC;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,border-color .15s}
-  .header-share:hover,.header-share:active{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4)}
-  .header-share:focus-visible{outline:2px solid #83D1D2;outline-offset:3px}
-  .header-share svg{width:17px;height:17px}
-
-
-  .tabs{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 14px;background:var(--teal-light-soft);border:1.5px solid var(--teal-light);border-radius:14px;padding:8px}
-  .tab{flex:none;display:flex;align-items:center;gap:2.7px;white-space:nowrap;font-size:9.9px;font-weight:700;color:var(--sub);padding:4.5px 7.2px;border-radius:12.6px;cursor:pointer;transition:background .15s,color .15s,border-color .15s;background:#fff;border:1.08px solid var(--line)}
-  .tab svg{flex:none;width:9.9px;height:9.9px;stroke:currentColor}
-  .tab.on{background:var(--teal);color:#fff;border-color:var(--teal);box-shadow:0 3px 10px rgba(0,130,138,.28)}
-  .tab:not(.on):active{background:var(--teal-soft)}
-  /* 구독 전용 탭(역세권) 구분선 + 라벨 — 운영자 확인용 비밀탭과 섞이지 않도록 시각적으로 분리 */
-  /* 국토부 실거래 탭 묶음(단지 보기·입지·랭킹·가격 흐름·저평가 찾기) — 탭 영역이 길어지지 않도록 소제목을 따로 한 줄로
-     두지 않고 묶음 왼쪽 칸에 붙인다(2026.09 운영자 요청). 탭이 넘치면 오른쪽 칸 안에서만 줄바꿈된다. */
-  .tab-grp{flex-basis:100%;display:flex;align-items:flex-start;gap:5px}
-  .tab-grp-name{flex:none;width:38px;padding-top:6px;font-size:10px;font-weight:700;line-height:1.25;color:var(--sub);word-break:keep-all}
-  .tab-grp-tabs{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:5px}
-  /* 탭 묶음 구분선(국토부 실거래 기준·비공개 탭·네이버 실매물 기준) — 2026.09 시인성 개선(운영자 요청): 회색 10px → 청록 11.5px 굵게 */
-  .tab-divider{flex-basis:100%;display:flex;align-items:center;gap:6px;margin:2px 0 0;font-size:11.5px;font-weight:800;color:var(--teal)}
-  .tab-divider::before{content:'';flex:none;width:10px;height:1.5px;background:var(--teal-light)}
-  .tab-divider::after{content:'';flex:1;height:1.5px;background:var(--teal-light)}
-  .private-tabs-section{flex-basis:100%;min-width:0}
-  .private-tabs-toggle{display:flex;align-items:center;gap:8px;margin:2px 0 3px;color:var(--teal);font-size:11.5px;font-weight:800;line-height:1.4;list-style:none;cursor:pointer;touch-action:manipulation}
-  .private-tabs-toggle::-webkit-details-marker{display:none}
-  .private-tabs-toggle:focus-visible{outline:2px solid var(--navy);outline-offset:3px;border-radius:4px}
-  .private-tabs-title,.private-tabs-chevron{flex:none}
-  .private-tabs-line{flex:1;height:1.5px;background:var(--teal-light)}
-  .private-tabs-chevron{font-size:10px;transition:transform .15s}
-  .private-tabs-section[open] .private-tabs-chevron{transform:rotate(90deg)}
-  .private-tabs-list{display:flex;flex-wrap:wrap;gap:5px}
-  .source-divider{font-size:13px;font-weight:900;gap:8px;margin:6px 0 3px;color:var(--teal-dark);line-height:1.4}
-  .source-divider::before{width:3px;height:19px;border-radius:2px;background:var(--teal)}
-  .source-divider::after{height:1px;background:var(--teal-light)}
-  .source-divider span{padding:5px 9px;border-radius:7px;background:#DCF0F1}
-  #tabRtmsDivider span{touch-action:manipulation;user-select:none;-webkit-user-select:none}
-  #tabListingDivider{color:#725414;margin-top:9px}
-  #tabListingDivider::before{background:#C49A32}
-  #tabListingDivider::after{background:#DFC98F}
-  #tabListingDivider span{background:#FFF0C9}
-  #tabListingDivider span{touch-action:manipulation;user-select:none;-webkit-user-select:none}
-  .subscriber-code-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,43,61,.62)}
-  .subscriber-code-overlay[hidden]{display:none}
-  .subscriber-code-card{position:relative;width:min(100%,380px);padding:24px 20px 20px;border-radius:17px;background:#fff;box-shadow:0 18px 50px rgba(15,43,61,.25)}
-  .subscriber-code-card h2{font-size:20px;color:var(--navy);margin-bottom:5px}
-  .subscriber-code-card p{font-size:13px;color:var(--sub);margin-bottom:16px}
-  .subscriber-code-card input{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:16px;letter-spacing:1px}
-  .subscriber-code-card input:focus{outline:none;border-color:var(--teal)}
-  .subscriber-code-card .code-submit{width:100%;margin-top:12px;padding:11px;border:0;border-radius:10px;background:var(--teal);color:#fff;font:inherit;font-weight:800;cursor:pointer}
-  .subscriber-code-card .code-submit:disabled{opacity:.6;cursor:default}
-  .subscriber-code-card .code-error{min-height:20px;margin-top:8px;color:var(--red);font-size:12px}
-  .subscriber-code-card .code-close{position:absolute;right:14px;top:12px;border:0;background:transparent;color:var(--sub);font-size:26px;line-height:1;cursor:pointer}
-  .tab.subscriber{border-color:#E0B84D;background:#FFF8E8}
-  .tab.subscriber:not(.on){color:#8A6D1F}
-  .tab.apply-cta{max-width:100%;min-height:36px;justify-content:center;gap:7.2px;padding:8.1px 10.8px;text-align:center;white-space:normal;word-break:keep-all;line-height:1.35;font-size:11.25px;font-weight:800;text-decoration:none;background:var(--navy);border:1.8px solid #E0B84D;color:#fff;box-shadow:0 4px 12px rgba(15,43,61,.22)}
-  .tab.apply-cta svg{width:14.4px;height:14.4px}
-  .tab.apply-cta:hover,.tab.apply-cta:active{background:#123D54;color:#fff}
-  .tab.apply-cta:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-  .tab.subscriber.on{background:#E0B84D;border-color:#E0B84D;box-shadow:0 3px 10px rgba(224,184,77,.35)}
-
-  /* 검색 컨트롤은 분석 탭 알약 버튼과 같은 밀도로 맞춘다. 기존 16px·10px 패딩은 모바일에서
-     금액대별 3개 선택창이 카드 대부분을 차지해 탭보다 과하게 커 보였음. */
-  .search-box{display:grid;gap:6px;margin-bottom:8px;background:#fff;border-radius:13px;padding:9px;box-shadow:0 2px 14px rgba(15,43,61,.07)}
-  .search-box > *{min-width:0}
-  .tab-intro{order:-2;padding:8px 10px;border:1px solid #d5ebeb;border-left:3px solid var(--teal);border-radius:9px;background:#f3fafa;color:var(--sub)}
-  .tab-intro h2{margin:0 0 2px;color:var(--teal-dark);font-size:11.5px;line-height:1.35;font-weight:800}
-  .tab-intro p{margin:0;font-size:11px;line-height:1.5;white-space:pre-line}
-  #searchBox[data-mode="complex"] #q{order:-1}
-  .complex-search-help{flex-direction:column;align-items:stretch;gap:6px;padding:10px 12px;border:1px solid #d8eaeb;border-radius:10px;background:#f7fbfb;color:var(--navy);font-size:11.5px;line-height:1.45}
-  .complex-search-help .search-help-step{display:flex;align-items:flex-start;gap:8px;min-width:0}
-  .complex-search-help .search-help-number{flex:none;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#e2f2f2;color:var(--teal-dark);font-size:10px;font-weight:900}
-  .complex-search-help .search-help-copy b{color:var(--teal-dark)}
-  .complex-search-help .search-help-example{display:inline-flex;align-items:center;gap:5px;color:var(--sub);font-size:10.5px}
-  .complex-search-help .search-help-example code{padding:2px 7px;border-radius:6px;background:#e8f4f4;color:var(--teal-dark);font:inherit;font-weight:700}
-  .complex-search-help .search-help-scope{padding-left:26px;color:var(--sub);font-size:10px}
-  #complexSearchHelp{display:none}
-  #compareSearchHelp{display:none}
-  .row2{display:flex;gap:6px}
-  select,input.q{border:1.5px solid var(--line);border-radius:10px;padding:7px 9px;font-size:12px;font-weight:700;font-family:inherit;background:#fff}
-  #optRow select{font-size:11.5px;padding:6px 7px}
-  select:focus,input.q:focus{outline:none;border-color:var(--teal)}
-  select{flex:0 0 138px;width:100%}
-  input.q{flex:1;min-width:0}
-  .go{background:var(--teal);color:#fff;border:none;border-radius:10px;padding:8px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer}
-  .go:disabled{background:#93C9CC}
-
-  .loading{display:none;text-align:center;padding:40px 0}
-  .loading.on{display:block}
-  .spinner{width:34px;height:34px;border:4px solid var(--teal-soft);border-top-color:var(--teal);border-radius:50%;margin:0 auto 12px;animation:spin .8s linear infinite}
-  @keyframes spin{to{transform:rotate(360deg)}}
-  .loading div{font-size:12.5px;color:var(--sub)}
-  .loading-note{max-width:360px;margin:16px auto 0;padding:12px 16px;background:var(--teal-soft);border-radius:12px;line-height:1.7}
-  .loading-note strong{display:block;color:var(--teal-dark);font-size:12.5px}
-  .loading-note p{margin:5px 0 0;font-size:12px;color:var(--sub)}
-
-  .error{display:none;background:#FEF2F2;border:1px solid #FECACA;border-radius:12px;padding:13px 15px;font-size:12.5px;color:var(--red);margin-top:12px;line-height:1.7}
-  .error.on{display:block}
-  .error a{color:var(--teal);cursor:pointer;text-decoration:underline}
-
-  #result{display:none;margin-top:14px}
-  #result.on{display:block;animation:fade .4s ease}
-  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  .card{background:#fff;border-radius:16px;box-shadow:0 2px 14px rgba(15,43,61,.07);margin-bottom:12px}
-  .card-hd{background:var(--navy);color:#fff;padding:15px 18px;border-radius:16px 16px 0 0;position:sticky;top:0;z-index:5;box-shadow:0 2px 6px rgba(15,43,61,.15)}
-  .card-hd h2{font-size:20px;font-weight:900;letter-spacing:-.5px;text-align:center;margin-bottom:2px}
-  .card-hd .meta{font-size:11px;color:#fff;opacity:.6;text-align:center}
-  .hd-top{position:relative;display:flex;align-items:center;justify-content:center;min-height:22px;margin-bottom:5px}
-  .hd-logo{position:absolute;left:0;display:inline-flex;align-items:center;gap:4px;color:#fff}
-  .hd-logo svg{width:12px;height:12px;flex:none}
-  .hd-logo span{font-size:13px;font-weight:800;line-height:1.3}
-  .hd-badge{font-size:13px;font-weight:800;color:#fff;background:var(--teal);padding:6px 13px;border-radius:16px}
-  .hd-badge.subscriber{background:#E0B84D;color:#4A3607}
-  .listing-trial-badges{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:7px;margin-top:8px;text-align:center}
-  
-  .listing-trial-apply{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;max-width:100%;min-height:48px;padding:6px 7px 6px 14px;border:1px solid rgba(255,255,255,.78);border-radius:15px;background:#fff;color:#07545A;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.2);transition:transform .15s,box-shadow .15s,border-color .15s}
-  .listing-trial-apply:hover,.listing-trial-apply:active{transform:translateY(-1px);border-color:#A8E0E4;box-shadow:0 6px 17px rgba(0,0,0,.25)}
-  .listing-trial-apply:focus-visible{outline:3px solid #83D1D2;outline-offset:3px}
-  .listing-trial-copy{display:flex;flex:1;min-width:0;flex-wrap:nowrap;align-items:baseline;justify-content:center;gap:3px 8px;text-align:left}
-  .listing-trial-copy b{font-size:clamp(8px,2.8vw,11.5px);font-weight:900;white-space:nowrap}
-  .listing-trial-copy small{font-size:clamp(8px,2.6vw,10.5px);font-weight:700;white-space:nowrap;color:#52747A}
-  .listing-trial-copy strong{color:#07545A;font-size:1.1em}
-  .listing-trial-action{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:34px;padding:0 10px;border-radius:10px;background:var(--teal);color:#fff;font-size:10.5px;font-weight:900;white-space:nowrap}
-  .listing-trial-action svg{width:14px;height:14px;flex:none}
-  @media(max-width:380px){.listing-trial-apply{gap:8px;padding-left:10px}.listing-trial-copy{gap:2px 4px}}
-  .price-band-meta{opacity:1!important;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
-  .price-band-focus{display:inline-block;background:var(--teal);color:#fff;font-size:14px;font-weight:900;line-height:1.2;padding:6px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,130,138,.35)}
-  .price-band-context{color:rgba(255,255,255,.88);font-size:12px;font-weight:700}
-  .price-band-vs{margin-top:8px;background:rgba(127,212,217,.12);border-radius:8px;padding:7px 10px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:7px;text-align:center}
-  .price-band-vs b{display:block;color:#7FD4D9;font-size:11.5px;font-weight:700}
-  .price-band-vs small{display:block;margin-top:1px;color:rgba(255,255,255,.58);font-size:9.5px;font-weight:500;white-space:nowrap}
-  .price-band-vs svg{width:11px;height:11px;stroke:#7FD4D9}
-  .hd-vs{background:rgba(127,212,217,.12);border-radius:8px;padding:7px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;justify-content:stretch;gap:10px;margin-top:8px;text-align:center}
-  /* 탭마다 있던 "※..." 안내문 재설계(2026.09, 운영자 요청) — 예전엔 5~7개 절을 가운뎃점(·)으로 이어붙인
-     한 줄짜리 회색 텍스트라 핵심(사용자가 결과를 해석할 때 꼭 알아야 할 한 가지)과 부가 조건(집계 기준)이
-     시각적으로 구분이 안 됐음. 핵심 문장만 굵게 강조하고 나머지는 더 작고 흐리게 눌러서, 한눈에 핵심부터
-     읽히도록 함(내용 자체도 군더더기 절은 줄여서 축약).*/
-  .hint{background:var(--teal-light-soft);border-left:3px solid var(--teal);border-radius:0 8px 8px 0;padding:7px 10px;margin-bottom:8px;font-size:11.5px;line-height:1.5;color:var(--navy)}
-  .hint b{color:var(--teal-dark)}
-  .hint-sub{display:block;margin-top:2px;color:var(--sub);font-size:10.5px}
-  .hd-vs-period{font-size:11.5px;font-weight:500;color:#7FD4D9;white-space:nowrap}.hd-vs-arrow{font-size:18px;font-weight:900;line-height:1;color:#7FD4D9}
-  .sec{padding:14px 18px}
-  .sec+.sec{border-top:1px solid var(--line)}
-  .listing-ask-map{padding:9px 10px 10px;background:#f7fbfc;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-  .listing-ask-map-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px;color:var(--teal-dark);font-size:11.5px;font-weight:800}
-  .listing-ask-map-title small{color:var(--sub);font-size:9.5px;font-weight:500;white-space:nowrap}
-  .listing-ask-map-grid{display:block;background:#fff;border:1px solid #dce9ed;border-radius:8px;overflow:hidden;padding:4px;container-type:inline-size}.listing-ask-map-row{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:0}.listing-ask-map-row .listing-ask-map-cell{aspect-ratio:1;min-height:0}
-  .listing-ask-map-cell{min-width:0;min-height:43px;padding:3px 1px;border:0;background:#fff;color:var(--navy);text-align:center;line-height:1.15}
-  .listing-ask-map-cell b{display:block;font-size:8px;font-size:clamp(6px,2cqw,8px);font-weight:700;white-space:nowrap;overflow:hidden;overflow-wrap:normal;word-break:keep-all;letter-spacing:-.4px}
-  .listing-ask-map-cell strong{display:block;margin-top:1px;font-size:9px;font-size:clamp(6px,2.3cqw,9px);font-weight:900;white-space:nowrap}
-  .listing-ask-map-cell small{display:block;margin-top:1px;color:rgba(15,43,61,.68);font-size:7px;font-size:clamp(5px,1.7cqw,7px);white-space:nowrap}
-  .listing-ask-map-legend{padding:2px 0 6px;text-align:center;color:var(--sub);font-size:9px}.listing-ask-map-cell{display:flex;flex-direction:column;justify-content:center;align-items:center;overflow:hidden}
-  .sec h3{display:inline-block;font-size:11.5px;font-weight:900;color:#fff;background:var(--teal);letter-spacing:.4px;padding:4px 10px;border-radius:6px;margin-bottom:9px}
-
-  table{width:100%;border-collapse:collapse;font-size:11.5px}
-  th{color:var(--sub);font-weight:500;font-size:10.5px;text-align:left;padding:3px 4px;border-bottom:1px solid var(--line);white-space:pre-line}
-  td{padding:6px 4px;border-bottom:1px dashed var(--line)}
-  #tradesBox th:nth-child(3),#tradesBox td:nth-child(3),#tradesBox th:nth-child(4),#tradesBox td:nth-child(4){font-size:10.5px}
-  #tradesBox th:nth-child(4),#tradesBox td:nth-child(4){text-align:right}
-  .py-summary-table{table-layout:fixed;font-size:10.5px;background:#F8FAFC}
-  .py-summary-table th,.py-summary-table td{padding:5px 2px;overflow:hidden}
-  .py-summary-table td{vertical-align:top;border-bottom-color:#DFE7ED}
-  .py-summary-table td:nth-child(-n+2){background:#F5F8FA}
-  .py-summary-table th.th-average{color:var(--navy);background:#E8EEF4;border-radius:6px 6px 0 0;border-bottom:2px solid #A9B8C8}
-  .py-summary-table td.td-average{background:#EFF3F7}
-  .py-summary-table th.th-recent{color:#fff;background:var(--teal);border-radius:6px 6px 0 0;border-bottom:2px solid var(--teal)}
-  .py-summary-table td.td-recent{background:#E8F4F3}
-  .py-summary-table td.td-recent b{color:var(--teal-dark)}
-  .py-summary-table td.td-max{background:#FCEEEE}
-  .py-summary-table th{font-size:10px;font-weight:700;line-height:1.2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
-  .py-summary-table td:first-child{white-space:normal;word-break:keep-all}
-  .py-summary-table td:first-child .rng{white-space:normal}
-  .py-summary-table td b{font-size:11.5px}
-  .py-summary-table td .rng{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:9px}
-  .py-summary-table td.td-max .rng{white-space:nowrap;font-size:9px;letter-spacing:0}
-  .py-summary-table td.td-max .no-trade-label{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all;line-height:1.2}
-  .py-summary-table .td-type{font-size:10.5px;line-height:1.35;white-space:nowrap;color:var(--navy);font-weight:400}
-  .py-summary-table .td-type b{font-size:inherit;color:inherit;font-weight:inherit}
-  .peer-table{table-layout:fixed}
-  .peer-table th{padding:2px 4px;font-size:9.5px;overflow-wrap:break-word}
-  .peer-table td{padding:1px 4px;font-size:10px;border-bottom:1px dashed var(--line);overflow-wrap:break-word}
-  .peer-table th:nth-child(1),.peer-table td:nth-child(1){width:38%;word-break:break-all}
-  .peer-table th:nth-child(2),.peer-table td:nth-child(2){width:24%;white-space:nowrap}
-  .peer-table th:nth-child(3),.peer-table td:nth-child(3),
-  .peer-table th:nth-child(4),.peer-table td:nth-child(4){width:19%}
-  /* 평형 비교 저평가 탭 전용 5열 표 — nth-child 폭 지정은 헤더가 colspan/rowspan을 쓰면 행마다 실제
-     <th> 개수가 달라져서 안 맞음. 대신 <colgroup>으로 폭을 고정한다(렌더 쪽에서 <colgroup> 사용). */
-  .inv-table td{white-space:nowrap}
-  .inv-table td:nth-child(1){white-space:normal} /* 평형 칸만 줄바꿈 허용(33평 저평가처럼 길어질 수 있어서) — 나머지는 기준(100%) 같은 문구가 안 잘리게 한 줄 고정 */
-  .inv-table .grp-td{border-right:1px solid var(--line)}
-  .peer-table tr:last-child td{border-bottom:none}
-  /* 저평가 실매물 탭 표(2026.09) — 칸마다 두 줄(단지/매물 링크, 평형/전용, 호가/층·동) — 행 간격은 최소로(운영자 요청) */
-  .lst-table th{padding:1px 5px;font-size:9.5px;line-height:1.1;white-space:nowrap}
-  .lst-table td{padding:1px 5px 0;font-size:11px;line-height:1.08;vertical-align:middle}
-  .lst-table th:nth-child(1),.lst-table td:nth-child(1){width:45%}
-  .lst-table th:nth-child(2),.lst-table td:nth-child(2){width:16%;white-space:nowrap}
-  .lst-table th:nth-child(3),.lst-table td:nth-child(3){width:16%}
-  .lst-table th:nth-child(4),.lst-table td:nth-child(4){width:23%}
-  .lst-table th,.lst-table td{padding-left:3px;padding-right:3px}
-  /* 단지 칸은 2줄 이내 — 단지명(말줄임 없이 전체) 바로 뒤에 동·링크를 이어 붙여 줄바꿈이 자연스럽게 흐르게 한다.
-     단지명은 띄어쓰기가 없어 글자 단위로 끊고(break-all), 동+링크는 한 덩어리로 붙여 둔다(운영자 요청) */
-  .lst-table .nm{word-break:break-all}
-  .lst-table td:nth-child(2) .sub{font-size:9px;letter-spacing:-.3px} /* "전용 102㎡"처럼 세 자리 면적도 360px 폭에서 칸 안에 */
-  .lst-table .nm.l2{font-size:10px}
-  .lst-table .nm.l3{font-size:9px;letter-spacing:-.2px}
-  .lst-table .dg{display:inline-block;white-space:nowrap;font-size:9.5px;color:var(--sub);margin-left:3px}
-  .lst-table tr:last-child td{padding-bottom:2px} /* 마지막 줄 글자 아래끝이 잘리지 않게 */
-  .lst-table .sub{font-size:9.5px;line-height:1.05;color:var(--sub);margin-top:0;white-space:nowrap}
-  .lst-table .lnk{display:inline-flex;align-items:center;justify-content:center;color:var(--teal-dark);margin-left:3px;vertical-align:-1px;padding:1px}
-  /* overflow-x:auto만 주면 브라우저가 overflow-y도 auto로 바꿔서, 줄 높이를 좁힌 표(저평가 실매물)에서 글자 아래끝이
-     1~2px만 넘쳐도 PC에서 세로 스크롤바가 생겼다(2026.09 운영자 리포트) — 세로는 항상 hidden */
-  .tbl-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
-  tr:last-child td{border-bottom:none}
-  td b{font-size:12.5px;color:var(--navy)}
-  .tr-r{text-align:right}
-  .rng{color:var(--sub);font-size:10.5px}
-  .th-recent{color:var(--teal-dark);font-weight:700}
-  .td-recent b{color:var(--teal-dark)}
-  .th-max{color:#fff;background:var(--red);border-radius:6px 6px 0 0;border-bottom:2px solid var(--red)}
-  .td-max{background:#FEF2F2}
-  .td-max b{color:var(--red);font-size:13px}
-  .th-recent{color:var(--navy);background:#E8EEF4;border-radius:6px 6px 0 0;border-bottom:2px solid #A9B8C8}
-  .td-recent{background:#F4F7FA}
-  .td-recent b{color:var(--navy)}
-  .th-teal{color:#fff;background:var(--teal);border-radius:6px 6px 0 0;border-bottom:2px solid var(--teal)}
-  .td-teal{background:var(--teal-soft)}
-  .td-teal b{color:var(--teal-dark);font-size:13px}
-  .th-teal2{color:var(--teal-dark);background:var(--teal-light);border-radius:6px 6px 0 0;border-bottom:2px solid var(--teal)}
-  .td-teal2{background:var(--teal-light-soft)}
-  .td-teal2 b{color:var(--teal-dark);font-size:13px}
-  .nh{display:inline-block;font-size:7.5px;font-weight:700;color:#fff;background:var(--red);border-radius:2.5px;padding:1px 4px;margin-left:4px;vertical-align:1px}
-  .trade-new-badge{display:inline-block;font-size:7.5px;font-weight:700;color:#fff!important;background:var(--teal)!important;border-radius:2.5px;padding:1px 4px;margin-left:4px;vertical-align:1px}
-  .extag{display:inline-block;font-size:9px;font-weight:700;color:var(--sub);background:var(--slate-bg);border:1px solid var(--line);border-radius:3px;padding:0 5px;margin-left:4px;vertical-align:1px}
-  .outlier-tag{color:#8A5A00;background:#FFF4D6;border-color:#F3D58A}
-
-  .trend{display:flex;align-items:center;gap:10px;background:var(--slate-bg);border-radius:10px;padding:11px 14px}
-  .trend.trend-by-size{display:grid;grid-template-columns:48px 58px minmax(0,1fr)}
-  .trend-by-size .pct{white-space:nowrap}
-  .trend .pct{font-size:14px;font-weight:900}
-  .trend .trend-size{display:flex;flex:none;flex-direction:column;gap:2px;white-space:nowrap;color:var(--navy);font-size:14px;font-weight:900;line-height:1.2}
-  .trend .trend-size small{color:var(--sub);font-size:10px;font-weight:600}
-  .up{color:var(--red)} .down{color:var(--blue)}
-  .trend .d{font-size:11px;color:var(--sub);line-height:1.5}
-  .trend .d b{font-size:13px;color:var(--navy);font-weight:900}
-
-  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-  .chip{font-size:11px;font-weight:700;border:1.5px solid var(--line);color:var(--sub);border-radius:20px;padding:4px 12px;cursor:pointer}
-  .chip.on{border-color:var(--teal);color:var(--teal-dark);background:var(--teal-soft)}
-  .channels-links{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}
-  .channels-links .chip{display:inline-flex;align-items:center;gap:4px;text-decoration:none;white-space:nowrap;font-size:10px;padding:3px 9px}
-  .channels-links .chip-icon{flex:none;display:block;width:13px;height:13px}
-  .channels-links .chip:hover{border-color:var(--teal);color:var(--teal-dark)}
-  #pwaInstallBtn{display:none;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--teal-dark);background:#fff;border:1.4px solid var(--teal);border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,130,138,.12)}
-  #pwaInstallBtn:hover{background:var(--teal-light-soft)}
-  #pwaInstallBtn svg{flex:none;width:14px;height:14px}
-  #pwaModalBg{display:none;position:fixed;inset:0;background:rgba(15,43,61,.55);z-index:999;align-items:center;justify-content:center;padding:20px}
-  #pwaModal{background:#fff;border-radius:14px;max-width:340px;width:100%;padding:20px 18px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
-  #pwaModal h3{margin:0 0 10px;font-size:15px;color:var(--navy)}
-  #pwaModal p{margin:0 0 8px;font-size:13px;color:var(--ink);line-height:1.55}
-  #pwaModal .step{display:flex;gap:8px;align-items:flex-start;margin-bottom:10px}
-  #pwaModal .step-num{flex:none;width:20px;height:20px;border-radius:50%;background:var(--teal);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
-  #pwaModal button{margin-top:6px;width:100%;padding:9px;border:none;border-radius:8px;background:var(--teal);color:#fff;font-size:13px;font-weight:700;cursor:pointer}
-  .chart-wrap{overflow:hidden}
-  .chart-note{font-size:10px;color:var(--sub);text-align:right;margin-top:2px}
-  .cmp-year-gap-note{display:flex;justify-content:flex-end;margin-top:6px}
-  .cmp-year-gap-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid #E8B42A;border-radius:999px;background:#FFF8E8;color:#92701E;font-size:10px;font-weight:700;white-space:nowrap}
-  .cmp-year-gap-badge strong{color:#92701E;font-size:12px}
-  circle[data-tip]{touch-action:none}
-  .chart-hover-capture{touch-action:none;cursor:crosshair}
-
-  .rk{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:12px}
-  .rk:last-child{border-bottom:none}
-  .rk .no{flex:none;width:20px;height:20px;border-radius:6px;background:var(--slate-bg);color:var(--sub);font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
-  .rk .no.top3{background:var(--teal);color:#fff}
-  .rk-wm{display:flex;align-items:center;gap:5px;padding:5px 0;font-size:10px;color:var(--sub);opacity:.85}
-  .rk-wm svg{flex:none}
-  .rk .nm{flex:1;min-width:0;font-weight:500;display:flex;flex-direction:column;gap:1px}
-  .rk .nm .nm-title{white-space:normal;word-break:keep-all;line-height:1.2}
-  .rk .nm .nm-title .nh{flex:none;vertical-align:1px}
-  .rk .nm small{color:var(--sub);font-weight:400;font-size:10px;line-height:1.3}
-  .rk .val{flex:none;text-align:right;font-weight:700;font-size:12px}
-  .rk .val small{display:block;font-weight:400;color:var(--sub);font-size:10px;line-height:1.3}
-  .rk .nm .clickable{cursor:pointer;border-bottom:1px dotted var(--sub)}
-  .listing-trend-row{padding:10px 0;border-bottom:1px dashed var(--line)}
-  .listing-trend-row:last-child{border-bottom:none}
-  .listing-trend-row .rk{padding:0;border:0;align-items:flex-start}
-  .listing-trend-row .rk .nm small{font-size:11px}
-  .listing-trend-row .rk .nm .listing-trend-info{display:block;white-space:nowrap;-webkit-text-size-adjust:none!important;text-size-adjust:none!important}
-  .listing-trend-row .rk .nm .listing-trend-info>span{color:var(--sub)!important;font-weight:400!important}
-  .listing-ref-label{display:inline-block;width:3em;text-align:right;white-space:nowrap}
-  .listing-ref-price{font-variant-numeric:tabular-nums}
-  .listing-ref-date{white-space:nowrap}
-  .cmp-sale-price{color:#000;font-size:12px;font-weight:700}
-  .cmp-price-change{font-size:9px;font-weight:700;white-space:nowrap}
-  .cmp-price-date{font-size:9.5px;color:var(--sub);white-space:nowrap}
-  .cmp-legend-name{font-size:14px;font-weight:700}
-  .cmp-summary-scroll{overflow-x:auto;max-width:100%;border:1px solid var(--line);border-radius:10px;-webkit-overflow-scrolling:touch}
-  .cmp-summary-table{border-collapse:separate;border-spacing:0;min-width:100%;width:max-content;table-layout:fixed;font-size:11px}
-  .cmp-summary-table th,.cmp-summary-table td{padding:5px 5px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);vertical-align:top;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
-  .cmp-summary-table td b{font-size:inherit}
-  .cmp-summary-table th:first-child{position:sticky;left:0;z-index:1;background:#F1F5F9;text-align:left}
-  .cmp-summary-table thead th{background:var(--teal-light-soft);color:var(--navy);text-align:left}
-  .cmp-summary-table thead th:first-child{z-index:2;background:var(--teal-light-soft)}
-  .cmp-summary-table .cmp-size-row th,.cmp-summary-table .cmp-size-row td{background:var(--teal-light-soft);color:var(--navy)}
-  .cmp-summary-table .cmp-current-row th{background:var(--teal-light-soft)}
-  .cmp-summary-table .cmp-current-row td{background:var(--teal-light-soft)}
-  .cmp-summary-table .cmp-high3-row th,.cmp-summary-table .cmp-high3-row td{background:#DCEFED}
-  .cmp-summary-table .cmp-listing-ask-row th,.cmp-summary-table .cmp-listing-ask-row td{background:#FFF8E8}
-  .cmp-summary-heading{display:flex;align-items:flex-start;gap:4px}
-  .cmp-summary-dot{flex:0 0 7px;width:7px;height:7px;margin-top:5px;border-radius:50%}
-  .cmp-summary-name{flex:1;min-width:0;text-wrap:balance;word-break:break-all}
-  .cmp-summary-table .cmp-group th{background:var(--teal);color:white;padding:5px 10px}
-  .listing-complex-title{white-space:nowrap}
-  .listing-trend-heading{display:flex;align-items:baseline;gap:5px;min-width:0}
-  .rk .nm .listing-trend-heading .nm-title{display:inline-flex;align-items:baseline;min-width:0;white-space:nowrap}
-  .listing-trend-heading .nm-title>span{min-width:0;white-space:nowrap}
-  .listing-trend-heading .nm-title>.lnk{flex:none}
-  .listing-trend-heading .listing-pyeong{flex:none;color:var(--teal-dark);white-space:nowrap}
-  .listing-trend-row .val{white-space:nowrap;color:var(--blue);font-size:13px}
-  .listing-trend-row .val small{display:inline;color:inherit;font-size:10px;font-weight:700}
-  .listing-trend-peak{margin:2px 0 0 30px;max-width:calc(100% - 30px);white-space:nowrap;-webkit-text-size-adjust:none!important;text-size-adjust:none!important;font-size:11px;line-height:1.3;color:var(--sub)}
-  .listing-trend-change{margin-left:30px;max-width:calc(100% - 30px);display:flex;align-items:center;flex-wrap:nowrap;-webkit-text-size-adjust:none!important;text-size-adjust:none!important;gap:2px calc(4px * var(--history-scale,1));margin-top:4px;font-size:calc(11px * var(--history-scale,1));font-weight:700;color:var(--ink);line-height:1.3}
-  .listing-trend-change .price{flex:none;white-space:nowrap;font-size:inherit;padding:2px calc(3px * var(--history-scale,1));border-radius:5px;background:var(--slate-bg)}
-  .listing-trend-change button.price{border:0;font-family:inherit;font-weight:inherit;line-height:inherit;cursor:pointer}
-  .listing-trend-change button.price:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-  .listing-trend-change .price.now{background:#EAF2FF;color:var(--blue)}
-  .listing-trend-row.rising .listing-trend-change .price.now{background:#FEF2F2;color:var(--red)}
-  .listing-trend-change .date{color:var(--sub);font-size:calc(9px * var(--history-scale,1));font-weight:500}
-  .listing-trend-change .arrow{flex:none;color:var(--sub)}
-  .listing-trend-history{margin:7px 0 0 30px;color:var(--sub);font-size:10px}
-  .listing-trend-history summary{cursor:pointer;width:max-content;max-width:100%;padding:2px 0;font-weight:700}
-  .listing-history-chart{padding:10px 8px 6px;border-radius:10px;background:var(--slate-bg)}
-  .listing-history-chart svg{display:block;width:100%;height:auto;overflow:visible}
-  .listing-history-chart text{font-family:inherit;fill:var(--sub);font-size:12px}
-  .listing-history-chart .price-label{fill:var(--blue);font-size:10px;font-weight:700;paint-order:stroke;stroke:var(--slate-bg);stroke-width:4px;stroke-linejoin:round}
-  .listing-history-chart .chart-note{font-size:10px;line-height:1.5;margin:0 4px;color:var(--sub)}
-  .listing-gap-row{padding:10px 0;border-bottom:1px dashed var(--line)}
-  .listing-gap-row:last-child{border-bottom:none}
-  .listing-gap-row .rk{border:0;padding:0;align-items:flex-start}
-  .listing-gap-row .val{color:var(--teal-dark);font-size:13px;white-space:nowrap}
-  .listing-gap-prices{display:flex;gap:6px;margin:6px 0 0 30px}
-  .listing-gap-prices a,.listing-gap-prices .price{flex:1;min-width:0;padding:5px 7px;border-radius:7px;background:var(--slate-bg);font-size:12.5px;font-weight:700;color:var(--ink);text-decoration:none}
-  .listing-gap-prices .large{background:var(--teal-soft);color:var(--teal-dark)}
-  .listing-gap-prices small{display:block;margin-top:2px;font-size:10.5px;font-weight:400;color:var(--sub)}
-  .listing-gap-prices .listing-gap-peak{margin-top:5px;padding-top:4px;border-top:1px dashed rgba(100,116,139,.28);font-size:10.5px;line-height:1.45}
-  .listing-gap-prices .listing-gap-peak span{display:block}
-  .listing-gap-prices .listing-gap-link{display:block;padding:0;border-radius:0;background:transparent;font-size:inherit;font-weight:inherit;color:inherit;text-decoration:none}
-  .listing-gap-prices .listing-gap-link:hover{text-decoration:underline}
-  .listing-gap-link-arrow{display:inline-block;vertical-align:-2px;margin-left:4px;color:var(--sub)}
-  .listing-gap-prices a:hover{text-decoration:underline}
-
-  .cmp-row{display:grid;grid-template-columns:minmax(0,1fr) 30px;gap:6px;margin-bottom:8px}
-  .cmp-row select{display:none}
-  .cmp-row input{grid-column:1;min-width:0;width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:10px;padding:7px 9px;font-size:12px;font-weight:700;font-family:inherit}
-  .cmp-row input:focus{outline:none;border-color:var(--teal)}
-  .cmp-row .rm{grid-column:2;grid-row:1;width:30px;border:none;background:var(--slate-bg);border-radius:10px;color:var(--sub);font-size:13px;cursor:pointer}
-  .cmp-candidates{grid-column:1/-1;padding:10px;border:1px solid var(--teal-light);border-radius:12px;background:var(--teal-light-soft)}
-  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 4px}
-  .legend span{font-size:11px;font-weight:700;display:inline-flex;align-items:center;gap:5px}
-  .legend i{width:14px;height:3.5px;border-radius:2px;display:inline-block}
-  .toggle2{display:inline-flex;background:var(--slate-bg);border-radius:8px;padding:3px;margin-left:auto}
-  .toggle2 span{font-size:10.5px;font-weight:700;color:var(--sub);padding:4px 10px;border-radius:6px;cursor:pointer}
-  .toggle2 span.on{background:#fff;color:var(--teal-dark);box-shadow:0 1px 3px rgba(15,43,61,.12)}
-  .ctl-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
-  #ac{position:fixed;z-index:60;background:#fff;border:1.5px solid var(--line);border-radius:12px;box-shadow:0 6px 20px rgba(15,43,61,.14);max-height:280px;overflow-y:auto;display:none}
-  #ac.on{display:block}
-  .ac-item{padding:10px 14px;font-size:13px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #F1F5F9}
-  .ac-item:last-child{border-bottom:none}
-  .ac-item:hover,.ac-item.hl{background:var(--teal-soft)}
-  .ac-item b{color:var(--teal-dark)}
-  .ac-item small{color:var(--sub);font-size:10.5px;white-space:nowrap;align-self:center}
-  .ac-msg{padding:12px 14px;font-size:12px;color:var(--sub)}
-  #tip{position:fixed;z-index:90;background:var(--navy);color:#fff;font-size:11px;line-height:1.5;border-radius:8px;padding:7px 10px;pointer-events:none;display:none;box-shadow:0 4px 14px rgba(15,43,61,.3);max-width:230px}
-  #tip b{color:#7FD4D9}
-  #mpop{position:fixed;inset:0;z-index:80;background:rgba(15,43,61,.45);display:none;align-items:center;justify-content:center;padding:20px}
-  #mpop.on{display:flex}
-  .mpop-box{background:#fff;border-radius:16px;box-shadow:0 10px 40px rgba(15,43,61,.3);max-width:380px;width:100%;padding:16px 18px;animation:fade .25s ease}
-  .mpop-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-  .mpop-hd h3{font-size:13px;font-weight:900;color:var(--navy)}
-  .mpop-hd button{border:none;background:var(--slate-bg);border-radius:8px;width:28px;height:28px;font-size:15px;color:var(--sub);cursor:pointer}
-  .mpop-note{font-size:10px;color:var(--sub);margin-top:6px;text-align:right}
-  .src-note{margin:10px 0 22px;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--teal);border-radius:10px;background:#fff;color:var(--ink);font-size:12px;font-weight:500;text-align:left;line-height:1.55;overflow-wrap:anywhere}
-  /* 쿠팡 파트너스 배너(2026.09, 운영자 요청) — 검색 결과 카드 안, 맨 아래(.src-note 바로 위)에 삽입.
-     공정거래위원회 추천·보증 심사지침상 경제적 이해관계 고지 문구(coupangDisclosure)를 배너와 항상 함께 붙인다 —
-     배너만 따로 떼어내 쓰면 안 됨(couponBannerHTML() 하나로만 만들어서 실수로 누락되는 걸 방지). */
-  .ad-banner{margin-top:14px;text-align:center}
-  .coupang-ad{display:flex;flex-direction:column;align-items:center;gap:4.5px;margin-top:12.6px;padding:10.8px 9px;border:1.5px dashed var(--teal);border-radius:12px;background:var(--teal-light-soft)}
-  .coupang-ad-title{font-size:12.6px;font-weight:800;color:var(--navy);margin-bottom:2px}
-  .coupang-ad-row{display:flex;gap:5.4px;justify-content:center;flex-wrap:nowrap}
-  .coupang-ad-item{width:93.6px;height:187.2px;overflow:hidden;border-radius:8px;flex:none}
-  .coupang-ad-item iframe{width:120px;height:240px;border:none;transform:scale(.78);transform-origin:top left}
-  .coupang-disclosure{font-size:11.25px;font-weight:800;color:#333;text-align:center;max-width:252px;line-height:1.45}
-
-  .fbar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
-  .fbar-lb{flex:0 0 64px;display:flex;flex-direction:column;gap:1px}
-  .fbar-lb b{font-size:11.5px;color:var(--navy)}
-  .fbar-lb .rng{font-size:9px}
-  .fbar-track{flex:1;background:var(--slate-bg);border-radius:6px;height:15px;overflow:hidden}
-  .fbar-fill{height:100%;border-radius:6px;transition:width .3s ease}
-  .fbar-v{flex:0 0 44px;text-align:right;font-weight:700;font-size:12px;color:var(--navy)}
-
-  /* ── 우클릭/드래그/복사 방지 (입력창은 예외) ── */
-  body{ -webkit-user-select:none; -moz-user-select:none; user-select:none; -webkit-touch-callout:none; }
-  input, textarea, select{ -webkit-user-select:auto; -moz-user-select:auto; user-select:auto; -webkit-touch-callout:default; }
-  img{ -webkit-user-drag:none; user-drag:none; pointer-events:auto; }
-  /* 커스텀 지역 선택 — 네이티브 select 드롭다운은 행 높이를 OS가 그려서 CSS로 못 줄이므로 직접 그린다 */
-  #lawd{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
-  .ls-filters{margin:8px 0 2px;padding:8px 12px 4px;border:1px solid var(--line);border-radius:12px;background:#fff}
-  .ls-row{margin:2px 0 6px}
-  .ls-control{flex:1;min-width:0}
-  .ls-numbers{display:flex;align-items:center;gap:5px;margin-top:3px;color:var(--sub)}
-  .ls-numbers input[type=number]{width:0;min-width:0;flex:1;padding:4px 6px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--teal-dark);font-size:13px;text-align:center;box-sizing:border-box}
-  #searchBox[data-mode="complex"] .ls-numbers,#searchBox[data-mode="subway"] .ls-numbers{display:none}
-  .ls-numbers input:focus{outline:2px solid var(--teal);outline-offset:1px}
-  .ls-numbers span{font-size:10px;white-space:nowrap}
-  #lsFilters{padding:8px 10px}
-  .slider-form-row{display:flex;align-items:center;gap:10px;margin:3px 0;min-height:35px}
-  .slider-form-label{flex:0 0 80px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.35}
-  .slider-form-label span{font-size:11px;color:var(--sub)}
-  .slider-form-label b{font-size:12px;color:var(--teal-dark)}
-  .slider-form-control{flex:1;min-width:0}
-  #lsFilters .ls-row{display:flex;align-items:center;gap:10px;margin:3px 0;min-height:35px}
-  #lsFilters .ls-hd{flex:0 0 80px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.35}
-  #lsFilters .ls-dual{flex:1;min-width:0}
-  #lsFilters #lsPyRow{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-items:stretch}
-  #lsFilters #lsPyRow .ls-hd{width:100%;flex:none;flex-direction:row;justify-content:space-between;align-items:center}
-  #listingPyBandPills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%;min-width:0}
-  #listingPyBandPills button{min-width:0;min-height:34px;padding:5px 3px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:clamp(10px,2.8vw,12px);font-weight:800;line-height:1.2;white-space:nowrap;cursor:pointer;touch-action:manipulation}
-  #listingPyBandPills button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 2px 7px rgba(0,130,138,.16)}
-  #listingPyBandPills button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
-  #lsPyLegacyControls{display:none!important}
-  #lsSubwayPills{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
-  #lsSubwayPills button{padding:5px 2px;font-size:clamp(9px,2.6vw,11px)}
-  #analysisPyFilters .ls-row{display:flex;align-items:center;gap:10px;margin:3px 0;min-height:35px}
-  #analysisPyFilters .ls-hd,.analysis-select-slider .ls-hd{flex:0 0 80px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.35}
-  #analysisPyFilters .ls-dual,.analysis-select-slider .ls-control{flex:1;min-width:0}
-  .analysis-select-slider{display:flex;align-items:center;gap:10px}
-  .analysis-select-slider .ls-numbers{width:100%}
-  .analysis-select-slider input[type=range]{display:block;width:100%;margin:6px 0 2px;accent-color:var(--teal)}
-  .analysis-period-pills-control{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-  .analysis-period-pills-control .ls-hd{width:100%}
-  .analysis-period-pills{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;min-width:0;width:100%}
-  .analysis-period-pill{min-width:0;min-height:34px;padding:5px 7px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:11px;font-weight:800;line-height:1.25;white-space:nowrap;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
-  .analysis-period-pill[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 2px 7px rgba(0,130,138,.18)}
-  .analysis-period-pill:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
-  .analysis-filter-group{margin:8px 0 2px;padding:8px 12px 4px;border:1px solid var(--line);border-radius:12px;background:#fff}
-  .analysis-filter-group.unified>.ls-filters{margin:0;padding:6px 0 8px;border:0;border-radius:0;background:transparent;box-shadow:none}
-  .analysis-filter-group.analysis-period-only>.ls-filters:not(#monthsNSlider){display:none!important}
-  #listingGapInvestmentFilters .slider-form-control .ls-dual{width:100%}
-  #listingGapFilters .listing-gap-pill-group{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:8px}
-  #listingGapFilters .analysis-period-pills{grid-template-columns:repeat(4,minmax(0,1fr))}
-  #listingGapFilters .listing-gap-label{font-size:11px;line-height:1.35;font-weight:700;color:var(--sub)}
-  #listingBudgetFavorites{padding:8px 10px}
-  #listingBudgetFavorites summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--teal-dark)}
-  #listingBudgetFavorites[open] summary{margin-bottom:8px}
-  #listingBudgetFavoriteName{border:1px solid var(--line);border-radius:8px;padding:7px 8px}
-  .rgfavft{flex:0 0 auto;padding:8px 12px 10px;border-top:1px solid var(--line);background:#fff}
-  .rgfavft[hidden]{display:none}
-  .rgfavft>.rgfav-trigger{width:100%;border:1px solid var(--teal);border-radius:999px;padding:8px 12px;background:var(--teal-light-soft);color:var(--teal-dark);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}
-  .rgfav-name-form{display:flex;gap:5px;margin-top:6px}
-  .rgfav-name-form[hidden]{display:none}
-  .rgfav-name-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit;font-size:12px}
-  .rgfav-name-form button{flex:0 0 auto;border:0;border-radius:8px;padding:7px 10px;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
-  .rgfav-name-form .save{background:var(--teal);color:#fff}
-  .rgfav-name-form .cancel{background:var(--slate-bg);color:var(--sub)}
-  .rgfavft-msg{min-height:0;margin-top:4px;color:var(--sub);font-size:10px;text-align:center}
-  .region-favorite-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
-  .region-favorite-pill{display:inline-flex;align-items:center;border:1px solid var(--teal-light);border-radius:999px;background:var(--teal-light-soft);color:var(--teal-dark);font-size:11px;font-weight:800}
-  .region-favorite-pill button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
-  .region-favorite-pill .load{padding:4px 8px}
-  .region-favorite-pill .remove{padding:3px 7px;font-size:13px}
-  #listingOccupancyFilters{padding:7px 10px;margin-top:6px}
-  #listingOccupancyFilters,#listingFloorFilters{margin:0;padding:6px 10px}
-  .listing-choice-field{display:grid;gap:4px}
-  .listing-choice-label{font-size:12px;font-weight:800;color:var(--navy)}
-  .listing-choice-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}
-  .listing-choice-pills button{width:100%;min-width:0;min-height:34px;padding:5px 5px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:11px;font-weight:800;line-height:1.3;text-align:center;white-space:nowrap;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}
-  .listing-choice-pills button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 2px 7px rgba(0,130,138,.18)}
-  .listing-choice-pills button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
-  .listing-choice-pills button:active{transform:scale(.98)}
-  .listing-choice-pills button[hidden]{display:none}
-  #listingTrendDirectionFilters .listing-choice-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex-wrap:nowrap}
-  #listingTrendDirectionFilters .listing-choice-pills button{width:100%;flex:initial}
-  .listing-below-peak-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;margin-top:8px;padding:6px 11px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:12px;font-weight:800;text-align:left;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s}
-  .listing-below-peak-toggle[aria-pressed="true"]{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-dark)}
-  .listing-below-peak-check{display:grid;place-items:center;flex:none;width:20px;height:20px;border:1.5px solid #94A3B8;border-radius:5px;background:#fff;color:#fff;font-size:13px;line-height:1}
-  .listing-below-peak-toggle[aria-pressed="true"] .listing-below-peak-check{border-color:var(--teal);background:var(--teal)}
-  .listing-below-peak-check::after{content:'✓';opacity:0}
-  .listing-below-peak-toggle[aria-pressed="true"] .listing-below-peak-check::after{opacity:1}
-  .listing-below-peak-toggle:hover{border-color:var(--teal)}
-  .listing-below-peak-toggle:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
-  #listingTrendDirectionFilters{display:grid;gap:8px}
-  .ls-hd{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;color:var(--sub)}
-  .ls-hd b{color:var(--teal-dark);font-size:12px}
-  .ls-filters input[type=range]{width:100%;margin:6px 0 2px;accent-color:var(--teal)}
-  .ls-dual{position:relative;height:26px;--lo:0%;--hi:100%}
-  .ls-dual::before{content:'';position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:var(--line)}
-  .ls-dual::after{content:'';position:absolute;left:var(--lo);right:calc(100% - var(--hi));top:12px;height:4px;border-radius:2px;background:var(--teal)}
-  .ls-single-end{display:none;position:absolute;right:0;top:3px;width:20px;height:20px;border:2px solid var(--teal);background:#fff;border-radius:50%;z-index:2;pointer-events:none}
-  .ls-dual.single .ls-single-end{display:block}
-  .ls-dual input[type=range]{position:absolute;left:0;top:0;margin:0;height:26px;background:none;pointer-events:none;-webkit-appearance:none;appearance:none;z-index:1}
-  .ls-dual input[type=range]::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--teal);cursor:pointer}
-  .ls-dual input[type=range]::-moz-range-thumb{pointer-events:auto;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--teal);cursor:pointer}
-  .ls-dual input[type=range]::-webkit-slider-runnable-track{background:none}
-  .ls-dual input[type=range]::-moz-range-track{background:none}
-  /* 세대수는 최소값 하나만 고르면 되는 단일 슬라이더라 ls-dual(두 손잡이)을 안 쓰지만, 브라우저 기본
-     range 외형(둥근 네이티브 손잡이)이 다른 세 슬라이더(연식·변동률·평형)의 커스텀 손잡이·트랙과 달라 보이던
-     문제를 수정 — 같은 트랙·손잡이 모양으로 통일(2026.09 운영자 리포트). --lo 없이 --val(0~현재값)만 채운다. */
-  .ls-single{position:relative;height:26px;--val:0%}
-  .ls-single::before{content:'';position:absolute;left:0;right:0;top:12px;height:4px;border-radius:2px;background:var(--line)}
-  .ls-single::after{content:'';position:absolute;left:0;right:calc(100% - var(--val));top:12px;height:4px;border-radius:2px;background:var(--teal)}
-  .ls-single input[type=range]{position:absolute;left:0;top:0;width:100%;margin:0;height:26px;background:none;-webkit-appearance:none;appearance:none}
-  .ls-single input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:#fff;border:2px solid var(--teal);cursor:pointer}
-  .ls-single input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid var(--teal);cursor:pointer}
-  .ls-single input[type=range]::-webkit-slider-runnable-track{background:none}
-  .ls-single input[type=range]::-moz-range-track{background:none}
-  .rgpick{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;
-    background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:7px 9px;
-    font-family:inherit;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;text-align:left}
-  .rgpick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .rgpick b{flex:0 0 auto;font-size:10px;color:var(--sub)}
-  .pybm-panel{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1.5px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(15,43,61,.14);z-index:50;padding:6px;max-height:260px;overflow-y:auto}
-  .pybm-opt{display:flex;align-items:center;gap:8px;padding:9px 8px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--ink)}
-  .pybm-opt:active{background:var(--slate-bg)}
-  .pybm-opt input{width:16px;height:16px;accent-color:var(--teal)}
-  .pybm-sep{height:1px;background:var(--line);margin:4px 2px}
-  .rgdim{position:fixed;inset:0;background:rgba(15,43,61,.45);z-index:120;display:none}
-  .rgdim.on{display:block}
-  .rgpanel{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:460px;
-    background:#fff;border-radius:16px 16px 0 0;z-index:121;display:none;flex-direction:column;max-height:82vh;overflow:hidden}
-  .rgpanel.on{display:flex}
-  .rghd{flex:0 0 auto;padding:10px 12px 6px;border-bottom:1px solid var(--line)}
-  .rghd h4{margin:0 0 6px;font-size:12.5px;font-weight:800;color:var(--ink)}
-  .rgsearch{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:9px;
-    padding:6px 9px;font-family:inherit;font-size:12px;outline:none}
-  .rgsearch:focus{border-color:var(--teal)}
-  .rgbody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 10px 10px}
-  .rggrp{position:sticky;top:0;background:#fff;color:var(--sub);
-    font-size:10px;font-weight:800;padding:7px 4px 4px;letter-spacing:.3px;z-index:1}
-  /* 칩 그리드: 세로로 쭉 훑는 대신 한 화면에 여러 개가 한꺼번에 보이도록 wrap 배치 (2026.07 개선) — 2026.09
-     지역 UI 전반을 더 조밀하게(글씨·여백 축소, 운영자 요청) */
-  .rggrid{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-  .rgitem{display:inline-flex;align-items:center;gap:3px;
-    padding:5px 9px;font-size:11px;line-height:1.2;color:var(--ink);cursor:pointer;
-    border:1.5px solid var(--line);background:#fff;border-radius:999px;
-    box-sizing:border-box;font-family:inherit;text-align:left;white-space:nowrap}
-  .rgitem:active{background:var(--teal-light-soft)}
-  .rgitem.sel{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:800}
-  .rgitem .tick{flex:0 0 auto;font-size:11px;display:none}
-  .rgitem.sel .tick{display:inline}
-  .rgitem.rgcityall{border-style:dashed;border-color:var(--teal);background:var(--teal-light-soft);color:var(--teal-dark);font-weight:800}
-  .rgitem.rgcityall:active{background:var(--teal-light)}
-  .rgitem.rgstandalonecity{border-color:var(--line)}
-  .rgft{flex:0 0 auto;display:flex;gap:7px;padding:8px 12px;border-top:1px solid var(--line);background:#fff}
-  .rgft button{flex:1;border:0;border-radius:9px;padding:9px;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer}
-  .rgft .ok{background:var(--teal);color:#fff}
-  .rgft .cl{background:var(--slate-bg);color:var(--sub)}
-  /* ── 관심 단지 요약 대시보드 (2026.08) ── */
-  #favDashBtn{display:none;width:100%;box-sizing:border-box;margin:2px 0 8px;padding:9px 10px;
-    border:1.5px dashed var(--teal);border-radius:12px;background:var(--teal-light-soft);
-    color:var(--teal-dark);font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
-  .fdcard{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;
-    background:#fff;cursor:pointer}
-  .fdcard:active{background:var(--teal-light-soft)}
-  .fdcard-hd{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:4px}
-  .fdcard-hd b{font-size:13.5px;color:var(--navy)}
-  .fdcard-hd .lb{font-size:11px;color:var(--sub);white-space:nowrap}
-  .fdcard-skel{height:64px;background:linear-gradient(90deg,var(--slate-bg) 25%,#eef2f6 37%,var(--slate-bg) 63%);
-    background-size:400% 100%;animation:fdshimmer 1.4s ease infinite;border-radius:12px;margin-bottom:8px}
-  @keyframes fdshimmer{0%{background-position:100% 0}100%{background-position:0 0}}
-
-#searchBox[data-mode="listingfavorites"] #optRow,
-#searchBox[data-mode="listingfavorites"] #sliderFilterResetRow,
-#searchBox[data-mode="complex"] #sliderFilterResetRow,
-#searchBox[data-mode="compare"] #sliderFilterResetRow,
-#searchBox[data-mode="listingfavorites"] #regionChips,
-#searchBox[data-mode="listingfavorites"] #favRegions{display:none!important}
-/* 단지 호가와 갈아타기는 같은 단지 검색창을 사용한다. */
-#searchBox[data-individual="true"] > :not(#listingIndividualSearch):not(#listingOccupancyFilters):not(#listingCombinedViews):not(#tabIntro){display:none!important}
-#searchBox[data-individual="true"] ~ #favRegions{display:none!important}
-#listingCombinedViews{display:none;margin-bottom:6px}
-#searchBox[data-mode="listinggap"] #listingCombinedViews,#searchBox[data-moveup-parent="true"] #listingCombinedViews{order:-3}
-#searchBox[data-mode="listinggap"] #listingCombinedViews,#searchBox[data-moveup-parent="true"] #listingCombinedViews{display:flex}
-#searchBox[data-individual="true"][data-listing-view="upgrade"] #listingOccupancyFilters{display:none!important}
-.mup-selection-summary{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:10px 0 14px;padding:12px 14px;border:1px solid #A9DADD;border-left:5px solid var(--teal);border-radius:14px;background:#F0FAFA;color:var(--navy);line-height:1.45}
-.mup-selection-summary span{color:var(--sub);font-size:12px;font-weight:700;white-space:nowrap}
-.mup-selection-summary strong{font-size:14px;font-weight:850}
-.mup-source{position:sticky;top:0;z-index:5;margin:10px -16px 8px;padding:15px 18px;border-radius:16px;background:var(--navy);color:#fff;line-height:1.35;text-align:center;box-shadow:0 2px 6px rgba(15,43,61,.15);scroll-margin-top:0}.mup-source-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-bottom:7px}.mup-source-brand{display:flex;align-items:center;gap:4px;justify-self:start;color:#fff;font-size:13px;font-weight:800;line-height:1.3;white-space:nowrap}
-.mup-source-brand svg{width:12px;height:12px;flex:none}.mup-source-bars{display:flex;align-items:flex-end;gap:2px;height:14px}.mup-source-bars i{display:block;width:3px;border-radius:1px;background:#77c9cf}.mup-source-bars i:nth-child(1){height:6px}.mup-source-bars i:nth-child(2){height:10px}.mup-source-bars i:nth-child(3){height:14px}.mup-source-badge{justify-self:center;padding:6px 13px;border-radius:16px;background:#E0B84D;color:#4A3607;font-size:13px;font-weight:800;white-space:nowrap}.mup-source h2{margin:0;color:#fff;font-size:20px;font-weight:900;line-height:1.25;overflow-wrap:anywhere}.mup-source .meta{margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;color:#82d0d5;font-size:13px;font-weight:800;line-height:1.45;opacity:1}
-.mup-source-ask{color:#fff;font-size:17px;font-weight:900;line-height:1.2;letter-spacing:-.2px}.mup-source .meta strong{color:#fff}
-.mup-source-price-mode{flex-basis:100%;color:#C9E3E8;font-size:10px;font-weight:700}
-.mup-source-conditions{display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;margin-top:8px;color:#D7E8EC;font-size:clamp(9px,2.8vw,11px);font-weight:700;line-height:1.35;white-space:nowrap}
-.mup-source-conditions span{flex:none;padding:0 5px}
-.mup-source-conditions span+span:before{content:'·';margin-right:10px;color:#83D1D2;font-weight:900}
-.mup-source-legend{margin-top:8px}
-.mup-progress b{color:var(--teal-dark);font-size:13px;font-weight:900;font-variant-numeric:tabular-nums}
-.mup-source-loc{margin-top:4px;color:#fff;font-size:12px;font-weight:600;line-height:1.4;opacity:.78}
-.mup-source-size{display:inline-block;padding:3px 8px;border-radius:999px;background:#E8F6F7;color:#0A5A60;font-size:12px;font-weight:900;line-height:1.3;vertical-align:1px}.mup-row{padding:10px 0;border-bottom:1px dashed var(--line)}.mup-row:last-of-type{border-bottom:none}.mup-row .rk{align-items:flex-start;padding:0;border:0}.mup-row .rk .no.top3{background:var(--teal);color:#fff}.mup-row .nm{gap:2px}.mup-row-heading{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}.mup-row-ask{flex:none;margin-left:auto;color:var(--teal-dark);font-size:13px;font-weight:800;white-space:nowrap}.mup-row-name{flex:1;min-width:0;overflow:hidden;color:var(--navy);font-size:12px;font-weight:700;text-overflow:ellipsis}.mup-row-name .nm-title{max-width:100%}.mup-row-size{flex:none;padding:2px 5px;border-radius:999px;background:var(--teal-light-soft);color:#53697F;font-size:10.5px;font-weight:750;white-space:nowrap}.mup-row-region{display:block;margin-top:2px;color:var(--sub);font-size:11px;line-height:1.35}.mup-row-gap{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin:6px 0 0 27px;color:var(--teal-dark);font-size:11px;font-weight:800;line-height:1.4}.mup-gap-lines{display:grid;grid-template-columns:auto auto;column-gap:10px;row-gap:1px;align-items:baseline;min-width:0}.mup-gap-line{display:contents}
-.mup-gap-line em{color:var(--sub);font-style:normal;font-size:10.5px;font-weight:700;white-space:nowrap}
-.mup-gap-line b{color:var(--teal-dark);font-size:13px;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
-.mup-gap-cut{flex:none;padding:4px 8px;border-radius:7px;background:var(--teal-soft);color:var(--teal-dark);font-size:11.5px;font-weight:850;white-space:nowrap}
-.mup-gap-filter{margin:10px 0;padding:9px 12px 7px;border:1px solid var(--line);border-radius:12px;background:#F7FAFC;color:var(--navy)}.mup-gap-filter .ls-hd{font-size:11px}.mup-gap-filter .ls-hd b{font-size:12px}.mup-gap-filter .ls-dual{margin:3px 0}.mup-gap-filter .ls-dual input{width:100%}.mup-gap-filter-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--sub);font-size:10px}.mup-gap-filter-count{font-weight:700}.mup-gap-filter-foot button{padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--sub);font:inherit;font-weight:800;cursor:pointer}
-.mup-gap-chart{margin:8px 0 0 27px}.mup-gap-chart summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:5px 10px;border:1px solid #B8DEE0;border-radius:9px;background:#F2FAFA;color:var(--teal-dark);font-size:11px;font-weight:800;list-style:none;cursor:pointer;touch-action:manipulation}.mup-gap-chart summary::-webkit-details-marker{display:none}.mup-gap-chart summary:after{content:'⌄';font-size:15px;line-height:1;transition:transform .15s}.mup-gap-chart[open] summary:after{transform:rotate(180deg)}.mup-gap-chart summary b{margin-left:auto;color:var(--sub);font-size:10px;font-weight:700;white-space:nowrap}.mup-gap-chart[open] summary b:after{content:'접기'}.mup-gap-chart:not([open]) summary b:after{content:'펼치기'}.mup-gap-chart-body{margin-top:7px;padding:9px 8px 7px;border:1px solid var(--line);border-radius:10px;background:#F8FAFC}.mup-gap-chart-summary{display:grid;gap:3px;margin-bottom:8px;padding:5px 7px;border:1px solid #E0E9EF;border-radius:8px;background:#fff}.mup-gap-chart-summary-row{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0;padding:4px 1px;color:var(--sub);font-size:9.5px;line-height:1.4}.mup-gap-chart-summary-name{min-width:0;overflow:hidden;font-weight:850;text-overflow:ellipsis;white-space:nowrap}.mup-gap-chart-summary-row>span:not(:first-child){min-width:0;white-space:normal}.mup-gap-chart-summary-row b{color:var(--navy);font-weight:850}.mup-gap-chart-summary-row .mup-chart-change.up{color:#D92D2D}.mup-gap-chart-summary-row .mup-chart-change.down{color:#2563D4}.mup-gap-chart-summary-row .mup-chart-change.flat{color:var(--sub)}.mup-gap-chart-body svg{display:block;width:100%;height:auto;overflow:visible}.mup-gap-chart-note{margin:5px 2px 0;color:var(--sub);font-size:9.5px;line-height:1.45}.mup-gap-chart-legend{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:4px 2px 0;color:var(--sub);font-size:9.5px}.mup-gap-chart-legend span{display:inline-flex;align-items:center;gap:4px}.mup-gap-chart-legend i{display:inline-block;width:11px;height:0;border-top:2px solid var(--teal)}.mup-price-point{cursor:pointer;touch-action:manipulation}.mup-price-point:focus{outline:none;stroke:#102B3A;stroke-width:2.5}.mup-price-chart-capture,.mup-price-chart-capture:focus,.mup-price-chart-capture:focus-visible{outline:none!important;-webkit-tap-highlight-color:transparent}
-.mup-panel{margin:16px 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:#fff}.mup-panel-head h3{margin:0;color:var(--navy);font-size:19px}.mup-panel-head p{margin:5px 0 13px;color:var(--sub);font-size:13px;line-height:1.5}.mup-controls{display:flex;flex-direction:column;gap:12px}.mup-controls label,.mup-targets-title{display:block;color:var(--navy);font-size:13px;font-weight:800}.mup-area-control{padding:8px 10px 10px;border:1px solid var(--line);border-radius:12px;background:#fff}.mup-area-control .ls-hd{margin-bottom:7px;font-size:12px}.mup-area-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mup-area-pills button{width:100%;min-width:0;min-height:34px;padding:5px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:11px;font-weight:800;line-height:1.3;text-align:center;white-space:nowrap;cursor:pointer;touch-action:manipulation;transition:background .15s,border-color .15s,color .15s,box-shadow .15s}.mup-area-pills button[aria-pressed="true"]{border-color:var(--teal);background:var(--teal);color:#fff;box-shadow:0 2px 7px rgba(0,130,138,.18)}.mup-area-pills button:focus-visible{outline:2px solid var(--navy);outline-offset:2px}.mup-area-pills button:active{transform:scale(.98)}.mup-targets-title span{margin-left:5px;color:var(--sub);font-size:11px;font-weight:500}.mup-region-select{width:100%;box-sizing:border-box;margin-top:6px}.mup-run{display:flex;align-items:center;justify-content:center;gap:9px;border:1px solid var(--teal);border-radius:10px;padding:9px 12px;background:var(--teal);color:#fff;font:inherit;font-weight:800;cursor:pointer}.mup-run-status{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(0,65,70,.3);color:#fff;font-size:.78em;font-weight:900;line-height:1.2;white-space:nowrap}.mup-run-status[hidden]{display:none}.mup-run-status:before{content:"";width:8px;height:8px;border:2px solid rgba(255,255,255,.5);border-top-color:#fff;border-radius:50%;animation:mup-spin .7s linear infinite}@keyframes mup-spin{to{transform:rotate(360deg)}}.mup-region-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.mup-region-chip{display:inline-flex;align-items:center;gap:4px;padding:3px 6px 3px 9px;border:1px solid #B9E4E6;border-radius:999px;background:var(--teal-soft);color:var(--teal-dark);font-size:11px;font-weight:700}.mup-region-chip button{border:0;background:none;color:#00565C;font:inherit;font-size:13px;line-height:1;padding:0 2px;cursor:pointer}.mup-run{width:100%;margin-top:13px}.mup-run:disabled{opacity:.75;cursor:wait}.mup-empty{padding:22px 12px;text-align:center;color:var(--sub);line-height:1.7}.mup-method{margin:12px 0 0;padding:13px;border:1px solid #C9E5E7;border-radius:14px;background:#F2FAFA;color:#334E5E;font-size:12px;line-height:1.55}.mup-method h4{display:flex;align-items:center;gap:7px;margin:0 0 9px;padding-bottom:8px;border-bottom:1px solid #D5EAEB;color:var(--navy);font-size:14px;font-weight:900}.mup-method h4:before{content:"";width:4px;height:17px;border-radius:4px;background:var(--teal)}.mup-method ul{display:grid;gap:7px;margin:0;padding:0;list-style:none}.mup-method li{display:grid;gap:4px;padding:9px 10px;border:1px solid #E0EAEE;border-radius:10px;background:#fff}.mup-method li b{width:max-content;padding:2px 7px;border-radius:999px;background:#E4F4F4;color:var(--teal-dark);font-size:11px;font-weight:900}.mup-method li span{min-width:0;color:#40566A;font-size:12px;line-height:1.55}@media(max-width:560px){.mup-panel{padding:13px}.mup-source{margin:10px -13px 8px;padding:15px 14px}.mup-method{padding:11px}.mup-method li{padding:8px 9px}}
-.mup-region-favorites{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:7px}
-.mup-region-favorites-label{width:100%;color:var(--sub);font-size:11px;font-weight:700}
-.mup-region-favorite{display:inline-flex;align-items:center;border:1px solid var(--teal-light);border-radius:999px;background:var(--teal-light-soft);color:var(--teal-dark);font-size:11px;font-weight:800}
-.mup-region-favorite button{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
-.mup-region-favorite .load{padding:4px 8px}
-.mup-region-favorite .remove{padding:3px 7px;font-size:13px}
-.mup-sell-price{margin-top:9px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:#F8FAFC}
-.mup-sell-price .ls-hd{margin-bottom:6px}
-.mup-sell-options{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.mup-sell-options label{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--navy);font-size:11px;font-weight:750;cursor:pointer}
-.mup-sell-options input[type=radio]{margin:0;accent-color:var(--teal)}
-.mup-sell-options label b{color:var(--teal-dark)}
-.mup-sell-custom-row{display:flex;gap:6px;width:100%;margin-top:2px}
-.mup-sell-custom{flex:1;min-width:0;box-sizing:border-box;padding:8px 10px;border:1px solid var(--teal-light);border-radius:9px;background:#fff;color:var(--navy);font:inherit;font-size:13px;font-weight:700}
-.mup-sell-custom[hidden]{display:none}
-.mup-sell-save{flex:0 0 auto;padding:7px 12px;border:0;border-radius:9px;background:var(--teal);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
-.mup-sell-save[hidden]{display:none}
-.mup-sell-save-status{width:100%;min-height:0;color:var(--sub);font-size:10px}.mup-sell-save-status:empty{display:none}
-</style>
+<link rel="stylesheet" href="/assets/analysis.css">
 <!-- Google AdSense(2026.09) — 사이트 연결·자동 광고용 코드. 광고 표시 여부·위치는 애드센스 관리 화면(광고 → 자동 광고)에서 켜고 끈다. -->
 <script>const ADSENSE_ENABLED=false; if(ADSENSE_ENABLED && document.documentElement.classList.contains('analysis-menu')){const adScript=document.createElement('script');adScript.async=true;adScript.crossOrigin='anonymous';adScript.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8856204814619199';document.head.appendChild(adScript);}</script>
+<script src="/assets/listing-requests.js"></script>
 <script src="/assets/subscriber-session.js?v=1"></script>
-<script src="/shared/complex-identity.js?v=1"></script>
+<script src="/assets/trade-feed.js"></script>
+<script src="/shared/complex-identity.js?v=2"></script>
 <script src="/shared/metro-tile-map.js"></script>
 <link rel="stylesheet" href="/assets/page-header.css">
 </head>
@@ -927,6 +217,7 @@ try {
       };
       // 구독 만료·해지·코드 재발급이 서버에서 확인되면 이미 열려 있는 페이지에서도 즉시 잠근다(2026.09).
       deactivate = () => {
+        if(verified && typeof clearPrivateListingResults==='function')clearPrivateListingResults();
         verified = false; master = false;
         if(typeof syncListingSearchTrialBadge==='function')syncListingSearchTrialBadge(true);
         if(typeof updateListingComplexSearchHelp==='function')updateListingComplexSearchHelp(true);
@@ -935,9 +226,7 @@ try {
         if(issueGroup) issueGroup.style.display='';
         subTabs.forEach(t => { t.style.display = 'none'; t.classList.remove('on'); });
         if(privateTabsGroup){privateTabsGroup.style.display='none';privateTabsGroup.open=false;}
-        if(typeof lastData==='object'&&lastData&&isListingMode(lastData.mode)){lastData=null;const result=document.getElementById('result');if(result){result.replaceChildren();result.classList.remove('on');}}
-        if (typeof listingMem === 'object') Object.keys(listingMem).forEach(k => { delete listingMem[k]; });
-        if (typeof listingHistoryMem === 'object') Object.keys(listingHistoryMem).forEach(k => { delete listingHistoryMem[k]; });
+        if(typeof lastData==='object'&&lastData&&(isListingMode(lastData.mode)||needsSubscriberSession(lastData.mode))){lastData=null;const result=document.getElementById('result');if(result){result.replaceChildren();result.classList.remove('on');}}
       };
       const checkSession = async () => {
         try {
@@ -1089,9 +378,6 @@ try {
     const SUBSCRIBER_APPLY_LINK = '<a href="./apply.html" style="color:inherit;font-weight:800;text-decoration:underline">이용 신청 · 코드 입력 →</a>';
     const MASTER_REQUIRED_MSG = '운영자 마스터 로그인 후 이용할 수 있는 탭입니다.';
     const SUBSCRIBER_ENDED_MSG = `실매물 탭 이용 기간이 끝났거나 접근 코드가 해지되었습니다. ${SUBSCRIBER_APPLY_LINK}`;
-    function askSubscriberApply(){
-      if (confirm('실매물 탭 이용 신청이 필요합니다.\n신청 페이지로 이동할까요? (접근 코드가 있으면 거기서 입력할 수 있어요)')) location.href = './apply.html';
-    }
   </script>
   <header>
     <a class="analysis-back" href="/" onclick="return handleAnalysisBack(event)" aria-label="뒤로가기" title="뒤로가기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg></a>
@@ -1583,6 +869,7 @@ try {
   document.addEventListener('selectstart', e => { if(!isFormEl(e.target)) e.preventDefault(); });
 })();
 </script>
+<script src="/assets/listing-upgrade.js"></script>
 <script>
 const REGIONS = [
   ['서울', [['강남구','11680'],['강동구','11740'],['강북구','11305'],['강서구','11500'],['관악구','11620'],['광진구','11215'],['구로구','11530'],['금천구','11545'],['노원구','11350'],['도봉구','11320'],['동대문구','11230'],['동작구','11590'],['마포구','11440'],['서대문구','11410'],['서초구','11650'],['성동구','11200'],['성북구','11290'],['송파구','11710'],['양천구','11470'],['영등포구','11560'],['용산구','11170'],['은평구','11380'],['종로구','11110'],['중구','11140'],['중랑구','11260']]],
@@ -2341,7 +1628,6 @@ function deleteListingBudgetRegionFavorite(index){
   const items=getListingBudgetRegionFavorites(),favorite=items[index];if(!favorite)return;items.splice(index,1);
   try{localStorage.setItem(LISTING_BUDGET_REGION_FAVORITES_KEY,JSON.stringify(items));renderRegionChips();}catch{}
 }
-function isCurrentListingBudgetRegionFavorite(){const key=listingBudgetRegionFavoriteKey(regionSel);return !!key&&getListingBudgetRegionFavorites().some(x=>listingBudgetRegionFavoriteKey(x.regions)===key);}
 function toggleFavRegion(){
   if(mode==='listingbudget'&&!isIndividualListing()){saveListingBudgetRegionFavorite();return;}
   // 지역 랭킹에서 칩(복수 선택)이 쌓여 있으면 그 조합 전체를 즐겨찾기 대상으로 삼는다.
@@ -2891,6 +2177,7 @@ function setNewDealsPyBand(band){
   if(mode==='newdeals'&&lastData?.mode==='newdeals'){
     molitPageCounts.delete(lastData);
     renderNewDeals(lastData);
+    attachHHCountsAsync(lastData,searchToken,sel.value);
   }
 }
 function setResultPyBand(band){
@@ -4056,7 +3343,7 @@ async function fetchChunksLimited(chunks, fetchFn, lawd){
   return results;
 }
 
-async function ensureMonths(lawd, n, refreshLatest=false){
+async function ensureMonths(lawd, n, refreshLatest=false, strict=false){
   lsLoad(lawd);
   const yms = lastMonthsYm(n);
   const cache = monthCache[lawd] = monthCache[lawd] || {};
@@ -4085,6 +3372,8 @@ async function ensureMonths(lawd, n, refreshLatest=false){
       applyMonthResults(cache, chunk, items, now);
     }
     lsSave(lawd);
+    if(strict && (settled.length!==chunks.length || settled.some(x=>!x.items||x.items.failedMonths.length)))
+      throw Error('일부 월의 거래 자료를 확인하지 못했습니다. 잠시 후 다시 조회해 주세요.');
   }
   return yms.flatMap(ym => cache[ym] ? cache[ym].items : []);
 }
@@ -4138,7 +3427,7 @@ async function postFetchP(lawd, yms){
   if (!Array.isArray(d.items) || !Array.isArray(d.failedMonths)) throw new Error('월별 응답 형식 오류');
   return { items: d.items, failedMonths: d.failedMonths };
 }
-async function ensureMonthsP(lawd, n, refreshLatest=false){
+async function ensureMonthsP(lawd, n, refreshLatest=false, strict=false){
   lsLoadP(lawd);
   const yms = lastMonthsYm(n);
   const cache = monthCacheP[lawd] = monthCacheP[lawd] || {};
@@ -4162,6 +3451,8 @@ async function ensureMonthsP(lawd, n, refreshLatest=false){
       applyMonthResults(cache, chunk, items, now);
     }
     lsSaveP(lawd);
+    if(strict && (settled.length!==chunks.length || settled.some(x=>!x.items||x.items.failedMonths.length)))
+      throw Error('일부 월의 거래 자료를 확인하지 못했습니다. 잠시 후 다시 조회해 주세요.');
   }
   return yms.flatMap(ym => cache[ym] ? cache[ym].items : []);
 }
@@ -4385,7 +3676,7 @@ function isNewlyCollectedDeal(t, days=7, now=Date.now()){
 }
 function collectedDayKST(value){
   const time=typeof value==='number'?value:Date.parse(value||'');
-  return Number.isFinite(time)?new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(time):'';
+  return Number.isFinite(time)?new Date(time+32400000).toISOString().slice(0,10):'';
 }
 function analyzeNewDeals(all, now=Date.now()){
   const today=collectedDayKST(now), groups=new Map();
@@ -4891,12 +4182,21 @@ function representativePy(trades){
 // 짧은 검색어가 여러 실거래 등록명에 걸릴 때도 선택지는 네이버 단지명으로 보여준다.
 // 같은 네이버 단지로 묶이는 등록명은 하나로 합치고, 서로 다른 법정동의 동명 단지만 동을 표시한다.
 function complexSuggestionNames(all, candidates, lawd){
-  const choices = candidates.flatMap(candidate=>{
-    const dongChoice = candidate.match(/^(.*) \[([^\]]+)\]$/);
-    const apt = dongChoice ? dongChoice[1] : candidate;
-    const rows = all.filter(t=>t.apt===apt && (!dongChoice || t.umd===dongChoice[2]));
-    return rows.length ? rows.map(t=>({ name:naverNameOf(lawd, t.apt, t.umd) || t.apt, umd:t.umd }))
-      : [{ name:candidate, umd:'' }];
+  // 후보 단지의 법정동만 거래 순서대로 모아 동일 단지·동의 반복 변환을 피한다.
+  const byApt = new Map();
+  const parsed = candidates.map(candidate=>{
+    const match = candidate.match(/^(.*) \[([^\]]+)\]$/);
+    const apt = match ? match[1] : candidate;
+    if(!byApt.has(apt)) byApt.set(apt, new Set());
+    return {candidate, apt, dong:match?.[2]};
+  });
+  if(!parsed.length) return [];
+  for(const t of all) byApt.get(t.apt)?.add(t.umd);
+  const choices = parsed.flatMap(({candidate, apt, dong})=>{
+    const available = byApt.get(apt);
+    const dongs = dong ? (available.has(dong) ? [dong] : []) : [...available];
+    return dongs.length ? dongs.map(umd=>({name:naverNameOf(lawd, apt, umd) || apt, umd}))
+      : [{name:candidate, umd:''}];
   });
   const dongsByName = new Map();
   choices.forEach(({name, umd})=>{
@@ -5924,7 +5224,6 @@ function hdTop(badgeLabel, subscriberOnly, badgeClass){
   </div>`;
 }
 // 결과 목록의 구분선은 브랜드 문구 없이 표시한다.
-function rkWatermarkHTML(){ return ''; }
 function rkSep(i, len){ return ''; }
 function uvBrandSep(){
   return '<div style="border-top:1px dashed var(--teal-light)"></div>';
@@ -6626,22 +5925,7 @@ function renderSubway(d){
 // KB 면적 목록에 타입이 없고 최근 3년 거래가 1건뿐인 것으로 확인된 특이 거래.
 // 공용 매매·분양권 병합 단계에서 제외해 각 분석/랭킹 탭에 함께 반영한다.
 function isKnownExceptionalPresaleTrade(t,lawd){
-  const name=String(t?.apt||'').replace(/\s/g,'');
-  const day=String(t?.d||'').padStart(2,'0');
-  const exceptional=[
-    // KB 전용면적 목록에 없는 단일 거래로 확인된 입주권·특이 면적 거래.
-    ['잠실래미안아이파크','신천동','202506','27',56.0736,19.2,1,'입주권'],
-    ['광명자이더샵포레나','광명동','202511','14',29.8504,4.5,0,'입주권'],
-    [['광주송정중흥S-클래스파크뷰','송정중흥S-클래스파크뷰'],'송정동','202408','16',51.767,4.4,0,''],
-    ['두산위브더제니스센트럴여의','숭의동','202407','22',97.02,3.9,0,'입주권'],
-    ['부평역해링턴플레이스','부평동','202409','10',44.226,2.9,0,''],
-  ];
-  const canonicalName=aptsumComplexIdentity.canonical(t?.apt,t?.umd,NAVER_NAMES[lawd]||{},lawd).replace(/\s/g,'');
-  return exceptional.some(([apt,umd,ym,d,area,amount,direct,ownership])=>
-    (Array.isArray(apt)?apt.includes(canonicalName)||apt.includes(name):canonicalName===apt)&&
-    t?.umd===umd&&t?.ym===ym&&day===d&&Math.abs(Number(t?.area)-area)<0.0001&&
-    Number(t?.amt)===amount&&Number(t?.direct)===direct&&(t?.ownership||t?.kind||'')===ownership
-  );
+  return aptsumComplexIdentity.isKnownExceptionalPresaleTrade(t,lawd,NAVER_NAMES[lawd]||{});
 }
 // 랭킹류(지역/거래량/등락/저평가) 공용: 매매 데이터에 분양권을 이름 정규화해서 합친다.
 // 표기(띄어쓰기 등)만 다른 같은 단지가 별개 항목으로 갈라지지 않도록 정규화 —
@@ -6881,7 +6165,11 @@ async function runSearch(opts){
 
   try{
     // 결과 목록에 네이버 단지명을 표시하려면 매핑표가 먼저 있어야 한다(aptLabel) — 지역별 작은 정적 파일
-    await Promise.all((allScope ? multiTargets.map(t=>t.lawd) : [lawd]).map(ensureNaverNames));
+    const strictTrades=mode==='newdeals'||mode==='newhigh';
+    const feedPromise=allScope && multiTargets.length>=3 && strictTrades && (mode==='newdeals'||!buildYearLabel())
+      ?loadTradeFeed(mode,multiTargets,REGIONS,searchAbortController?.signal):null;
+    const [feed]=await Promise.all([feedPromise,Promise.all((allScope?multiTargets.map(t=>t.lawd):[lawd]).map(ensureNaverNames))]);
+    if(myToken!==searchToken)return;
     const months = lastMonthsYm(neededMN); // 분석 창(윈도우) 계산용 — effMN치로 받아온 원본 중 이 개월들만 실제 분석에 사용
     const neededSet = new Set(months);
     const floorF = arr => fM ? arr.filter(t=>parseInt(t.floor,10)>=fM) : arr;
@@ -6895,11 +6183,12 @@ async function runSearch(opts){
       // 시·도 전체 통합 조회: 브라우저·서버 양쪽 부하를 감안해 한 번에 6개 지역씩 끊어서 조회한다
       // (25~39개를 동시에 던지면 모바일에서 일부 요청이 타임아웃되거나 순서가 크게 밀림)
       const targets = multiTargets;
-      const merged = [];
+      const merged = feed?.rows||[];
+      if(feed)for(const [key,value] of feed.households)hhMem[key]=value;
       const mergedRent = []; // jeonseupdown·jeonselongtermrise에서만 채움(전세가율 추세 탭은 2026.09 삭제)(그 외 탭은 전세 조회 자체를 안 해서 항상 빈 배열)
       const failed = [];
       const CHUNK = 6;
-      for(let i=0;i<targets.length;i+=CHUNK){
+      for(let i=0;!feed&&i<targets.length;i+=CHUNK){
         if(myToken!==searchToken)return;
         const part = targets.slice(i, i+CHUNK);
         showLookupProgress(i,targets.length);
@@ -6907,8 +6196,8 @@ async function runSearch(opts){
         // 존재할 수 있어, 전체를 한꺼번에 정규화하면 서로 다른 구의 단지가 잘못 합쳐질 수 있음)
         const needsRent = mode==='jeonselongtermrise'||mode==='complex'||mode==='gap';
         const gotTriples = await Promise.all(part.map(t => Promise.all([
-          ensureMonths(t.lawd, mode==='newdeals'?4:effMN, mode==='newdeals').catch(()=>{ failed.push(t.name); return []; }),
-          ensureMonthsP(t.lawd, mode==='newdeals'?4:effMN, mode==='newdeals').catch(()=>[]),
+          ensureMonths(t.lawd, mode==='newdeals'?4:effMN, mode==='newdeals',strictTrades).catch(err=>{ if(strictTrades)throw err; failed.push(t.name); return []; }),
+          ensureMonthsP(t.lawd, mode==='newdeals'?4:effMN, mode==='newdeals',strictTrades).catch(err=>{if(strictTrades)throw err;return [];}),
           needsRent ? ensureMonthsJ(t.lawd, effMN).catch(()=>[]) : Promise.resolve([]),
         ])));
         if(myToken===searchToken)showLookupProgress(Math.min(i+CHUNK,targets.length),targets.length);
@@ -6922,14 +6211,14 @@ async function runSearch(opts){
           for(const t of rentArr) mergedRent.push({ ...t, gu: guName, lawd: guLawd });
         });
       }
-      if(mode==='newdeals'){
+      if(!feed&&mode==='newdeals'){
         const today=collectedDayKST(Date.now());
         const candidateTargets=targets.filter(t=>merged.some(x=>x.lawd===t.lawd&&collectedDayKST(x.firstSeenAt)===today));
         for(let i=0;i<candidateTargets.length;i+=CHUNK){
           if(myToken!==searchToken)return;
           const part=candidateTargets.slice(i,i+CHUNK);
           const histories=await Promise.all(part.map(t=>Promise.all([
-            ensureMonths(t.lawd,73),ensureMonthsP(t.lawd,73).catch(()=>[])
+            ensureMonths(t.lawd,73,false,true),ensureMonthsP(t.lawd,73,false,true)
           ])));
           histories.forEach(([sale,presale],k)=>{
             const target=part[k];
@@ -7074,8 +6363,8 @@ async function runSearch(opts){
       // 단지 분석은 먼저 매매·분양권으로 화면을 구성하고, 전세는 결과 표시 뒤 백그라운드에서 채운다.
       // 매매 자료가 없는 전세 전용 단지만 예외로 전세 조회까지 기다려 검색 가능 여부를 판단한다.
       let [raw, rawPFetched, rawJFetched] = await Promise.all([
-        ensureMonths(lawd, mode==='newdeals'?4:effMN, mode==='newdeals'),
-        ensureMonthsP(lawd, mode==='newdeals'?4:effMN, mode==='newdeals').catch(()=>[]),
+        ensureMonths(lawd, mode==='newdeals'?4:effMN, mode==='newdeals',strictTrades),
+        ensureMonthsP(lawd, mode==='newdeals'?4:effMN, mode==='newdeals',strictTrades).catch(err=>{if(strictTrades)throw err;return [];}),
         (mode==='gap'||mode==='jeonselongtermrise') ? ensureMonthsJ(lawd, effMN).catch(()=>[]) : Promise.resolve([]),
       ]);
       rawP = rawPFetched;
@@ -7087,7 +6376,7 @@ async function runSearch(opts){
       let rawMerged = raw;
       rawMerged = mergeTradeAndPresaleForRanking(raw,rawP,lawd);
       if(mode==='newdeals'&&rawMerged.some(t=>collectedDayKST(t.firstSeenAt)===collectedDayKST(Date.now()))){
-        [raw,rawP]=await Promise.all([ensureMonths(lawd,73),ensureMonthsP(lawd,73).catch(()=>[])]);
+        [raw,rawP]=await Promise.all([ensureMonths(lawd,73,false,true),ensureMonthsP(lawd,73,false,true)]);
         raw=unifyNaverSplit(raw,lawd);rawP=unifyNaverSplit(rawP,lawd);
         rawMerged=mergeTradeAndPresaleForRanking(raw,rawP,lawd);
       }
@@ -7415,25 +6704,25 @@ async function attachHHCountsAsync(d, myToken, lawd){
       if(myToken===searchToken) renderVolume(d);
     } else if(d.mode==='newdeals'){
       const byLawd={};
-      (d.newDeals||[]).forEach(x=>{const lw=x.lawd||lawd;(byLawd[lw] ||= []).push(x);});
+      (d.newDeals||[]).slice(0,molitPageCounts.get(d)||100).forEach(x=>{const lw=x.lawd||lawd;(byLawd[lw] ||= []).push(x);});
       await Promise.all(Object.entries(byLawd).map(async([lw,list])=>{
         const names=[...new Set(list.map(x=>x.apt))];
         const umds=Object.fromEntries(list.map(x=>[x.apt,x.umd||'']));
         const map=await fetchHHCntBatch(lw,names,umds);
         list.forEach(x=>{x.hh=map[x.apt]||null;});
       }));
-      if(myToken===searchToken)renderNewDeals(d);
+      if(myToken===searchToken&&lastData===d)renderNewDeals(d);
     } else if(d.mode==='newhigh'){
       if(d.newHigh && d.newHigh.length){
         // 지역 복수선택 시 항목마다 실제 소속 구가 다를 수 있으므로 구별로 그룹핑해서 조회(2026.07 신고가 지역 복수선택 추가)
         const byLawd = {};
-        d.newHigh.forEach(x=>{ const lw = x.lawd || lawd; (byLawd[lw] ||= []).push(x); });
+        d.newHigh.slice(0,molitPageCounts.get(d)||100).forEach(x=>{ const lw = x.lawd || lawd; (byLawd[lw] ||= []).push(x); });
         await Promise.all(Object.entries(byLawd).map(async ([lw, list])=>{
           const map = await fetchHHCntBatch(lw, list.map(x=>x.apt));
           list.forEach(x=>{ x.hh = map[x.apt] || null; });
         }));
       }
-      if(myToken===searchToken) renderNewHigh(d);
+      if(myToken===searchToken&&lastData===d) renderNewHigh(d);
     } else if(d.mode==='newlow'){
       // 신저가는 300세대 필터 적용을 위해 search() 단계에서 이미 세대수를 조회·부착해뒀으므로(위 참고) 여기선 재조회 불필요
     } else if(d.mode==='pyprice'){
@@ -9043,30 +8332,6 @@ function multiChartClick(e){
   if(curMultiChart.pinned<0){ multiChartHoverEnd(); return; }
   multiChartHoverAt(e);
 }
-function compareOneYearAverageGap(series){
-  if(series.length!==2||series.some(item=>!Array.isArray(item.monthly)||item.monthly.length<2))return null;
-  const monthIndex=value=>{
-    const text=String(value||'');
-    let match=text.match(/^(\d{4})(\d{2})$/);
-    if(match)return Number(match[1])*12+Number(match[2])-1;
-    match=text.match(/^(\d{2}|\d{4})[./-](\d{2})$/);
-    if(!match)return null;
-    const year=Number(match[1]);
-    return (match[1].length===2?2000+year:year)*12+Number(match[2])-1;
-  };
-  const byMonth=series.map(item=>new Map(item.monthly.flatMap(point=>{
-    const month=monthIndex(point.ym),avg=Number(point.avg);
-    return month!==null&&Number.isFinite(avg)?[[month,avg]]:[];
-  })));
-  const latest=Math.max(...byMonth.flatMap(map=>[...map.keys()]));
-  if(!Number.isFinite(latest))return null;
-  const gaps=[];
-  for(let month=latest-11;month<=latest;month++){
-    const a=byMonth[0].get(month),b=byMonth[1].get(month);
-    if(Number.isFinite(a)&&Number.isFinite(b))gaps.push(Math.abs(a-b));
-  }
-  return gaps.length===12?gaps.reduce((sum,gap)=>sum+gap,0)/gaps.length:null;
-}
 function chartMulti(series){
   // series: [{label,color,monthly:[{ym,avg}]}]
   const act = series.filter(s=>s.monthly.length>=2);
@@ -9356,6 +8621,8 @@ function appendMolitMore(d){
   button.onclick=()=>{
     molitPageCounts.set(page.source,page.count+100);
     page.render(page.source);
+    if(page.source.mode==='newhigh'||page.source.mode==='newdeals')
+      attachHHCountsAsync(page.source,searchToken,sel.value);
   };
   document.getElementById('result').appendChild(button);
 }
@@ -10073,9 +9340,7 @@ function renderPeak(d){
 // 그대로 따르되, 최근 쪽을 실매물 최저 호가로 바꾼 것. 데이터는 운영자가 stats.html에서 올린 네이버 실매물
 // 엑셀의 요약본(단지ID+전용면적 단위: peak=실거래최고가, ask=입주가능 & 중층·고층 매물 중 최저 호가)이며, 구독 세션이
 // 확인된 요청에만 /api/listings가 내려준다(엑셀 원본·요약 모두 GitHub에 올리지 않음).
-const listingMem = {}; // lawd → {asOf, items} (세션 내 메모리 캐시 — 구독 전용 데이터라 localStorage엔 안 남김)
 let listingTrendUploadId = "";
-const listingHistoryMem = {}; // lawd → 업로드별 요약본. 브라우저 저장소에는 남기지 않는다.
 function listingFavoriteRows(f,items){
   const norm=n=>String(n||'').normalize('NFKC').replace(/\s/g,'').replace(/아파트$/,'');
   const names=new Set([norm(f.name)]);
@@ -10115,7 +9380,7 @@ async function searchListingFavorites(myToken){
         const prev=previous?.items?.find(y=>String(y.nid)===String(x.nid)&&y.ex===x.ex);
         return {...x,previousAsk:prev?.ask>0?prev.ask:null,previousDate:previous?.asOf};
       });
-      return {...f,rows,asOf:pack.current.asOf,status:matched.ambiguous?'ambiguous':rows.length?'ok':'missing'};
+      return {...f,rows,asOf:pack.current.asOf,uploadedAt:pack.current.uploadedAt,status:matched.ambiguous?'ambiguous':rows.length?'ok':'missing'};
     });
     lastData={mode:'listingfavorites',cards};renderListingFavorites(lastData);pushView();
   }catch(err){
@@ -10126,7 +9391,7 @@ async function searchListingFavorites(myToken){
 }
 function renderListingFavorites(d){
   const messages={locked:'이 지역은 실매물 이용권이 필요합니다.',failed:'자료를 불러오지 못했습니다. 다시 조회해 주세요.',missing:'매물 정보 없음',ambiguous:'동일한 이름의 단지가 여러 개여서 자동 연결하지 않았습니다.'};
-  const cards=d.cards.map(f=>`<div class="card"><div class="card-hd"><h2>${esc(complexDisplayName(f.lawd,f.name))}</h2><div class="meta">${esc(f.label||'')} ${f.asOf?' · 기준일 '+esc(f.asOf):''}</div></div><div class="sec">${f.status==='ok'?f.rows.map(x=>{
+  const cards=d.cards.map(f=>`<div class="card"><div class="card-hd"><h2>${esc(complexDisplayName(f.lawd,f.name))}</h2><div class="meta">${esc(f.label||'')} ${f.asOf?' · '+listingFreshness(f.asOf,f.uploadedAt):''}</div></div><div class="sec">${f.status==='ok'?f.rows.map(x=>{
     const change=x.previousAsk!==null?(x.ask-x.previousAsk):null;
     const pct=change!==null?Math.abs(change)/x.previousAsk*100:null;
     const delta=change===null?'이전 기록 없음':pct>=30-1e-9?'변동률 30% 이상 · 변동 표시 제외':change===0?'변동 없음':`${change>0?'▲':'▼'} ${Math.abs(change).toFixed(2)}억 (${pct.toFixed(1)}%)`;
@@ -10161,7 +9426,6 @@ let listingGapInvestmentMaxCap=30;
 function listingGapInvestmentBandOf(gap){return gap<1?'under1':gap>=10?'10+':String(Math.floor(gap));}
 function listingGapInvestmentBandLabel(v){return LISTING_GAP_BANDS.find(b=>b.v===v)?.l||'전체';}
 function listingGapInvestmentValues(){const b=LISTING_GAP_BANDS.find(x=>x.v===listingGapInvestmentBand);if(b)return {min:b.lo,max:b.hi,band:b.v};const min=+document.getElementById('listingGapInvestmentMin').value,max=+document.getElementById('listingGapInvestmentMax').value;return {min,max:max>=listingGapInvestmentMaxCap-1e-9?Infinity:max,band:null};}
-function listingGapInvestmentText(v=listingGapInvestmentValues()){return v.band?listingGapInvestmentBandLabel(v.band):'전체';}
 function listingGapInvestmentSync(){const v=listingGapInvestmentValues();document.getElementById('listingGapInvestmentTxt').textContent=v.band?listingGapInvestmentBandLabel(v.band):(v.min===0&&v.max===Infinity?'전체':`${v.min.toFixed(1)}~${v.max===Infinity?listingGapInvestmentMaxCap.toFixed(1):v.max.toFixed(1)}억`);const lo=document.getElementById('listingGapInvestmentMin'),hi=document.getElementById('listingGapInvestmentMax');if(v.band){lo.value=v.min;hi.value=v.max===Infinity?listingGapInvestmentMaxCap:v.max;}document.getElementById('listingGapInvestmentMinNumber').value=lo.value;document.getElementById('listingGapInvestmentMaxNumber').value=hi.value;const dual=document.getElementById('listingGapInvestmentDual'),pct=n=>listingGapInvestmentMaxCap?Math.max(0,Math.min(100,n/listingGapInvestmentMaxCap*100)):0;dual.style.setProperty('--lo',pct(+lo.value)+'%');dual.style.setProperty('--hi',pct(+hi.value)+'%');}
 function listingGapInvestmentSetMax(rows){
   const gaps=(rows||[]).map(x=>Number(x.ask)-Number(x.rentMean)).filter(x=>Number.isFinite(x)&&x>=0);
@@ -10214,28 +9478,36 @@ function listingOccupancyApply(){
   if(typeof syncListingGapInvestmentFilter==='function')syncListingGapInvestmentFilter();
   if(typeof mode!=='undefined'&&mode==='listingbudget'&&!isIndividualListing()&&previousData?.mode==='listingbudget')listingGapInvestmentSetMax(previousData.gapRows||previousData.rows||[]);
 }
+function clearPrivateListingResults(){
+  listingRequests.clear();
+  // 브라우저 뒤로가기의 인덱스는 유지하고 권한이 필요한 결과만 비운다.
+  const restricted=view=>[view?.data?.mode,view?.inputs?.mode].some(m=>m&&(isListingMode(m)||needsSubscriberSession(m)));
+  for(const view of viewStack)if(restricted(view))view.data=null;
+  if(restricted(pendingReturnView))pendingReturnView=null;
+  for(const key of [NATIVE_REGION_CONTEXT,NATIVE_REGION_RESULT]){
+    try{if(restricted(readNativeRegion(key)))sessionStorage.removeItem(key);}catch{}
+  }
+  listingUpgradeResultData=null;
+  listingNameSelected=null;
+  listingNameChoices=[];
+  if(isListingMode(mode)||needsSubscriberSession(mode)){
+    searchToken++;
+    searchAbortController?.abort();
+  }
+}
 function enforceListingTrialLawd(lawd){if(isListingTrial()&&!listingTrialAllows(lawd))throw Object.assign(new Error(`무료 체험은 ${currentListingTrialLabel()}만 조회할 수 있습니다.`),{auth:true});}
 async function fetchListings(lawd,complex=null,options={}){
   enforceListingTrialLawd(lawd);
-  const occupancy=options.occupancy||listingOccupancy(),floorScope=options.floorScope||listingFloor(),key=`${lawd}:${occupancy}:${floorScope}`;
-  if(listingMem[key]&&!complex) return listingMem[key];
+  const occupancy=options.occupancy||listingOccupancy(),floorScope=options.floorScope||listingFloor();
   const params=new URLSearchParams({lawd,occupancy,floorScope});
   if(complex){params.set('nid',String(complex.nid||''));params.set('umd',String(complex.umd||''));}
-  const r = await fetch(`/api/listings?${params}`, { credentials:'same-origin', cache:'no-store', signal:typeof searchAbortController==='undefined'?undefined:searchAbortController?.signal });
-  if(r.status===401) throw Object.assign(new Error('비공개 탭 인증이 필요합니다.'), { auth:true });
-  if(!r.ok) throw await listingApiError(r);
-  const data=await r.json();
-  if(!complex)listingMem[key]=data;
-  return data;
+  return listingRequests.read(`/api/listings?${params}`,{trial:isListingTrial(),signal:searchAbortController?.signal,retain:!complex});
 }
 async function fetchListingHistory(lawd){
   enforceListingTrialLawd(lawd);
-  const occupancy=listingOccupancy(), key=`${lawd}:${occupancy}`;
-  if(listingHistoryMem[key]) return listingHistoryMem[key];
-  const r = await fetch(`/api/listings?lawd=${encodeURIComponent(lawd)}&history=1&detail=1&occupancy=${occupancy}`, { credentials:'same-origin', cache:'no-store', signal:typeof searchAbortController==='undefined'?undefined:searchAbortController?.signal });
-  if(r.status===401) throw Object.assign(new Error('비공개 탭 인증이 필요합니다.'), { auth:true });
-  if(!r.ok) throw await listingApiError(r);
-  return (listingHistoryMem[key] = await r.json());
+  const occupancy=listingOccupancy();
+  return listingRequests.read(`/api/listings?lawd=${encodeURIComponent(lawd)}&history=1&detail=1&occupancy=${occupancy}`,
+    {trial:isListingTrial(),signal:searchAbortController?.signal,retain:true});
 }
 
 function listingGapBandLabel(band){ return `${band}평대`; }
@@ -10287,17 +9559,17 @@ async function searchListingGap(myToken, lawd, silentScroll){
   document.getElementById('btn').disabled = true;
   try{
     const failed=[], all=[];
-    let asOf=null;
+    let uploadedAt=null,asOf=null;
     await Promise.all(lookupProgressMap(targets,async t=>{
       try{
         const d=await fetchListings(t.lawd);
-        if(d.asOf && (!asOf || d.asOf>asOf)) asOf=d.asOf;
+        if(d.asOf&&(!asOf||d.asOf>asOf||(d.asOf===asOf&&d.uploadedAt>(uploadedAt||'')))){asOf=d.asOf;uploadedAt=d.uploadedAt||null;}
         for(const x of d.items||[]) all.push({...x,lawd:t.lawd,gu:t.name});
       }catch(e){ if(e.auth) throw e; failed.push(t.name); }
     }));
     if(myToken!==searchToken) return;
     if(failed.length===targets.length){ showError('실매물 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return; }
-    const d={found:true,mode:'listinggap',asOf,failedRegions:failed,...bands,
+    const d={found:true,mode:'listinggap',asOf,uploadedAt,failedRegions:failed,...bands,
       rows:analyzeListingGap(all,bands.smallBand,bands.largeBand),
       filterLabel:`${listingGapBandLabel(bands.smallBand)} ↔ ${listingGapBandLabel(bands.largeBand)}`,
       scopeLabel:regionSel.length ? regionScopeLabel(targets) : sel.options[sel.selectedIndex].textContent};
@@ -10313,466 +9585,10 @@ async function searchListingGap(myToken, lawd, silentScroll){
   }
 }
 
-function listingTrendUploadApply(){
-  listingTrendUploadId=document.getElementById('listingTrendUpload').value;
-  search({silentScroll:true});
-}
-const listingUpgradeCache={history:new Map()};
-const LISTING_UPGRADE_REGION_CACHE_KEY='apc:listingUpgradeRegions';
-const LISTING_UPGRADE_AREA_CACHE_KEY='apc:listingUpgradeAreaChoice';
-const LISTING_UPGRADE_REGION_FAVORITES_KEY='apc:listingUpgradeRegionFavorites';
-function getListingUpgradeRegionFavorites(){try{const rows=JSON.parse(localStorage.getItem(LISTING_UPGRADE_REGION_FAVORITES_KEY)||'[]');return Array.isArray(rows)?rows.filter(x=>x&&Array.isArray(x.regions)&&x.regions.length&&typeof x.name==='string').slice(0,20):[];}catch{return [];}}
-function saveListingUpgradeRegionFavorites(rows){try{localStorage.setItem(LISTING_UPGRADE_REGION_FAVORITES_KEY,JSON.stringify(rows.slice(0,20)));return true;}catch{return false;}}
-function selectListingUpgradeRegionFavorite(index){const favorite=getListingUpgradeRegionFavorites()[index];if(!favorite)return;listingUpgradeRegions=favorite.regions.slice(0,UPGRADE_REGION_MAX).map(x=>({lawd:x.lawd,name:x.name}));saveListingUpgradeRegions();renderListingUpgradeForm();}
-function deleteListingUpgradeRegionFavorite(index){const rows=getListingUpgradeRegionFavorites();if(index<0||index>=rows.length)return;rows.splice(index,1);if(saveListingUpgradeRegionFavorites(rows))renderListingUpgradeForm();}
-function loadListingUpgradeAreaChoice(){
-  try{const area=Number(localStorage.getItem(LISTING_UPGRADE_AREA_CACHE_KEY));return Number.isFinite(area)&&area>0?Math.floor(area):null;}catch{return null;}
-}
-function saveListingUpgradeAreaChoice(area){
-  try{if(Number.isFinite(Number(area))&&Number(area)>0)localStorage.setItem(LISTING_UPGRADE_AREA_CACHE_KEY,String(Math.floor(Number(area))));else localStorage.removeItem(LISTING_UPGRADE_AREA_CACHE_KEY);}catch{}
-}
-function loadListingUpgradeRegions(){
-  try{
-    const rows=JSON.parse(localStorage.getItem(LISTING_UPGRADE_REGION_CACHE_KEY)||'[]');
-    if(!Array.isArray(rows))return [];
-    const known=new Set(REGIONS.flatMap(([,items])=>items.map(([,lawd])=>lawd)));
-    return [...new Map(rows.filter(row=>row&&known.has(String(row.lawd))).map(row=>[String(row.lawd),{lawd:String(row.lawd),name:regionNameByLawd(String(row.lawd))}])).values()].slice(0,UPGRADE_REGION_MAX);
-  }catch{return [];}
-}
-function saveListingUpgradeRegions(regions=listingUpgradeRegions){
-  try{
-    const known=new Set(REGIONS.flatMap(([,items])=>items.map(([,lawd])=>lawd)));
-    const rows=[...new Map((regions||[]).filter(row=>row&&known.has(String(row.lawd))).map(row=>[String(row.lawd),{lawd:String(row.lawd),name:regionNameByLawd(String(row.lawd))}])).values()].slice(0,UPGRADE_REGION_MAX);
-    localStorage.setItem(LISTING_UPGRADE_REGION_CACHE_KEY,JSON.stringify(rows));
-  }catch{}
-}
+const listingUpgradeCache={history:new Map(),limit:UPGRADE_REGION_MAX+1};
 let listingUpgradeRegions=loadListingUpgradeRegions(),listingUpgradeAreaChoice=loadListingUpgradeAreaChoice(),listingUpgradePyeongBands=[],listingIndividualView='complex';
 let listingMoveUpParent=false;
 let listingUpgradeResultData=null,listingUpgradeAskRange=null;
-function listingUpgradeNameKey(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/아파트$/,'').replace(/[^0-9a-z가-힣]/g,'');}
-function listingUpgradeArea(value){const n=Number(value);return Number.isFinite(n)&&n>0?Math.floor(n):null;}
-function listingUpgradeSellPriceKey(source,area){
-  const lawd=String(source?.lawd||listingNameSelected?.lawd||''),identity=String(source?.nid||listingNameSelected?.nid||listingUpgradeNameKey(source?.apt||listingNameSelected?.apt||''));
-  return `${lawd}|${identity}|${listingUpgradeArea(area)??''}`;
-}
-function loadListingUpgradeSellPrice(source,area){
-  try{const saved=JSON.parse(localStorage.getItem('apc:listingUpgradeSellPrices')||'{}'),value=Number(saved[listingUpgradeSellPriceKey(source,area)]?.value);return Number.isFinite(value)&&value>0?Math.round(value*10)/10:null;}catch{return null;}
-}
-function saveListingUpgradeSellPriceValue(source,area,value){
-  try{
-    const saved=JSON.parse(localStorage.getItem('apc:listingUpgradeSellPrices')||'{}'),key=listingUpgradeSellPriceKey(source,area);
-    saved[key]={value:Math.round(value*10)/10,updatedAt:Date.now()};
-    const entries=Object.entries(saved).sort((a,b)=>Number(b[1]?.updatedAt||0)-Number(a[1]?.updatedAt||0)).slice(0,50);
-    localStorage.setItem('apc:listingUpgradeSellPrices',JSON.stringify(Object.fromEntries(entries)));return true;
-  }catch{return false;}
-}
-function listingUpgradeAliases(lawd,item){return [...new Set([item.apt,naverNameOf(lawd,item.apt,item.umd)].filter(Boolean).map(listingUpgradeNameKey))];}
-function listingUpgradeAliasKey(lawd,name,umd,area){return `${lawd}|${listingUpgradeNameKey(name)}|${listingUpgradeNameKey(umd)}|${area===null?'*':area}`;}
-function listingUpgradeEntityKey(lawd,item,area){const canonical=naverNameOf(lawd,item.apt,item.umd)||item.apt,itemArea=area===null?listingUpgradeArea(item.ex??item.area):listingUpgradeArea(area);return listingUpgradeAliasKey(lawd,canonical,item.umd,itemArea);}
-function listingUpgradeEntityIndex(lawd,items,area=null){
-  const areaScope=listingUpgradeArea(area);
-  const entities=new Map(),aliases=new Map();
-  for(const item of items||[]){
-    const itemArea=listingUpgradeArea(item.ex??item.area);
-    if(itemArea===null||(areaScope!==null&&itemArea!==areaScope)||!(Number(item.ask)>0))continue;
-    const keyArea=areaScope??itemArea,key=listingUpgradeEntityKey(lawd,item,keyArea),previous=entities.get(key);
-    if(!previous||Number(item.ask)<Number(previous.ask))entities.set(key,{...item,lawd,area:itemArea,entityKey:key});
-    for(const name of listingUpgradeAliases(lawd,item)){
-      const alias=listingUpgradeAliasKey(lawd,name,item.umd,keyArea),known=aliases.get(alias);
-      aliases.set(alias,known===undefined||known===key?key:null);
-    }
-  }
-  return {entities,aliases,areaScope};
-}
-function listingUpgradeFindEntity(index,lawd,item,area){
-  const itemArea=listingUpgradeArea(area??item.ex??item.area);
-  if(itemArea===null||(index.areaScope!==null&&itemArea!==index.areaScope))return null;
-  const scope=index.areaScope===null?itemArea:index.areaScope;
-  for(const name of listingUpgradeAliases(lawd,item)){const key=index.aliases.get(listingUpgradeAliasKey(lawd,name,item.umd,scope));if(key)return key;}
-  return null;
-}
-function listingUpgradeMonthlySeries(key,months,historyMonths,monthlyByEntity){
-  const trades=monthlyByEntity.get(key)||[];
-  if(!trades.length)return [];
-  const clean=markOutliers(trades.map(trade=>({...trade})),priceHistoryMonths(trades,historyMonths));
-  const today=new Date(Date.now()+9*3600000).toISOString().slice(0,10),validToday=trade=>{
-    const ym=String(trade.ym||''),day=Number(trade.d);
-    if(!/^\d{6}$/.test(ym)||!Number.isInteger(day)||day<1||day>31)return false;
-    const date=Date.UTC(Number(ym.slice(0,4)),Number(ym.slice(4,6))-1,day),label=new Date(date).toISOString().slice(0,10);
-    return label===`${ym.slice(0,4)}-${ym.slice(4,6)}-${String(day).padStart(2,'0')}`&&label<=today;
-  };
-  const graphHistory=clean.filter(trade=>!trade.direct&&parseInt(trade.floor,10)!==1&&validToday(trade));
-  const graphMonths=[...new Set([...months,...graphHistory.filter(trade=>trade.ym<=months.at(-1)).map(trade=>trade.ym)])].sort();
-  return fillMonthlyChartGaps(graphMonths.map(ym=>{
-    const monthTrades=graphHistory.filter(trade=>trade.ym===ym);
-    return monthTrades.length?{ym:ymLabel(ym),avg:R1(avgA(monthTrades)),n:monthTrades.length}:null;
-  }).filter(Boolean),graphMonths).filter(point=>months.some(ym=>ymLabel(ym)===point.ym));
-}
-function listingUpgradeActualThreeYearPeak(key,historyMonths,monthlyByEntity){
-  const trades=monthlyByEntity.get(key)||[];
-  if(!trades.length)return null;
-  const clean=markOutliers(trades.map(trade=>({...trade})),priceHistoryMonths(trades,historyMonths));
-  const cutoff=historyMonths.at(-36)||historyMonths[0],today=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
-  const valid=clean.filter(trade=>{
-    const ym=String(trade.ym||''),day=Number(trade.d),amount=Number(trade.amt);
-    if(ym<cutoff||!/^[0-9]{6}$/.test(ym)||!Number.isFinite(amount)||amount<=0||!Number.isInteger(day)||day<1||day>31||trade.direct)return false;
-    const date=Date.UTC(Number(ym.slice(0,4)),Number(ym.slice(4,6))-1,day),label=new Date(date).toISOString().slice(0,10);
-    return label===`${ym.slice(0,4)}-${ym.slice(4,6)}-${String(day).padStart(2,'0')}`&&label<=today;
-  });
-  if(!valid.length)return null;
-  const peak=valid.reduce((best,trade)=>Number(trade.amt)>Number(best.amt)?trade:best,valid[0]);
-  return {price:Number(peak.amt),ym:ymLabel(peak.ym)};
-}
-async function listingUpgradeTradeMonths(lawd,months){
-  const cacheKey=`${lawd}|${months.join(',')}`;
-  if(listingUpgradeCache.history.has(cacheKey))return listingUpgradeCache.history.get(cacheKey);
-  const rows=Array(months.length);let next=0;
-  const readMonthFile=async response=>{
-    if(response.status===404)return null;
-    if(!response.ok)throw new Error(`실거래 월 자료를 불러오지 못했습니다 (${response.status}).`);
-    return response.json();
-  };
-  const worker=async()=>{while(next<months.length){const i=next++,ym=months[i];try{
-    const [saleResponse,presaleResponse]=await Promise.all([
-      fetch(`/data/analyze/${encodeURIComponent(lawd)}/${ym}.json`,{cache:'default',signal:searchAbortController?.signal}),
-      fetch(`/data/presale/${encodeURIComponent(lawd)}/${ym}.json`,{cache:'default',signal:searchAbortController?.signal}),
-    ]);
-    const [saleData,presaleData]=await Promise.all([readMonthFile(saleResponse),readMonthFile(presaleResponse)]);
-    const saleItems=Array.isArray(saleData?.items)?saleData.items:[],presaleItems=Array.isArray(presaleData?.items)?presaleData.items:[];
-    rows[i]={ym,items:mergeTradeAndPresaleForRanking(saleItems,presaleItems,lawd)};
-  }catch(error){throw error;}}};
-  await Promise.all(Array.from({length:Math.min(5,months.length)},worker));
-  listingUpgradeCache.history.set(cacheKey,rows);return rows;
-}
-function listingUpgradePanelHTML(data){
-  if(!data?.individual||!data.nameSearch)return '';
-  if(listingUpgradeRegions.length>UPGRADE_REGION_MAX)listingUpgradeRegions=listingUpgradeRegions.slice(0,UPGRADE_REGION_MAX);
-  const areas=[...new Map((data.rows||[]).filter(x=>listingUpgradeArea(x.ex??x.area)!==null).map(x=>{const area=listingUpgradeArea(x.ex??x.area);return [area,{area,py:Number(x.py)||Math.round(area/3.3058)}]})).values()].sort((a,b)=>a.area-b.area);
-  if(!areas.length)return '';
-  const source=data.individualTarget||listingNameSelected||{};
-  const choice=Number(listingUpgradeAreaChoice),chosen=Number.isFinite(choice)&&choice>0?areas.find(x=>x.area===choice)||null:null;
-  const areaLabel=chosen?`${chosen.py}평 (전용 ${chosen.area}㎡)`:'평형을 선택해 주세요';
-  const lowestAsk=chosen?listingUpgradeLowestAsk(data.rows,chosen.area):null;
-  const savedSellPrice=chosen?loadListingUpgradeSellPrice(source,chosen.area):null;
-  const sellPriceMode=savedSellPrice===null?'lowest':'custom';
-  const sourceLabel=[source.apt,source.region,source.umd].filter(Boolean).join(' · ');
-  const chips=listingUpgradeRegions.map(x=>`<span class="mup-region-chip">${esc(x.name)}<button type="button" aria-label="${esc(x.name)} 제거" onclick="listingUpgradeRemoveRegion('${esc(x.lawd)}')">×</button></span>`).join('');
-  const regionFavorites=getListingUpgradeRegionFavorites();
-  const regionFavoriteHTML=regionFavorites.length?`<div class="mup-region-favorites"><span class="mup-region-favorites-label">갈아타기 지역 즐겨찾기</span>${regionFavorites.map((x,i)=>`<span class="mup-region-favorite"><button type="button" class="load" onclick="selectListingUpgradeRegionFavorite(${i})">★ ${esc(x.name)}</button><button type="button" class="remove" onclick="deleteListingUpgradeRegionFavorite(${i})" aria-label="${esc(x.name)} 즐겨찾기 삭제">×</button></span>`).join('')}</div>`:'';
-  const regionLabel=listingUpgradeRegions.length?regionScopeLabel(listingUpgradeRegions):'지역을 선택하세요';
-  const areaPills=areas.map(item=>`<button type="button" data-area="${item.area}" aria-pressed="${Boolean(chosen&&chosen.area===item.area)}" onclick="listingUpgradeSelectArea('${item.area}')">${item.py}평</button>`).join('');
-  const bands=(typeof listingUpgradePyeongBands!=='undefined'?listingUpgradePyeongBands:[]).slice().sort((a,b)=>a-b);
-  const bandLabel=bands.length?bands.map(x=>`${x}평대`).join(' · '):'전체';
-  const bandPills=[['all','전체'],[10,'10평대'],[20,'20평대'],[30,'30평대'],[40,'40평대'],[50,'50평대']].map(([value,label])=>{const pressed=value==='all'?!bands.length:bands.includes(value);return `<button type="button" data-band="${value}" aria-pressed="${pressed}" onclick="listingUpgradeToggleBand('${value}')">${label}</button>`;}).join('');
-  return `<section class="mup-panel" id="listingUpgradePanel"><div class="mup-panel-head"><h3>갈아타기</h3></div>
-    <div class="mup-selection-summary" role="note" aria-label="기준 단지"><span>기준 단지</span><strong>${esc(sourceLabel||'')}</strong></div>
-    <div class="mup-controls"><div class="mup-area-control"><div class="ls-hd"><span>현재 단지 평형</span><b id="listingUpgradeAreaText">${areaLabel}</b></div><div class="mup-area-pills" role="group" aria-label="현재 단지 평형">${areaPills}</div><div class="mup-sell-price"><div class="ls-hd"><span>기준 매도 예상가</span><b>기본은 현재 최저 호가</b></div><div class="mup-sell-options" role="radiogroup" aria-label="기준 매도 예상가 선택"><label><input type="radio" name="listingUpgradeSellPriceMode" value="lowest" ${sellPriceMode==='lowest'?'checked':''} onchange="listingUpgradeSellModeChange()">현재 최저 호가 <b id="listingUpgradeLowestAskText">${lowestAsk===null?'매물 없음':listingUpgradeAsk(lowestAsk)}</b></label><label><input type="radio" name="listingUpgradeSellPriceMode" value="custom" ${sellPriceMode==='custom'?'checked':''} onchange="listingUpgradeSellModeChange()">직접 입력</label></div><div class="mup-sell-custom-row"><input class="mup-sell-custom" id="listingUpgradeSellPriceCustom" type="number" min="0.1" step="0.1" inputmode="decimal" placeholder="매도 예상가 입력 (억)" aria-label="매도 예상가 직접 입력" value="${savedSellPrice===null?'':savedSellPrice.toFixed(1)}" ${sellPriceMode==='lowest'?'hidden':''} oninput="listingUpgradeSellPriceChanged()" onkeydown="if(event.key==='Enter'){event.preventDefault();listingUpgradeSaveSellPrice()}"><button type="button" class="mup-sell-save" id="listingUpgradeSellPriceSave" onclick="listingUpgradeSaveSellPrice()" ${sellPriceMode==='lowest'?'hidden':''}>저장</button></div><div class="mup-sell-save-status" id="listingUpgradeSellPriceStatus" role="status">${savedSellPrice===null?'':`저장된 매도 예상가 ${listingUpgradeAsk(savedSellPrice)}`}</div></div></div></div>
-<div class="mup-targets"><div class="mup-targets-title">갈아타기 지역 <span>최대 ${UPGRADE_REGION_MAX}곳 · ${listingUpgradeRegions.length}곳 선택</span></div><button type="button" class="rgpick mup-region-select" onclick="listingUpgradePickRegions()"><span>${esc(regionLabel)}</span><b>▼</b></button><div class="mup-region-chips">${chips}</div>${regionFavoriteHTML}</div>
-    <div class="mup-area-control"><div class="ls-hd"><span>비교할 평형대</span><b id="listingUpgradeBandText">${bandLabel}</b></div><div class="mup-area-pills" role="group" aria-label="비교할 평형대">${bandPills}</div></div>
-    <button type="button" class="mup-run"${chosen?'':' disabled'} onclick="searchListingUpgradeFromIndividual()"><span>갈아타기 후보 찾기</span><span class="mup-run-status" id="listingUpgradeRunStatus" role="status" aria-live="polite" hidden></span></button><div class="mup-output" id="listingUpgradeOutput" aria-live="polite"></div></section>`;
-}
-function renderListingUpgradeForm(){const panel=document.getElementById('listingUpgradePanel');if(panel)panel.outerHTML=listingUpgradePanelHTML(lastData)||'';}
-function listingUpgradeSelectArea(value){
-  const area=value==='all'?null:listingUpgradeArea(value);
-  listingUpgradeAreaChoice=area;
-  saveListingUpgradeAreaChoice(area);
-  const rows=(typeof lastData!=='undefined'&&lastData?.rows)||[];
-  const chosen=area===null?null:rows.find(row=>listingUpgradeArea(row.ex??row.area)===area)||null;
-  const label=chosen?`${Number(chosen.py)||Math.round(area/3.3058)}평 (전용 ${area}㎡)`:'평형을 선택해 주세요';
-  const text=document.getElementById('listingUpgradeAreaText');if(text)text.textContent=label;
-  const lowest=listingUpgradeLowestAsk(rows,area),lowestText=document.getElementById('listingUpgradeLowestAskText');if(lowestText)lowestText.textContent=lowest===null?'매물 없음':listingUpgradeAsk(lowest);
-  const savedSellPrice=area===null?null:loadListingUpgradeSellPrice(lastData?.individualTarget||listingNameSelected,area);
-  const customRadio=document.querySelector('#listingUpgradePanel input[name="listingUpgradeSellPriceMode"][value="custom"]'),lowestRadio=document.querySelector('#listingUpgradePanel input[name="listingUpgradeSellPriceMode"][value="lowest"]'),customInput=document.getElementById('listingUpgradeSellPriceCustom'),saveButton=document.getElementById('listingUpgradeSellPriceSave'),saveStatus=document.getElementById('listingUpgradeSellPriceStatus');
-  if(customRadio)customRadio.checked=savedSellPrice!==null;if(lowestRadio)lowestRadio.checked=savedSellPrice===null;
-  if(customInput){customInput.value=savedSellPrice===null?'':savedSellPrice.toFixed(1);customInput.hidden=savedSellPrice===null;}
-  if(saveButton)saveButton.hidden=savedSellPrice===null;if(saveStatus)saveStatus.textContent=savedSellPrice===null?'':`저장된 매도 예상가 ${listingUpgradeAsk(savedSellPrice)}`;
-  const run=document.querySelector('#listingUpgradePanel .mup-run');if(run)run.disabled=area===null;
-  for(const button of document.querySelectorAll('#listingUpgradePanel [data-area]')){button.setAttribute('aria-pressed',String(Number(button.dataset.area)===area));}
-}
-function listingUpgradeLowestAsk(rows,area){
-  const asks=(rows||[]).filter(row=>listingUpgradeArea(row.ex??row.area)===Number(area)).map(row=>Number(row.ask)).filter(value=>Number.isFinite(value)&&value>0);
-  return asks.length?Math.min(...asks):null;
-}
-function listingUpgradeSellModeChange(){
-  const custom=document.getElementById('listingUpgradeSellPriceCustom'),button=document.getElementById('listingUpgradeSellPriceSave'),manual=document.querySelector('#listingUpgradePanel input[name="listingUpgradeSellPriceMode"][value="custom"]')?.checked;
-  if(custom){custom.hidden=!manual;if(manual)custom.focus();}
-  if(button)button.hidden=!manual;
-  if(manual)listingUpgradeSellPriceChanged();
-}
-function listingUpgradeSellPriceChanged(){
-  const status=document.getElementById('listingUpgradeSellPriceStatus');if(status)status.textContent='입력 후 저장하면 다음에도 사용할 수 있습니다.';
-}
-function listingUpgradeSaveSellPrice(){
-  const data=lastData,source=data?.individualTarget||listingNameSelected,area=listingUpgradeAreaChoice,input=document.getElementById('listingUpgradeSellPriceCustom'),status=document.getElementById('listingUpgradeSellPriceStatus');
-  const value=Number(input?.value);
-  if(!source||!area){if(status)status.textContent='현재 단지 평형을 먼저 선택해 주세요.';return false;}
-  if(!Number.isFinite(value)||value<=0){if(status)status.textContent='매도 예상가를 억 단위로 입력해 주세요.';input?.focus();return false;}
-  const normalized=Math.round(value*10)/10;
-  if(normalized<=0){if(status)status.textContent='매도 예상가는 0.1억 이상 입력해 주세요.';input?.focus();return false;}
-  if(!saveListingUpgradeSellPriceValue(source,area,normalized)){if(status)status.textContent='저장하지 못했습니다. 브라우저 저장 공간 설정을 확인해 주세요.';return false;}
-  const custom=document.querySelector('#listingUpgradePanel input[name="listingUpgradeSellPriceMode"][value="custom"]');if(custom)custom.checked=true;
-  if(input)input.value=normalized.toFixed(1);
-  if(status)status.textContent=`매도 예상가 ${listingUpgradeAsk(normalized)} 저장됨`;
-  return true;
-}
-function listingUpgradeToggleBand(value){
-  const band=value==='all'?null:Number(value);
-  if(band===null)listingUpgradePyeongBands=[];
-  else if(!listingUpgradePyeongBands.includes(band))listingUpgradePyeongBands=[...listingUpgradePyeongBands,band].sort((a,b)=>a-b);
-  else listingUpgradePyeongBands=listingUpgradePyeongBands.filter(x=>x!==band);
-  const label=listingUpgradePyeongBands.length?listingUpgradePyeongBands.map(x=>`${x}평대`).join(' · '):'전체';
-  const text=document.getElementById('listingUpgradeBandText');if(text)text.textContent=label;
-  for(const button of document.querySelectorAll('#listingUpgradePanel [data-band]')){const key=button.dataset.band;button.setAttribute('aria-pressed',String(key==='all'?!listingUpgradePyeongBands.length:listingUpgradePyeongBands.includes(Number(key))));}
-}
-function syncListingIndividualView(){
-  const upgrade=listingIndividualView==='upgrade';
-  document.getElementById('searchBox').dataset.listingView=listingIndividualView;
-  document.getElementById('listingNameDialogTitle').textContent=upgrade?'내 단지 검색':'단지 개별 검색';
-  const prices=document.getElementById('listingIndividualPrices'),finder=document.getElementById('listingIndividualUpgrade');
-  if(prices)prices.hidden=upgrade;
-  if(finder)finder.hidden=!upgrade;
-  syncTabIntro();
-}
-function syncListingCombinedViews(){
-  const active=mode==='listinggap'?'listinggap':(mode==='listingbudget'&&listingMoveUpParent?'upgrade':'');
-  for(const button of document.querySelectorAll('#listingCombinedViews [role="tab"]'))button.setAttribute('aria-selected',String(button.dataset.view===active));
-}
-function listingUpgradePickRegions(){
-  if(!lastData?.individual)return;
-  listingUpgradePickerOpen={regions:regionSel,lawd:sel.value};regionSel=listingUpgradeRegions.slice();openRegionPicker();
-}
-function listingUpgradeRemoveRegion(lawd){listingUpgradeRegions=listingUpgradeRegions.filter(x=>x.lawd!==lawd);saveListingUpgradeRegions();renderListingUpgradeForm();}
-function listingUpgradePrice(value){const n=Number(value);if(!Number.isFinite(n))return '-';const rounded=Math.round(Math.abs(n)*100)/100,display=rounded<=0.05?rounded.toFixed(2):(Math.round(rounded*10)/10).toFixed(1);return `${display}억`;}
-function listingUpgradeAsk(value){const n=Number(value);if(!Number.isFinite(n))return '-';return `${n.toFixed(1)}억`;}
-function listingUpgradeNarrowingEligible(value){const n=Number(value);return Number.isFinite(n)&&n>=0.5-1e-9;}
-function listingUpgradeAskBounds(rows){const values=(rows||[]).map(row=>Number(row.target?.ask)).filter(value=>Number.isFinite(value)&&value>0);if(!values.length)return null;return {min:Math.floor(Math.min(...values)*20)/20,max:Math.ceil(Math.max(...values)*20)/20};}
-function listingUpgradeAskSync(el){
-  const minInput=document.getElementById('listingUpgradeAskMin'),maxInput=document.getElementById('listingUpgradeAskMax'),dual=document.getElementById('listingUpgradeAskDual');if(!minInput||!maxInput||!dual)return;
-  if(+minInput.value>+maxInput.value){if(el===minInput)maxInput.value=minInput.value;else minInput.value=maxInput.value;}
-  const min=Number(minInput.value),max=Number(maxInput.value),low=Number(minInput.min),high=Number(minInput.max),span=high-low,pct=value=>span>0?Math.max(0,Math.min(100,(value-low)/span*100)):0;
-  dual.style.setProperty('--lo',`${pct(min)}%`);dual.style.setProperty('--hi',`${span>0?pct(max):100}%`);
-  minInput.setAttribute('aria-valuetext',`최소 매매가 ${listingUpgradeAsk(min)}`);maxInput.setAttribute('aria-valuetext',`최대 매매가 ${listingUpgradeAsk(max)}`);
-  const label=document.getElementById('listingUpgradeAskLabel');if(label)label.textContent=`${listingUpgradeAsk(min)} ~ ${listingUpgradeAsk(max)}`;
-}
-function listingUpgradeApplyAskFilter(){
-  const data=listingUpgradeResultData,output=document.getElementById('listingUpgradeOutput');if(!data||!output)return;
-  const bounds=listingUpgradeAskBounds(data.rows),minInput=document.getElementById('listingUpgradeAskMin'),maxInput=document.getElementById('listingUpgradeAskMax');if(!bounds||!minInput||!maxInput)return;
-  listingUpgradeAskRange={min:Number(minInput.value),max:Number(maxInput.value)};renderListingUpgrade(data,output);
-}
-function listingUpgradeResetAskFilter(){listingUpgradeAskRange=null;if(listingUpgradeResultData)renderListingUpgrade(listingUpgradeResultData);}
-// 후보 행과 기준 헤더의 지역 줄에 연차·세대수·(매물) 층수를 금액대별 실매물과 같은 순서로 붙인다.
-function listingUpgradeTargetMeta(target, includeFloor=true){
-  if(!target)return '';
-  const parts=[];
-  if(target.built&&typeof buildAgeLabel==='function'){const age=buildAgeLabel(target.built);if(age)parts.push(age);}
-  if(Number(target.hh)>0)parts.push(`${Number(target.hh).toLocaleString()}세대`);
-  if(includeFloor&&target.fl){const fl=String(target.fl);parts.push(/층$/.test(fl)?fl:`${fl}층`);}
-  return parts.length?` · ${parts.map(esc).join(' · ')}`:'';
-}
-function listingUpgradeChartNearestIndex(e){
-  const svg=e.currentTarget.closest('svg'),xs=(svg?.dataset.monthXs||'').split(',').map(Number),bounds=svg?.getBoundingClientRect();
-  if(!svg||!xs.length||!bounds.width)return 0;
-  const x=(e.clientX-bounds.left)/bounds.width*360;let bestIndex=0,bestDistance=Infinity;
-  xs.forEach((value,index)=>{const distance=Math.abs(value-x);if(distance<bestDistance){bestDistance=distance;bestIndex=index;}});
-  return bestIndex;
-}
-function listingUpgradeChartSetMonth(svg,index){
-  const xs=(svg?.dataset.monthXs||'').split(',').map(Number),line=svg?.querySelector('.mup-price-hover-line');
-  if(line&&Number.isFinite(xs[index])){line.setAttribute('x1',xs[index]);line.setAttribute('x2',xs[index]);line.style.opacity=1;}
-}
-function listingUpgradeChartTip(e,svg,index){
-  const point=svg?.querySelector(`.mup-price-point[data-month-index="${index}"]`);
-  if(point)showTip(e,point.getAttribute('data-tip'));
-}
-function listingUpgradeChartHoverAt(e){
-  const svg=e.currentTarget.closest('svg'),index=listingUpgradeChartNearestIndex(e);
-  listingUpgradeChartSetMonth(svg,index);listingUpgradeChartTip(e,svg,index);
-}
-function listingUpgradeChartHoverEnd(e){
-  const svg=e.currentTarget.closest('svg'),pinned=Number(svg?.dataset.pinnedIndex??-1),line=svg?.querySelector('.mup-price-hover-line');
-  // 터치 후 pointerleave 좌표가 (0,0)으로 오는 브라우저가 있어, 고정 툴팁을 화면 맨 위로 옮기지 않는다.
-  if(pinned>=0){listingUpgradeChartSetMonth(svg,pinned);return;}
-  if(line)line.style.opacity=0;hideTip();
-}
-function listingUpgradeChartClick(e){
-  const svg=e.currentTarget.closest('svg'),index=listingUpgradeChartNearestIndex(e),pinned=Number(svg?.dataset.pinnedIndex??-1);
-  if(pinned===index){svg.dataset.pinnedIndex='-1';const line=svg.querySelector('.mup-price-hover-line');if(line)line.style.opacity=0;hideTip();return;}
-  svg.dataset.pinnedIndex=String(index);listingUpgradeChartSetMonth(svg,index);listingUpgradeChartTip(e,svg,index);
-}
-function listingUpgradeMonthlyPrices(sourceMonthly,targetMonthly){
-  const toMonth=value=>{
-    const text=String(value||'');let match=text.match(/^(\d{4})(\d{2})$/);
-    if(match)return Number(match[1])*12+Number(match[2])-1;
-    match=text.match(/^(\d{2}|\d{4})[./-](\d{2})$/);
-    if(!match)return null;
-    const month=Number(match[2]);if(month<1||month>12)return null;
-    const year=Number(match[1]);return (match[1].length===2?2000+year:year)*12+month-1;
-  };
-  const byMonth=[sourceMonthly,targetMonthly].map(series=>new Map((series||[]).flatMap(point=>{
-    const month=toMonth(point.ym),avg=Number(point.avg);return month!==null&&Number.isFinite(avg)?[[month,{avg,carried:Boolean(point.carriedFrom)}]]:[];
-  })));
-  const latest=Math.max(...byMonth.flatMap(map=>[...map.keys()]));if(!Number.isFinite(latest))return [];
-  const prices=[];
-  for(let month=latest-11;month<=latest;month++){
-    const source=byMonth[0].get(month),target=byMonth[1].get(month);if(!source||!target)return [];
-    const year=Math.floor(month/12),monthNumber=month%12+1;
-    prices.push({ym:`${String(year).slice(-2)}.${String(monthNumber).padStart(2,'0')}`,source:source.avg,target:target.avg,sourceCarried:source.carried,targetCarried:target.carried,gap:Math.abs(source.avg-target.avg)});
-  }
-  return prices;
-}
-function listingUpgradePriceChartHTML(prices,sourceName,targetName,actualPeaks,averageGap){
-  if(!Array.isArray(prices)||prices.length!==12||!Number.isFinite(Number(averageGap)))return '';
-  const W=360,H=154,P={t:14,r:9,b:25,l:34},values=prices.flatMap(point=>[point.source,point.target]),lo=Math.max(0,Math.floor(Math.min(...values)*.92*10)/10),hi=Math.max(lo+.5,Math.ceil(Math.max(...values)*1.08*10)/10);
-  const x=index=>P.l+index*(W-P.l-P.r)/(prices.length-1),y=value=>P.t+(hi-value)/(hi-lo)*(H-P.t-P.b),fmt=value=>Number(value).toFixed(1);
-  const grid=[0,.5,1].map(fr=>{const gy=P.t+fr*(H-P.t-P.b),value=hi-fr*(hi-lo);return `<line x1="${P.l}" y1="${gy}" x2="${W-P.r}" y2="${gy}" stroke="#DFE7ED"/><text x="${P.l-5}" y="${gy+3}" text-anchor="end" font-size="8.5" fill="#718198">${fmt(value)}</text>`;}).join('');
-  const series=[{key:'source',name:sourceName,color:'#00858B'},{key:'target',name:targetName,color:'#102B3A'}];
-  const summary=series.filter(item=>item.key==='target').map(item=>{
-    const peak=actualPeaks?.[item.key],latest=Number(prices.at(-1)[item.key]);
-    if(!peak||!Number.isFinite(Number(peak.price))||Number(peak.price)<=0)return '';
-    const change=(latest/Number(peak.price)-1)*100,tone=change>0.05?'up':change<-.05?'down':'flat',changeLabel=tone==='up'?`▲${Math.abs(change).toFixed(0)}%`:tone==='down'?`▼${Math.abs(change).toFixed(0)}%`:'보합 0%';
-    return `<div class="mup-gap-chart-summary-row"><span class="mup-gap-chart-summary-name" style="color:${item.color}">${esc(item.name)}</span><span>최근 3년 실거래 전고점 <b>${listingUpgradePrice(peak.price)}</b> (${esc(peak.ym)})</span><span>전고점 대비 <b class="mup-chart-change ${tone}">${changeLabel}</b> · 현재 월평균 <b>${listingUpgradePrice(latest)}</b></span></div>`;
-  }).filter(Boolean).join('');
-  const lines=series.map(item=>`<polyline points="${prices.map((point,index)=>`${x(index).toFixed(1)},${y(point[item.key]).toFixed(1)}`).join(' ')}" fill="none" stroke="${item.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
-  const circles=series.map(item=>prices.map((point,index)=>{
-    const rows=[{name:sourceName,price:point.source},{name:targetName,price:point.target}].sort((a,b)=>b.price-a.price),tooltip=`<b>${esc(point.ym)}</b><br>${rows.map(row=>`${fmt(row.price)}억 ${esc(row.name)}`).join('<br>')}<br><strong style="color:#7FD4D9">${fmt(point.gap)}억 갭</strong>`;
-    return `<circle class="mup-price-point" data-month-index="${index}" cx="${x(index).toFixed(1)}" cy="${y(point[item.key]).toFixed(1)}" r="8" fill="transparent" pointer-events="all" tabindex="0" role="button" aria-label="${esc(`${point.ym} ${item.name} ${fmt(point[item.key])}억원, 두 단지 가격 차이 ${fmt(point.gap)}억원`)}" data-tip="${esc(tooltip)}"/><circle cx="${x(index).toFixed(1)}" cy="${y(point[item.key]).toFixed(1)}" r="2.7" fill="${item.color}" stroke="#fff" stroke-width="1.2" pointer-events="none"/>`;
-  }).join('')).join('');
-  const labels=prices.map((point,index)=>index===0||index===prices.length-1||index%3===0?`<text x="${x(index)}" y="${H-7}" text-anchor="middle" font-size="8" fill="#718198">${point.ym}</text>`:'').join('');
-  const monthXs=prices.map((_,index)=>x(index).toFixed(1)).join(','),plotHeight=H-P.t-P.b;
-  return `<details class="mup-gap-chart"><summary>최근 1년 월별 평균 실거래가 <b aria-hidden="true"></b></summary><div class="mup-gap-chart-body"><div class="mup-gap-chart-summary" aria-label="단지별 최근 3년 실제 거래 최고가와 현재 월평균 변동률">${summary}</div><svg viewBox="0 0 ${W} ${H}" data-month-xs="${monthXs}" data-pinned-index="-1" role="img" aria-label="최근 12개월 두 단지의 월별 평균 실거래가">${grid}${lines}${circles}${labels}<text x="3" y="${P.t-4}" text-anchor="start" font-size="8" fill="#718198">억</text><line class="mup-price-hover-line" x1="${x(0)}" y1="${P.t}" x2="${x(0)}" y2="${H-P.b}" stroke="#0F2B3D" stroke-width="1" stroke-dasharray="3 3" opacity="0" style="pointer-events:none;transition:opacity .1s"/><rect class="chart-hover-capture mup-price-chart-capture" x="${P.l}" y="${P.t}" width="${W-P.l-P.r}" height="${plotHeight}" fill="transparent" tabindex="0" role="button" aria-label="그래프에서 월을 누르면 시세와 갭을 고정해 표시합니다" onpointerdown="listingUpgradeChartHoverAt(event)" onpointermove="listingUpgradeChartHoverAt(event)" onpointerleave="listingUpgradeChartHoverEnd(event)" onclick="listingUpgradeChartClick(event)"/></svg><div class="mup-gap-chart-legend">${series.map(item=>`<span><i style="border-color:${item.color}"></i>${esc(item.name)}</span>`).join('')}</div><p class="mup-gap-chart-note">참고용 전고점은 최근 3년간 실제 신고된 거래 중 최고가이며, 변동률은 최신 월평균 시세를 그 가격과 비교한 값입니다. 그래프는 최근 12개월 월평균 실거래가입니다. 각 점을 누르면 해당 월의 두 단지 시세와 가격 차이를 확인할 수 있습니다. 거래 없는 달은 직전 월 시세를 이어 계산합니다. 최근 1년 평균 갭 ${listingUpgradePrice(averageGap)}.</p></div></details>`;
-}
-function renderListingUpgrade(data,output=document.getElementById('listingUpgradeOutput')){
-  if(!output)return;
-  const allRows=data.rows||[],bounds=listingUpgradeAskBounds(allRows);
-  if(bounds&&!listingUpgradeAskRange)listingUpgradeAskRange={...bounds};
-  if(!bounds)listingUpgradeAskRange=null;
-  const range=bounds?listingUpgradeAskRange||bounds:null,filteredRows=bounds?allRows.filter(row=>Number(row.target?.ask)>=range.min-1e-9&&Number(row.target?.ask)<=range.max+1e-9):allRows;
-  const rows=filteredRows.map((row,index)=>{const targetPyeong=Number(row.target.py),targetSize=`${targetPyeong>0?`${Math.round(targetPyeong)}평 `:''}(전용 ${esc(String(row.target.area??row.target.ex))}㎡)`,priceChart=listingUpgradePriceChartHTML(row.monthlyPrices,row.source?.apt||'기준 단지',row.target.apt,row.actualPeaks,row.averageGap);return `<article class="mup-row"><div class="rk"><span class="no${index<3?' top3':''}">${index+1}</span><span class="nm"><span class="mup-row-heading"><span class="mup-row-name">${listingNameHTML({apt:row.target.apt,umd:row.target.umd,lawd:row.target.lawd,gu:row.target.region,url:row.target.url},true)}</span><span class="mup-row-size">${targetSize}</span><b class="mup-row-ask">${listingUpgradeAsk(row.target.ask)}</b></span><small class="mup-row-region">${esc(row.target.region)} ${esc(row.target.umd||'')}${listingUpgradeTargetMeta(row.target)}</small></span></div><div class="mup-row-gap"><div class="mup-gap-lines"><span class="mup-gap-line"><em>최근 1년 평균 갭</em><b>${listingUpgradePrice(row.averageGap)}</b></span><span class="mup-gap-line"><em>현재 갭</em><b>${listingUpgradePrice(row.currentGap)}</b></span></div><b class="mup-gap-cut">갭 ${listingUpgradePrice(row.narrowed)} 축소</b></div>${priceChart}</article>`;}).join('');
-  const sources=data.sources|| (data.source?[data.source]:[]),source=sources[0];
-  const sourcePyeongs=[...new Set(sources.map(x=>Number(x.py)).filter(x=>x>0))].sort((a,b)=>a-b);
-  const sourceAreas=[...new Set(sources.map(x=>Number(x.ex??x.area)).filter(x=>x>0))].sort((a,b)=>a-b);
-  const sourceSizes=sourcePyeongs.length===0?'평형 정보 없음':(sourcePyeongs.length===1&&sourceAreas.length===1)?`${sourcePyeongs[0]}평 (전용 ${sourceAreas[0]}㎡)`:`${sourcePyeongs[0]}~${sourcePyeongs.at(-1)}평`;
-  const sourceAsks=sources.map(x=>Number(x.ask)).filter(x=>x>0),askLabel=data.sourceSellPrice!==null&&data.sourceSellPrice!==undefined&&Number.isFinite(Number(data.sourceSellPrice))?listingUpgradeAsk(data.sourceSellPrice):sourceAsks.length?sourceAsks.length===1?listingUpgradeAsk(sourceAsks[0]):`${listingUpgradeAsk(Math.min(...sourceAsks))}~${listingUpgradeAsk(Math.max(...sourceAsks))}`:'-';
-  const sourceSummary=source?`<div class="card-hd mup-source"><div class="mup-source-top"><span class="mup-source-brand"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="15" width="5" height="11" rx="1" fill="#83D1D2" opacity=".55"/><rect x="11" y="9" width="5" height="17" rx="1" fill="#83D1D2" opacity=".8"/><rect x="20" y="2" width="5" height="24" rx="1" fill="#83D1D2"/></svg><span>아파트썸</span></span><span class="mup-source-badge">갈아타기 기준</span><span></span></div><h2>${esc(source.apt)}</h2>${source.region||source.umd?`<div class="mup-source-loc">${esc(source.region||'')} ${esc(source.umd||'')}${listingUpgradeTargetMeta(source,false)}</div>`:''}<div class="meta"><span class="mup-source-size">${sourceSizes}</span><strong class="mup-source-ask">${askLabel}</strong><span class="mup-source-price-mode">${data.sourceSellPriceMode==='custom'?'직접 입력한 매도 예상가':'중층 이상 현재 최저 호가 기준'}</span></div><div class="mup-source-conditions"><span>입주가능</span><span>중층이상 실매물</span>${data.asOf?`<span>기준일 ${esc(data.asOf)}</span>`:''}</div></div>`:'';
-  const askPct=value=>bounds&&bounds.max>bounds.min?Math.max(0,Math.min(100,(value-bounds.min)/(bounds.max-bounds.min)*100)):0,askLoPct=bounds?askPct(range.min):0,askHiPct=bounds?(bounds.max===bounds.min?100:askPct(range.max)):100;
-  const askFilter=bounds?`<section class="mup-gap-filter" aria-label="매매가 필터"><div class="ls-hd"><span>매매가 범위</span><b id="listingUpgradeAskLabel">${listingUpgradeAsk(range.min)} ~ ${listingUpgradeAsk(range.max)}</b></div><div class="ls-dual${bounds.min===bounds.max?' single':''}" id="listingUpgradeAskDual" style="--lo:${askLoPct}%;--hi:${askHiPct}%"><input type="range" id="listingUpgradeAskMin" min="${bounds.min.toFixed(2)}" max="${bounds.max.toFixed(2)}" step="0.05" value="${range.min.toFixed(2)}" aria-label="매매가 최소" aria-valuetext="최소 매매가 ${listingUpgradeAsk(range.min)}" oninput="listingUpgradeAskSync(this)" onchange="listingUpgradeApplyAskFilter()"><input type="range" id="listingUpgradeAskMax" min="${bounds.min.toFixed(2)}" max="${bounds.max.toFixed(2)}" step="0.05" value="${range.max.toFixed(2)}" aria-label="매매가 최대" aria-valuetext="최대 매매가 ${listingUpgradeAsk(range.max)}" oninput="listingUpgradeAskSync(this)" onchange="listingUpgradeApplyAskFilter()">${bounds.min===bounds.max?'<span class="ls-single-end" aria-hidden="true"></span>':''}</div><div class="mup-gap-filter-foot"><span>${listingUpgradeAsk(bounds.min)} <span aria-hidden="true">~</span> ${listingUpgradeAsk(bounds.max)} · <span class="mup-gap-filter-count">${filteredRows.length} / ${allRows.length}개 표시</span></span><button type="button" onclick="listingUpgradeResetAskFilter()">전체</button></div></section>`:'';
-  const emptyMessage=allRows.length?'선택한 매매가 범위에 맞는 후보가 없습니다. 범위를 넓혀 주세요.':'조건에 맞는 단지가 없습니다. 최근 1년 평균 갭 2억 이상, 기준 매도 예상가보다 현재 최저 실매물가가 높은 단지 중 갭이 0.5억 이상 줄어든 경우만 표시합니다.';
-  output.innerHTML=`${sourceSummary}${askFilter}${rows?listingLinkLegend():''}${rows||`<div class="mup-empty">${emptyMessage}</div>`}<section class="mup-method" aria-label="비교 기준"><h4>비교 기준</h4><ul><li><b>계산 기준</b><span>선택한 평형의 중층 이상 최저 실매물을 기본 기준으로 삼으며, 직접 입력한 매도 예상가도 기준으로 사용할 수 있습니다. 최근 12개월의 월별 평균 실거래가 차이를 평균하고, 거래가 없는 달은 직전 월 시세를 이어 계산합니다. 직거래와 저가 이상치는 제외합니다.</span></li><li><b>후보 조건</b><span>최근 1년 평균 갭 2억 이상 · 후보 단지의 현재 최저 호가가 기준 매도 예상가보다 높음 · 현재 갭 0.5억 이상 축소</span></li><li><b>표시 순서</b><span>갭 축소 폭이 큰 순입니다. 후보 단지는 선택한 평형대에서 평형별로 비교하며, 연차·세대수·층수는 해당 평형의 최저 실매물 기준입니다.</span></li></ul></section>`;
-}
-function scrollListingUpgradeHeader(output){
-  const target=output?.querySelector('.mup-source')||output;if(!target)return;
-  // 모바일 웹뷰에서 sticky 요소의 scrollIntoView가 무시되는 경우가 있어
-  // 실제 화면 좌표로 문서 스크롤 위치를 계산해 결과 헤더를 화면 맨 위에 맞춘다.
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    const rect=target.getBoundingClientRect?.();
-    if(rect&&Number.isFinite(rect.top)){
-      const y=(window.scrollY||document.documentElement.scrollTop||0)+rect.top;
-      window.scrollTo(0,Math.max(0,y));
-    }else target.scrollIntoView?.({behavior:'auto',block:'start'});
-  }));
-}
-
-// 갈아타기 조회 진행률 — 단계가 끝날 때마다 퍼센트를 올려 보여 준다.
-function listingUpgradeProgress(output,pct){
-  if(!output)return;
-  const n=Math.max(0,Math.min(100,Math.round(pct)));
-  output.innerHTML=`<div class="mup-empty mup-progress">실거래와 실매물을 비교하고 있습니다… <b>${n}%</b></div>`;
-  const status=document.getElementById('listingUpgradeRunStatus');
-  if(status){status.hidden=false;status.textContent=`${n}%`;}
-}
-async function searchListingUpgradeFromIndividual(){
-  const output=document.getElementById('listingUpgradeOutput'),button=document.querySelector('#listingUpgradePanel .mup-run'),data=lastData,selected=data?.individualTarget||listingNameSelected;
-  if(!data?.individual||!selected){showError('단지 호가에서 현재 단지를 먼저 조회해 주세요.');return;}
-  const areaChoice=Number(listingUpgradeAreaChoice),areaPick=Number.isFinite(areaChoice)&&areaChoice>0?areaChoice:null,bands=(typeof listingUpgradePyeongBands!=='undefined'?listingUpgradePyeongBands:[]).slice();
-  if(areaPick===null){showError('현재 단지의 평형을 먼저 선택해 주세요.');return;}
-  const customPriceMode=document.querySelector('#listingUpgradePanel input[name="listingUpgradeSellPriceMode"][value="custom"]')?.checked||false;
-  const customPrice=Number(document.getElementById('listingUpgradeSellPriceCustom')?.value);
-  if(customPriceMode&&(!Number.isFinite(customPrice)||customPrice<=0)){showError('매도 예상가를 억 단위로 입력해 주세요.');document.getElementById('listingUpgradeSellPriceCustom')?.focus();return;}
-  const sourceSellPriceOverride=customPriceMode?Math.round(customPrice*10)/10:null;
-  const targets=[...new Map(listingUpgradeRegions.filter(x=>x?.lawd&&!isAllScope(x.lawd)).map(x=>[x.lawd,{lawd:x.lawd,name:x.name||regionNameByLawd(x.lawd)}])).values()];
-  if(!targets.length){showError('갈아타기 지역을 한 곳 이상 선택해 주세요.');return;}
-  if(targets.length>UPGRADE_REGION_MAX){showError(`갈아타기 지역은 최대 ${UPGRADE_REGION_MAX}곳까지 선택할 수 있습니다.`);return;}
-  listingUpgradeResultData=null;listingUpgradeAskRange=null;button.disabled=true;listingUpgradeProgress(output,5);
-  const myToken=++searchToken;beginSearchRequests();
-  try{
-    await Promise.all([ensureNaverNames(selected.lawd),...targets.map(t=>ensureNaverNames(t.lawd))]);
-    if(myToken!==searchToken)return;
-    listingUpgradeProgress(output,15);
-    const sourceData=await fetchListings(selected.lawd,{nid:selected.nid,umd:selected.umd},{occupancy:'available',floorScope:'mid'});
-    if(myToken===searchToken)listingUpgradeProgress(output,30);
-    const sourceHistoryIndex=listingUpgradeEntityIndex(selected.lawd,sourceData.items||[]);
-    const availableAreas=new Set([...sourceHistoryIndex.entities.values()].map(item=>listingUpgradeArea(item.ex??item.area)).filter(area=>area!==null));
-    const chosenArea=availableAreas.has(areaPick)?areaPick:null;
-    if(chosenArea===null)throw new Error(`${areaPick}㎡ 평형의 중층 이상 매물을 찾지 못했습니다. 다른 평형을 선택해 주세요.`);
-    const sources=[...sourceHistoryIndex.entities.values()].filter(item=>chosenArea===null||listingUpgradeArea(item.ex??item.area)===chosenArea).map(item=>({...item,region:regionNameByLawd(selected.lawd)}));
-    if(!sources.length)throw new Error(chosenArea===null?'현재 단지에서 중층 이상 매물을 찾지 못했습니다.':`현재 단지에서 ${chosenArea}㎡ 평형의 중층 이상 매물을 찾지 못했습니다.`);
-    const sourceAsks=sources.map(item=>Number(item.ask)).filter(value=>Number.isFinite(value)&&value>0);
-    if(!sourceAsks.length)throw new Error('선택한 평형의 현재 최저 호가를 확인하지 못했습니다.');
-    const sourceSellPrice=sourceSellPriceOverride??Math.min(...sourceAsks);
-    const areaRange=`${Math.round(Number(sources[0]?.py)||chosenArea/3.3058)}평 (전용 ${chosenArea}㎡)`;
-    const sourceHistoryKeys=new Set(sources.map(item=>item.entityKey));
-    let listingDone=0;
-    const listingResults=await Promise.all(targets.map(async target=>{
-      const result=await fetchListings(target.lawd,null,{occupancy:'available',floorScope:'mid'});
-      listingDone+=1;if(myToken===searchToken)listingUpgradeProgress(output,30+20*listingDone/targets.length);
-      return {target,data:result};
-    }));
-    if(myToken!==searchToken)return;
-    const indexes=new Map([[selected.lawd,sourceHistoryIndex]]),candidates=[];let asOf=sourceData.asOf||null;
-    for(const {target,data:result} of listingResults){
-      if(result.asOf&&(!asOf||result.asOf>asOf))asOf=result.asOf;
-      // 같은 지역이면 기준 단지와 후보를 한 색인에 넣어 양쪽 거래를 모두 연결한다.
-      const sameRegion=target.lawd===selected.lawd;
-      const items=sameRegion?[...sourceData.items,...(result.items||[])]:result.items;
-      const index=listingUpgradeEntityIndex(target.lawd,items);
-      indexes.set(target.lawd,index);
-      for(const item of index.entities.values()){
-        if(sourceHistoryKeys.has(item.entityKey) || (sameRegion&&selected.nid&&String(item.nid)===String(selected.nid)))continue;
-        if(bands.length&&!bands.some(band=>{const py=Number(item.py);return Number.isFinite(py)&&py>=band&&py<band+10;}))continue;
-        candidates.push({...item,region:target.name});
-      }
-    }
-    if(!candidates.length){listingUpgradeResultData={rows:[],sources,areaRange,asOf,sourceSellPrice,sourceSellPriceMode:customPriceMode?'custom':'lowest'};renderListingUpgrade(listingUpgradeResultData,output);scrollListingUpgradeHeader(output);return;}
-    const historyMonthKeys=lastMonthsYm(73).slice().reverse(),monthKeys=historyMonthKeys.slice(-12);
-    const tradeLawds=[...indexes.keys()];let tradeDone=0;
-    const tradeResults=await Promise.all(tradeLawds.map(async lawd=>{
-      const months=await listingUpgradeTradeMonths(lawd,historyMonthKeys);
-      tradeDone+=1;if(myToken===searchToken)listingUpgradeProgress(output,50+40*tradeDone/tradeLawds.length);
-      return {lawd,months};
-    }));
-    if(myToken!==searchToken)return;
-    const eligibleKeys=new Set([...sourceHistoryKeys,...candidates.map(x=>x.entityKey)]),monthlyByEntity=new Map();
-    for(const {lawd,months} of tradeResults){
-      const index=indexes.get(lawd);
-      if(!index)continue;
-      for(const month of months)for(const trade of month.items){
-        if(!Number.isFinite(Number(trade.amt)))continue;
-        const key=listingUpgradeFindEntity(index,lawd,trade);if(!key||!eligibleKeys.has(key))continue;
-        let entityTrades=monthlyByEntity.get(key);if(!entityTrades)monthlyByEntity.set(key,entityTrades=[]);
-        entityTrades.push({...trade,ym:month.ym,amt:Number(trade.amt)});
-      }
-    }
-    const monthlyFor=key=>listingUpgradeMonthlySeries(key,monthKeys,historyMonthKeys,monthlyByEntity);
-    const actualPeakByEntity=new Map([...eligibleKeys].map(key=>[key,listingUpgradeActualThreeYearPeak(key,historyMonthKeys,monthlyByEntity)]));
-    const rows=[];
-    for(const source of sources){
-      const sourceMonthly=monthlyFor(source.entityKey);
-      for(const candidate of candidates){
-        const targetMonthly=monthlyFor(candidate.entityKey),averageGap=compareOneYearAverageGap([{monthly:sourceMonthly},{monthly:targetMonthly}]);
-        if(!Number.isFinite(averageGap)||averageGap<2-1e-9)continue;
-        if(Number(candidate.ask)<=sourceSellPrice)continue;
-        const currentGap=Number(candidate.ask)-sourceSellPrice,narrowed=averageGap-currentGap;
-        if(listingUpgradeNarrowingEligible(narrowed))rows.push({source,sourceSellPrice,target:candidate,averageGap,currentGap,narrowed,monthlyPrices:listingUpgradeMonthlyPrices(sourceMonthly,targetMonthly),actualPeaks:{source:actualPeakByEntity.get(source.entityKey),target:actualPeakByEntity.get(candidate.entityKey)},coverage:12});
-      }
-    }
-    rows.sort((a,b)=>b.narrowed-a.narrowed||b.averageGap-a.averageGap||a.target.ask-b.target.ask);
-    if(myToken===searchToken)listingUpgradeProgress(output,95);
-    listingUpgradeResultData={rows,sources,areaRange,asOf,sourceSellPrice,sourceSellPriceMode:customPriceMode?'custom':'lowest'};renderListingUpgrade(listingUpgradeResultData,output);scrollListingUpgradeHeader(output);
-  }catch(error){
-    if(error.auth)aptsumSubscriberGate.recheck();
-    if(myToken===searchToken){output.innerHTML=`<div class="mup-empty">갈아타기 후보를 불러오지 못했습니다. ${esc(error.message||'잠시 후 다시 시도해 주세요.')}</div>`;}
-  }finally{if(myToken===searchToken){button.disabled=false;const status=document.getElementById('listingUpgradeRunStatus');if(status){status.hidden=true;status.textContent='';}}}
-}
 function listingTrendChoices(packs){
   const seen=new Map();
   for(const p of packs) for(const snapshot of p.history.snapshots||[]) if(snapshot.uploadId) seen.set(snapshot.uploadId,{uploadId:snapshot.uploadId,asOf:snapshot.asOf});
@@ -10813,23 +9629,18 @@ function listingTrendSnapshotRows(current,snapshots,ls,lawd,gu,continuous=false,
   }
   return rows;
 }
-// 호가 변동 탭은 현재 운영판과 동일하게 단지+전용면적 단위로 되돌려 비교한다.
-// 저장된 새 자료가 공급평형별로 나뉘어 있어도 탭 안에서 다시 기존 단위로 합친다.
-function listingTrendProductionKey(item){return `${item?.nid||''}|${item?.ex}`;}
+// 같은 업로드 안에서 단지·전용면적·원본 공급평이 모두 일치할 때만 최저 호가로 합친다.
 function listingTrendProductionItems(items){
   const groups=new Map();
   for(const item of items||[]){
-    const key=listingTrendProductionKey(item),group=groups.get(key)||{best:item,n:0,pyCounts:new Map()};
-    const count=Number(item.n)>0?Number(item.n):1;
-    group.n+=count;
-    const py=Number(item.py);if(Number.isFinite(py)&&py>0)group.pyCounts.set(py,(group.pyCounts.get(py)||0)+count);
-    if(Number(item.ask)>0&&Number(item.ask)<Number(group.best.ask))group.best=item;
-    groups.set(key,group);
+    const ask=Number(item.ask);
+    if(!Number.isFinite(ask)||ask<=0)continue;
+    const key=listingTypeHistoryKey(item),previous=groups.get(key);
+    const n=(previous?.n||0)+(Number(item.n)>0?Number(item.n):1);
+    if(!previous||ask<previous.ask)groups.set(key,{...item,ask,n});
+    else previous.n=n;
   }
-  return [...groups.values()].map(group=>{
-    const py=[...group.pyCounts].sort((a,b)=>b[1]-a[1]||a[0]-b[0])[0]?.[0]??group.best.py;
-    return {...group.best,n:group.n,py};
-  });
+  return [...groups.values()];
 }
 function listingTypeHistoryKey(item){
   const identity=`${item?.nid||''}|${item?.ex}`;
@@ -10912,26 +9723,26 @@ async function searchListingTrend(myToken,lawd,silentScroll){
     const choices=listingTrendChoices(packs);syncListingTrendUpload(choices);
     if(requestedUpload && !choices.some(x=>x.uploadId===requestedUpload)){showError('선택한 기록이 최근 3개 기록에 없습니다. 조회 기록에서 최신 업로드를 선택해 주세요.');return;}
     const selectedId=requestedUpload || choices[0]?.uploadId;
-    let asOf=null,historyCount=0;const missing=[];
+    let uploadedAt=null,asOf=null,historyCount=0;const missing=[];
     for(const {t,current,history} of packs){
       const snapshots=history.snapshots||[];
       const selected=snapshots.find(s=>s.uploadId===selectedId);
       const chosen=current.uploadId===selectedId?current:selected;
       if(!chosen){missing.push(t.name);continue;}
-      if(chosen.asOf && (!asOf||chosen.asOf>asOf))asOf=chosen.asOf;
+      if(chosen.asOf&&(!asOf||chosen.asOf>asOf||(chosen.asOf===asOf&&chosen.uploadedAt>(uploadedAt||'')))){asOf=chosen.asOf;uploadedAt=chosen.uploadedAt||null;}
       const trendChosen={...chosen,items:listingTrendProductionItems(chosen.items)};
       const trendSnapshots=snapshots.map(snapshot=>({...snapshot,items:listingTrendProductionItems(snapshot.items)}));
       currentItems.push(...trendChosen.items);
       const idx=snapshots.findIndex(s=>s.uploadId===selectedId);
       historyCount=Math.max(historyCount,idx+1);
-      rows.push(...listingTrendSnapshotRows(trendChosen,trendSnapshots,null,t.lawd,t.name,continuous,direction,LISTING_MIN_HH,false,listingTrendProductionKey));
-      dayCandidates.push(...listingTrendSnapshotRows(trendChosen,trendSnapshots,null,t.lawd,t.name,false,'all',LISTING_MIN_HH,true,listingTrendProductionKey));
+      rows.push(...listingTrendSnapshotRows(trendChosen,trendSnapshots,null,t.lawd,t.name,continuous,direction,LISTING_MIN_HH,false,listingTypeHistoryKey));
+      dayCandidates.push(...listingTrendSnapshotRows(trendChosen,trendSnapshots,null,t.lawd,t.name,false,'all',LISTING_MIN_HH,true,listingTypeHistoryKey));
     }
     // 방향을 바꿔도 선택 범위가 달라지지 않도록 전체 매물에서 경계를 구한다.
     lsDataBounds(currentItems,['py','ask']);Object.assign(ls,lsGet());
     for(const list of [rows,dayCandidates])for(let i=list.length-1;i>=0;i--)if((selectedComplex&&(list[i].nid!==selectedComplex.items[0]?.nid||list[i].lawd!==selectedComplex.lawd))||!listingTrendNameMatch(list[i],nameQuery)||!lsAskMatch(list[i],ls)||!lsPyMatch(list[i],ls)||(belowPeak&&!listingTrendPeakMatch(list[i])))list.splice(i,1);
     listingTrendSortRows(rows);
-    const d={found:true,mode,asOf,rows,dayCandidates,historyCount,failedRegions:failed,missingRegions:missing,trendChoices:choices,trendUpload:requestedUpload,trendContinuous:continuous,belowPeak,direction,nameQuery,
+    const d={found:true,mode,asOf,uploadedAt,rows,dayCandidates,historyCount,failedRegions:failed,missingRegions:missing,trendChoices:choices,trendUpload:requestedUpload,trendContinuous:continuous,belowPeak,direction,nameQuery,
       askLabel:lsAskText(ls),pyBand:lsPyActive(ls)?lsPyText(ls):null,scopeLabel:regionSel.length?regionScopeLabel(targets):sel.options[sel.selectedIndex].textContent};
     lastData=d;renderListingTrend(d);
     if(!silentScroll)window.scrollTo(0,0);pushView();saveLastRegionPref(lawd);
@@ -10989,11 +9800,11 @@ async function searchListingUndervalue(myToken, lawd){
   document.getElementById('btn').disabled = true;
   try{
     const failed = [], all = [];
-    let asOf = null;
+    let uploadedAt=null,asOf = null;
     await Promise.all(lookupProgressMap(targets,async t=>{
       try{
         const d = await fetchListings(t.lawd);
-        if(d.asOf && (!asOf || d.asOf > asOf)) asOf = d.asOf;
+        if(d.asOf&&(!asOf||d.asOf>asOf||(d.asOf===asOf&&d.uploadedAt>(uploadedAt||'')))){asOf=d.asOf;uploadedAt=d.uploadedAt||null;}
         for(const x of d.items||[]) all.push({ ...x, lawd:t.lawd, gu:t.name });
       }catch(e){
         if(e.auth) throw e;
@@ -11013,7 +9824,7 @@ async function searchListingUndervalue(myToken, lawd){
     const askSelected=listingManualFacets.has('ask')||filters.q0>askLimits.min+1e-8||filters.q1<askLimits.max-1e-8;
     const bandStart=Math.round(filters.q0);
     const askHeaderBand=askSelected&&bandStart>=1&&Math.abs(filters.q0-bandStart)<1e-8&&Math.abs(filters.q1-(bandStart+0.9))<1e-8?`${bandStart}억대`:null;
-    const d = { found:true, mode:'longpeaklisting', asOf, failedRegions:failed,
+    const d = { found:true, mode:'longpeaklisting', asOf,uploadedAt, failedRegions:failed,
       askBand:lsAskText(filters)==='전체'?null:lsAskText(filters),pyBand:lsPyActive(filters)?lsPyText(filters):null,filterLabel:'같은 구 비교',
       askHeaderBand,
       scopeLabel: regionSel.length ? regionScopeLabel(targets) : sel.options[sel.selectedIndex].textContent,
@@ -11051,6 +9862,7 @@ function renderListingUndervalue(d){
     <div style="padding:6px 0">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:13px;line-height:1.35;color:var(--navy)"><span style="min-width:0">${esc(complexDisplayName(x.lawd||'',x.apt,x.umd,x.gu))}${x.urgent?'<span class="extag" style="color:#B91C1C;background:#FEE2E2;border-color:#FCA5A5;margin-left:6px">급매</span>':''}</span><b style="flex:none;white-space:nowrap;color:var(--teal-dark);font-size:11px">${x.py}평 (전용 ${x.area})</b></div>
       <div class="rng" style="margin-top:2px">${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.built?` · ${buildAgeLabel(x.built)}`:''}${x.hh?` · ${x.hh.toLocaleString()}세대`:''}${listingSubwayHTML(x)}</div>
+      ${listingEvidenceHTML(x)}
       <div class="tbl-scroll"><table class="peer-table lst-table" style="margin-top:10px">
         <tr><th>단지</th><th>평형</th><th class="tr-r">3년 최고가</th><th class="tr-r">최저 호가</th></tr>
         <tr style="background:var(--teal-soft)"><td><span class="${nmCls(x.apt)}" style="font-weight:700;color:var(--navy)">${esc(complexDisplayName(x.lawd||'',x.apt,x.umd,x.gu))}</span>${nameSub(x)}</td><td>${x.py}평<div class="sub">(전용 ${x.area})</div></td><td class="tr-r">${x.peak.toFixed(1)}억${x.peakYm?`<div class="sub">${peakYmLabel(x.peakYm)}</div>`:''}</td><td class="tr-r"><b style="color:var(--teal)">${x.ask.toFixed(1)}억</b></td></tr>
@@ -11535,12 +10347,12 @@ async function searchListingTab(myToken, lawd, tabMode, silentScroll){
     await Promise.all([...new Set(targets.map(t=>t.lawd).filter(Boolean))].map(ensureNaverNames));
     const failed = [], all = [], uncomparable=[];
     const newOnly=false;
-    let asOf = null;
+    let uploadedAt=null,asOf = null;
     await Promise.all(lookupProgressMap(targets,async t=>{
       try{
         const d = await fetchListings(t.lawd,nameSearch?{nid:t.nid,umd:t.umd}:null);
         if(listingFloor()==='all'&&d.floorDataAvailable===false)throw new Error('저층 포함 자료가 없어 엑셀 재업로드가 필요합니다.');
-        if(d.asOf && (!asOf || d.asOf > asOf)) asOf = d.asOf;
+        if(d.asOf&&(!asOf||d.asOf>asOf||(d.asOf===asOf&&d.uploadedAt>(uploadedAt||'')))){asOf=d.asOf;uploadedAt=d.uploadedAt||null;}
         let newKeys=null;
         if(newOnly){
           const history=await fetchListingHistory(t.lawd);
@@ -11587,7 +10399,7 @@ async function searchListingTab(myToken, lawd, tabMode, silentScroll){
     const baseItems=items;
     const gapRows=gapFilter ? baseItems.filter(x=>listingGapInvestmentMatch(x,{band:null})) : null;
     if(gapFilter)items.splice(0,items.length,...baseItems.filter(x=>listingGapInvestmentMatch(x,gapFilter)));
-    const base = { found:true, mode:tabMode, asOf, budgetNewOnly:newOnly, uncomparable, failedRegions:failed, pyBand: lsPyActive(ls) ? lsPyText(ls) : null, filterLabel: lsLabel(ls, tabMode === 'listingbudget'), hhMin: Math.max(lsHhBase(), ls.h),
+    const base = { found:true, mode:tabMode, asOf,uploadedAt, budgetNewOnly:newOnly, uncomparable, failedRegions:failed, pyBand: lsPyActive(ls) ? lsPyText(ls) : null, filterLabel: lsLabel(ls, tabMode === 'listingbudget'), hhMin: Math.max(lsHhBase(), ls.h),
       gapRows,
       nameSearch,askRangeSelected:listingManualFacets.has('ask')&&lsAskText(ls)!=='전체',askBand:individual||!listingManualFacets.has('ask')?null:(lsAskText(ls)==='전체'?null:lsAskText(ls)),
       scopeLabel: nameSearch?`${targets[0].apt} · ${targets[0].name} ${targets[0].umd}`:regionSel.length ? regionScopeLabel(targets) : sel.options[sel.selectedIndex].textContent };
@@ -11611,13 +10423,12 @@ async function searchListingTab(myToken, lawd, tabMode, silentScroll){
         const current=await fetchListings(targets[0].lawd);
         if(myToken!==searchToken)return;
         const snapshots=history.snapshots||[];
-        // 단지별 호가 화면도 운영판과 같은 단지+전용면적 기준으로 이력을 연결한다.
-        d.rows=d.rows.map(x=>({...x,previousPricePoint:previousListingPricePoint(x,snapshots,Date.now(),listingTrendProductionKey)}));
         const selectedId=targets[0].items[0]?.nid;
         const productionCurrent={...current,items:listingTrendProductionItems(current.items)};
         const productionSnapshots=snapshots.map(snapshot=>({...snapshot,items:listingTrendProductionItems(snapshot.items)}));
+        d.rows=d.rows.map(x=>({...x,previousPricePoint:previousListingPricePoint(x,productionSnapshots)}));
         // 개별 단지 분석은 호가가 변하지 않아도 최근 이력이 있으면 그래프를 제공한다.
-        d.individualTrend=listingTrendSnapshotRows(productionCurrent,productionSnapshots,null,targets[0].lawd,targets[0].name,false,'all',LISTING_BUDGET_MIN_HH,false,listingTrendProductionKey,true).filter(x=>String(x.nid)===String(selectedId));
+        d.individualTrend=listingTrendSnapshotRows(productionCurrent,productionSnapshots,null,targets[0].lawd,targets[0].name,false,'all',LISTING_BUDGET_MIN_HH,false,listingTypeHistoryKey,true).filter(x=>String(x.nid)===String(selectedId));
       }catch(error){if(error.auth)throw error;d.individualTrendError=true;}
     }
     if(myToken!==searchToken)return;
@@ -11670,8 +10481,8 @@ function regionMulti(list){
 }
 function guShort(gu, m){ return (m && m.pre && gu.startsWith(m.pre)) ? gu.slice(m.pre.length) : gu; }
 function listingInfoHTML(x, multiRegion, hidePyeong=false, commonInfoInHeader=false, includeSubway=true){
-  if(commonInfoInHeader)return `<b style="color:var(--teal-dark)">${esc(x.py)}평 (전용 ${esc(x.area||x.ex)})${x.fl?` · ${esc(String(x.fl))}${/층$/.test(String(x.fl))?'':'층'}`:''}</b>`;
-  return `<b style="color:var(--teal-dark)">${hidePyeong?'':`${esc(x.py)}평 (전용 ${x.area||x.ex})`}</b>${hidePyeong?'':' · '} ${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.built?` · ${buildAgeLabel(x.built)}`:''}${x.hh?` · ${x.hh.toLocaleString()}세대`:''}${x.fl?` · ${esc(String(x.fl))}${/층$/.test(String(x.fl))?'':'층'}`:''}${includeSubway?listingSubwayHTML(x):''}`;
+  if(commonInfoInHeader)return `<b style="color:var(--teal-dark)">${esc(x.py)}평 (전용 ${esc(x.area||x.ex)})${x.fl?` · ${esc(String(x.fl))}${/층$/.test(String(x.fl))?'':'층'}`:''}</b>${listingEvidenceHTML(x)}`;
+  return `<b style="color:var(--teal-dark)">${hidePyeong?'':`${esc(x.py)}평 (전용 ${x.area||x.ex})`}</b>${hidePyeong?'':' · '} ${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.built?` · ${buildAgeLabel(x.built)}`:''}${x.hh?` · ${x.hh.toLocaleString()}세대`:''}${x.fl?` · ${esc(String(x.fl))}${/층$/.test(String(x.fl))?'':'층'}`:''}${includeSubway?listingSubwayHTML(x):''}${listingEvidenceHTML(x)}`;
 }
 // 실매물 결과를 실거래·가격지수와 공통 11열 타일 배치로 요약한다.
 // 매물 행은 평형별 최저 호가이므로, 지역별로 그 값의 평균과 포함 매물 수를 표시한다.
@@ -11788,7 +10599,7 @@ function listingHeaderHTML(d, badge, vsPrev, vsRecent, title, badgeClass){
         <span style="color:#7FD4D9;font-weight:900;white-space:nowrap">${listingFloorLabel()}</span>
         ${separator}
         ${filters.length?filters.join(separator)+separator:''}
-        <span style="color:rgba(255,255,255,.88);white-space:nowrap">기준일 ${esc(d.asOf||'-')}</span>
+        <span style="color:rgba(255,255,255,.88);white-space:normal">${listingFreshness(d.asOf,d.uploadedAt)}</span>
       </div>
       ${vsPrev ? hdVs(vsPrev, vsRecent) : ''}
       ${d.failedRegions && d.failedRegions.length? `<div class="meta" style="color:#FCA5A5">조회 실패: ${d.failedRegions.map(esc).join(', ')}</div>`:''}
@@ -11936,7 +10747,7 @@ function previousListingPricePoint(item,snapshots,now=Date.now(),historyKey=list
     const digits=String(snapshot.asOf||'').replace(/[^0-9]/g,'');
     const day=digits.length===8?Date.parse(`${digits.slice(0,4)}-${digits.slice(4,6)}-${digits.slice(6,8)}T00:00:00Z`):NaN;
     if(!(day>=start&&day<=end))continue;
-    const snapshotItems=historyKey===listingTrendProductionKey?listingTrendProductionItems(snapshot.items):(snapshot.items||[]);
+    const snapshotItems=snapshot.items||[];
     const x=snapshotItems.find(x=>historyKey(x)===historyKey(item)&&Number.isFinite(x.ask)&&x.ask>0);
     if(x)points.push({date:snapshot.asOf,ask:x.ask,day});
   }
@@ -12109,7 +10920,7 @@ function listingWithoutHistoryHTML(x,i,multiRegion,asOf,failed=false){
     <span class="listing-trend-change"><span class="price now">${asOf?`<span class="date">${esc(listingTrendDate(asOf))}</span> `:''}${x.ask.toFixed(1)}억</span><span style="margin-left:auto;font-size:12px;color:var(--sub)">${failed?'호가 이력 조회 실패':'직전 이력 없음'}</span></span></div>`;
 }
 function individualListingTrend(item, trends){
-  return (trends||[]).find(x=>listingTrendProductionKey(x)===listingTrendProductionKey(item)&&x.lawd===item.lawd&&x.ask===item.ask)||null;
+  return (trends||[]).find(x=>listingTypeHistoryKey(x)===listingTypeHistoryKey(item)&&x.lawd===item.lawd&&x.ask===item.ask)||null;
 }
 function renderListingBudget(d,limit=100){
   const presale=listingOccupancy()==='presale';

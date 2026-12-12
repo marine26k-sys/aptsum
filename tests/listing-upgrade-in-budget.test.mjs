@@ -1,9 +1,12 @@
+import {analysisPage} from './analysis-page.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const upgrade=readFileSync(new URL('../assets/listing-upgrade.js',import.meta.url),'utf8');
+const page=analysisPage;
+const html=page.replace('function listingTrendChoices(',()=>upgrade+'\nfunction listingTrendChoices(');
 
 test('평형 갭과 갈아타기는 갈아타기 메뉴 아래 두 알약으로 묶고 갈아타기를 기본 선택한다',()=>{
   assert.match(html,/id="tabLGAP" href="\/move-up"[^>]*>[\s\S]*?갈아타기<\/a>/);
@@ -244,7 +247,7 @@ test('갈아타기 월평균 그래프와 갭 계산은 단지 분석처럼 1층
 test('갈아타기 평균 갭은 단지 비교와 동일한 12개월 계산이며 다른 평형을 섞지 않는다',()=>{
   const identityStart=html.indexOf('function listingUpgradeNameKey('),identityEnd=html.indexOf('\nfunction listingUpgradeMonthlySeries(',identityStart);
   const seriesStart=html.indexOf('function listingUpgradeMonthlySeries('),seriesEnd=html.indexOf('\nasync function listingUpgradeTradeMonths(',seriesStart);
-  const compareStart=html.indexOf('function compareOneYearAverageGap('),compareEnd=html.indexOf('\nfunction chartMulti(',compareStart);
+  const compareStart=html.indexOf('function listingUpgradeMonthlyPrices('),compareEnd=html.indexOf('function listingUpgradePriceChartHTML(',compareStart);
   const months=Array.from({length:13},(_,index)=>{const date=new Date(Date.now()+9*3600000);date.setUTCDate(1);date.setUTCMonth(date.getUTCMonth()-12+index);return date.toISOString().slice(0,7).replace('-','');});
   const ctx=vm.createContext({
     naverNameOf:(_lawd,name)=>name,R1:x=>Math.round(x*10)/10,avgA:items=>items.length?items.reduce((sum,item)=>sum+item.amt,0)/items.length:null,
@@ -271,16 +274,22 @@ test('갈아타기 평균 갭은 단지 비교와 동일한 12개월 계산이�
   assert.equal(sourceSeries.length,12);
 });
 
-test('갈아타기 펼친 그래프 위 참고란은 최근 3년 실제 최고 거래가와 최신 월평균 변동률을 표시한다',()=>{
+test('갈아타기 펼친 그래프 위 참고란은 최근 3년 실제 최고 거래가와 현재 최저 호가 변동률을 표시한다',()=>{
   const start=html.indexOf('function listingUpgradePriceChartHTML('),end=html.indexOf('\nfunction renderListingUpgrade(',start);
   const ctx=vm.createContext({esc:String,listingUpgradePrice:value=>`${Number(value).toFixed(1)}억`});
   vm.runInContext(html.slice(start,end),ctx);
   const prices=Array.from({length:12},(_,index)=>({ym:`26.${String(index+1).padStart(2,'0')}`,source:10+index*.2,target:14+Math.min(index,8)*.125,gap:4}));
   prices[11].source=10.8;prices[11].target=15;
   const peaks={source:{price:15,ym:'24.03'},target:{price:20,ym:'23.11'}};
-  const chart=ctx.listingUpgradePriceChartHTML(prices,'기준 단지','후보 단지',peaks,4.5);
+  const render=ask=>ctx.listingUpgradePriceChartHTML(prices,'기준 단지','후보 단지',peaks,4.5,ask);
+  const chart=render(18);
+  assert.match(ctx.listingUpgradePriceChartHTML(prices,"기준","아크로리버파크",{target:{price:95,ym:"25.07"}},84.5,50),/▼47%.*현재 최저 호가 <b>50\.0억/);
+  assert.match(render(22),/▲10%/);
+  assert.match(render(20),/보합 0%/);
+  for(const ask of [null,undefined,0])assert.doesNotMatch(render(ask),/mup-chart-change/);
+  assert.match(html,/row\.actualPeaks,row\.averageGap,row\.target\.ask\)/);
   assert.match(chart,/mup-gap-chart-summary/);
-  assert.match(chart,/후보 단지[\s\S]*최근 3년 실거래 전고점 <b>20\.0억<\/b> \(23\.11\)[\s\S]*전고점 대비 <b class="mup-chart-change down">▼25%<\/b> · 현재 월평균 <b>15\.0억<\/b>/);
+  assert.match(chart,/후보 단지[\s\S]*최근 3년 실거래 전고점 <b>20\.0억<\/b> \(23\.11\)[\s\S]*전고점 대비 매물가격 변동률 <b class="mup-chart-change down">▼10%<\/b> · 현재 최저 호가 <b>18\.0억<\/b>/);
   assert.match(chart,/style="color:#102B3A"/);
   assert.match(chart,/stroke="#102B3A"/);
   assert.doesNotMatch(chart,/color:#E52E2E|stroke="#E52E2E"/);
@@ -305,7 +314,9 @@ test('최근 3년 실제 전고점은 직거래·저가 이상치와 기간 밖 
     {ym:recent[14],d:10,amt:16,ex:'저가'},{ym:history[history.length-37],d:10,amt:30},
   ]]]);
   const peak=ctx.listingUpgradeActualThreeYearPeak('apt',history,trades);
-  assert.deepEqual({...peak},{price:20,ym:`${recent[10].slice(2,4)}.${recent[10].slice(4)}`});
+  assert.equal(peak.count12,0);
+  assert.deepEqual({...peak.latest},{price:20,date:recent[10]+'10'});
+  assert.deepEqual({price:peak.price,ym:peak.ym},{price:20,ym:`${recent[10].slice(2,4)}.${recent[10].slice(4)}`});
 });
 
 test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격을 보여준다',()=>{
@@ -374,4 +385,30 @@ test('갈아타기 후보 조회 진행률을 결과 영역과 조회 버튼 배
   assert.equal(status.textContent,'47%');
   assert.match(html,/class="mup-run-status" id="listingUpgradeRunStatus" role="status" aria-live="polite" hidden/);
   assert.match(html,/\.mup-run-status:before\{content:"";width:8px;height:8px/);
+});
+
+test('갈아타기 기준 지역과 후보가 있는 지역만 한 번씩 조회한다',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(html.match(/function listingUpgradeTradeLawds[^]+?\n}/)[0],ctx);
+  assert.deepEqual([...ctx.listingUpgradeTradeLawds('A',[{lawd:'B'},{lawd:'A'},{lawd:'B'}])],['A','B']);
+});
+
+test('갈아타기 월별 오류는 재시도하며 캐시 크기와 유효 시간을 제한한다',async()=>{
+  let now=0,calls=0,wrong=true;
+  const history=new Map();
+  const ctx=vm.createContext({listingUpgradeCache:{history,limit:2},searchAbortController:null,Date:{now:()=>now},
+    fetch:async()=>{calls++;return {ok:true,json:async()=>({items:[{ym:wrong?'202601':'202602'}]})};},
+    mergeTradeAndPresaleForRanking:(a,b)=>[...a,...b]});
+  vm.runInContext(html.match(/async function listingUpgradeTradeMonths[^]+?\n}/)[0],ctx);
+  const load=code=>ctx.listingUpgradeTradeMonths(code,['202602']);
+  await assert.rejects(load('A'),/형식 오류/);
+  assert.equal(history.size,0);
+  wrong=false;
+  await load('A');await load('B');await load('A');
+  assert.equal(calls,6);
+  await load('C');
+  assert.deepEqual([...history.keys()],['A|202602','C|202602']);
+  now=300000;
+  await load('C');
+  assert.equal(calls,10);
 });

@@ -64,7 +64,8 @@ for (const name of ['analyze','presale','rent']) {
 
 test('all browser inline scripts parse', () => {
   for (const match of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/g)) {
-    if (match[1].trim()) new vm.Script(match[1]);
+    if (match[0].startsWith('<script type="application/ld+json">')) JSON.parse(match[1]);
+    else if (match[1].trim()) new vm.Script(match[1]);
   }
 });
 

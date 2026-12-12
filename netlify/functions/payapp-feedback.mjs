@@ -7,7 +7,7 @@ export const config = { path: "/api/payapp-feedback" };
 
 const text = (body, status = 200) => new Response(body, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 
-export default async (request) => {
+export async function processFeedbackRequest(request, processPayment) {
   if (request.method !== "POST") return text("method_not_allowed", 405);
   let params;
   try {
@@ -20,16 +20,18 @@ export default async (request) => {
   if (params.pay_state === "1") return text("SUCCESS");
   let r;
   try {
-    r = await handleFeedback(params);
+    r = await processPayment(params);
   } catch (e) {
     // 저장소 오류 등 — SUCCESS를 주지 않아야 PayApp이 다시 보내준다
-    console.error("payapp feedback error", e);
+    console.error("payapp feedback error");
     return text("FAIL", 500);
   }
   if (!r.ok) {
     console.warn("payapp feedback rejected", r.reason);
     return text("FAIL", 403);
   }
-  console.log("payapp feedback", params.var1, params.pay_state, r.result);
+  console.log("payapp feedback", params.pay_state, r.result);
   return text("SUCCESS");
-};
+}
+
+export default request => processFeedbackRequest(request, handleFeedback);
