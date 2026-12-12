@@ -976,11 +976,13 @@ function summarizeListings(rows){
     const ask = listingNumber(r["매매가(억)"])||0;
     if(!(ask > 0)) continue;
     const detail={ask,fl:String(r["층"]??""),dong:String(r["동"]??""),url:String(r["매물링크"]??""),d,urgent:r["급매"]==="급매"?1:0};
-    offer.allFloors.n++;
-    if(ask<offer.allFloors.ask)Object.assign(offer.allFloors,detail);
-    if(MID_UP.has(floorType)){
-      offer.n++;
-      if(ask<offer.ask)Object.assign(offer,detail);
+    // 동일 가격의 매물이 두 건이면 2순위 가격도 최저가와 같다.
+    for(const bucket of MID_UP.has(floorType)?[offer.allFloors,offer]:[offer.allFloors]){
+      bucket.n++;
+      if(ask<bucket.ask){
+        if(Number.isFinite(bucket.ask))bucket.secondAsk=bucket.ask;
+        Object.assign(bucket,detail);
+      }else if(ask<(bucket.secondAsk??Infinity))bucket.secondAsk=ask;
     }
   }
   const regions = {};

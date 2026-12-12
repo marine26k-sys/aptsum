@@ -314,7 +314,9 @@ test('최근 3년 실제 전고점은 직거래·저가 이상치와 기간 밖 
     {ym:recent[14],d:10,amt:16,ex:'저가'},{ym:history[history.length-37],d:10,amt:30},
   ]]]);
   const peak=ctx.listingUpgradeActualThreeYearPeak('apt',history,trades);
-  assert.deepEqual({...peak},{price:20,ym:`${recent[10].slice(2,4)}.${recent[10].slice(4)}`});
+  assert.equal(peak.count12,0);
+  assert.deepEqual({...peak.latest},{price:20,date:recent[10]+'10'});
+  assert.deepEqual({price:peak.price,ym:peak.ym},{price:20,ym:`${recent[10].slice(2,4)}.${recent[10].slice(4)}`});
 });
 
 test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격을 보여준다',()=>{

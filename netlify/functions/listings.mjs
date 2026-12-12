@@ -220,6 +220,10 @@ export function listingSearchMatch(item,region,query){
   return String(query||'').trim().split(/\s+/).filter(Boolean).every(word=>{const key=norm(word);return fields.some(field=>field.includes(key))||abbreviated(key);});
 }
 
+function secondOffer(x){
+  const price=num(x?.secondAsk);
+  return num(x?.n)>=2 && price>=num(x.ask) && price>0 ? {secondAsk:price} : {};
+}
 export function cleanItem(x) {
   const peak = num(x?.peak), ask = num(x?.ask), ex = num(x?.ex);
   if ((!(peak > 0) && x?.occupancy !== "presale") || !(ask > 0) || !(ex > 0)) return null;
@@ -232,14 +236,14 @@ export function cleanItem(x) {
     nid: str(x.nid, 20), apt: str(x.apt, 80), umd: str(x.umd, 30), hh: num(x.hh), built: str(x.built, 10),
     ...(subwayMinutes!==null&&subwayMinutes>=0?{subwayMinutes}:{}),
     midAvailable:x.midAvailable!==false,
-    ...(x.allFloors && num(x.allFloors.ask)>0 ? {allFloors:{ask:num(x.allFloors.ask),n:num(x.allFloors.n)||1,fl:str(x.allFloors.fl,12),dong:str(x.allFloors.dong,20),d:str(x.allFloors.d,8),urgent:x.allFloors.urgent?1:0,url:/^https:\/\/(fin\.land|new\.land|m\.land|land)\.naver\.com\//.test(str(x.allFloors.url,300))?str(x.allFloors.url,300):""}}:{}),
+    ...(x.allFloors && num(x.allFloors.ask)>0 ? {allFloors:{...secondOffer(x.allFloors),ask:num(x.allFloors.ask),n:num(x.allFloors.n)||1,fl:str(x.allFloors.fl,12),dong:str(x.allFloors.dong,20),d:str(x.allFloors.d,8),urgent:x.allFloors.urgent?1:0,url:/^https:\/\/(fin\.land|new\.land|m\.land|land)\.naver\.com\//.test(str(x.allFloors.url,300))?str(x.allFloors.url,300):""}}:{}),
     occupancy: ["tenant", "presale"].includes(x.occupancy) ? x.occupancy : "available",
     ...(num(x.rentMean)>0?{rentMean:num(x.rentMean),rentCount:num(x.rentCount)>0?Math.floor(num(x.rentCount)):null}:{}),
     ...(validLatest?{latestSale:{price:num(latest.price),date:latestDate,floor:latest.floor!==null&&latest.floor!==undefined&&String(latest.floor).trim()!==""&&Number.isInteger(Number(latest.floor))?Number(latest.floor):null}}:{}),
     ex, py: num(x.py),
     ...(x.supplyAreaFloor!==null&&x.supplyAreaFloor!==undefined&&Number.isInteger(num(x.supplyAreaFloor))?{supplyAreaFloor:num(x.supplyAreaFloor)}:{}),
     ...(x.groupVersion==='supply-pyeong-exclusive-v1'?{groupVersion:'supply-pyeong-exclusive-v1'}:{}),
-    peak: peak > 0 ? peak : 0, peakYm: str(x.peakYm, 6), ask, n: num(x.n) || 1,
+    peak: peak > 0 ? peak : 0, peakYm: str(x.peakYm, 6), ask, ...secondOffer(x), n: num(x.n) || 1,
     fl: str(x.fl, 12), dong: str(x.dong, 20), d: str(x.d, 8), urgent: x.urgent ? 1 : 0,
     url: /^https:\/\/(fin\.land|new\.land|m\.land|land)\.naver\.com\//.test(url) ? url : "",
   };
@@ -248,7 +252,8 @@ export function cleanItem(x) {
 export function listingItemsForFloor(items,occupancy,floorScope='mid'){
   return (items||[]).filter(x=>(x.occupancy||'available')===occupancy && (floorScope==='all'?x.allFloors?.ask>0:x.midAvailable!==false)).map(x=>{
     const {allFloors,...base}=x;
-    return floorScope==='all'?{...base,...allFloors}:base;
+    if(floorScope==='all'){delete base.secondAsk;return {...base,...allFloors};}
+    return base;
   });
 }
 export function listingTypeHistoryKey(item){
@@ -262,7 +267,7 @@ export function listingTypeHistoryKey(item){
 export function snapshotForHistory(data, occupancy, details = false) {
   if (!data) return null;
   const items = listingItemsForFloor(data.items,occupancy);
-  return { asOf:data.asOf, uploadId:data.uploadId,
+  return { asOf:data.asOf, uploadId:data.uploadId, ...(data.uploadedAt?{uploadedAt:data.uploadedAt}:{}),
     items:details ? items : items.map(i => ({nid:i.nid, ex:i.ex, ask:i.ask, py:i.py,supplyAreaFloor:i.supplyAreaFloor,groupVersion:i.groupVersion})) };
 }
 
@@ -415,7 +420,7 @@ export async function handleListings(request, storeFor) {
       const previous = await store.get(latestKey, { type: "json", consistency: "strong" });
       // 배포 전 최신본도 첫 새 업로드 때 이력으로 편입한다.
       if (previous) await saveSnapshot(store, lawd, previous);
-      const next = { asOf, uploadId, items: clean };
+      const next = { asOf, uploadId, uploadedAt:new Date().toISOString(), items: clean };
       await saveSnapshot(store, lawd, next);
       await store.setJSON(latestKey, next);
       // 화면을 열 때 과거 이력을 계산하지 않도록 업로드 직후 공개용 집계를 미리 갱신한다.

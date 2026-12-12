@@ -115,3 +115,16 @@ test('latest Excel transaction keeps its own price, date and floor through API u
  assert.equal(cleanItem({...item,latestSale:{price:2,date:'202609',floor:''}}).latestSale.floor,null);
  assert.equal(cleanItem({...item,latestSale:{price:-1,date:'202609',floor:1}}).latestSale,undefined);
 });
+
+test('두 번째 최저 호가는 입주 조건·공급평·층 범위별로 분리하고 동가 매물을 포함한다',()=>{
+ const offer=(ask,overrides={})=>({...base,'매매가(억)':ask,...overrides});
+ const data=summarize([offer(12),offer(10),offer(11),offer(8,{층구분:'저층'}),offer(9,{입주구분:'세안고'}),offer(7,{'면적(평)':35})]);
+ const items=data.regions['서울시|강남구'].map(cleanItem);
+ const [mid]=listingItemsForFloor(items,'available');
+ const [all]=listingItemsForFloor(items,'available','all');
+ assert.deepEqual([mid.ask,mid.secondAsk,all.ask,all.secondAsk],[10,11,8,10]);
+ assert.equal(listingItemsForFloor(items,'tenant')[0].secondAsk,undefined);
+ const tied=cleanItem(summarize([offer(10),offer(10)]).regions['서울시|강남구'][0]);
+ assert.equal(tied.secondAsk,10);
+ assert.equal(cleanItem({...mid,secondAsk:9}).secondAsk,undefined);
+});

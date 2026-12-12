@@ -9380,7 +9380,7 @@ async function searchListingFavorites(myToken){
         const prev=previous?.items?.find(y=>String(y.nid)===String(x.nid)&&y.ex===x.ex);
         return {...x,previousAsk:prev?.ask>0?prev.ask:null,previousDate:previous?.asOf};
       });
-      return {...f,rows,asOf:pack.current.asOf,status:matched.ambiguous?'ambiguous':rows.length?'ok':'missing'};
+      return {...f,rows,asOf:pack.current.asOf,uploadedAt:pack.current.uploadedAt,status:matched.ambiguous?'ambiguous':rows.length?'ok':'missing'};
     });
     lastData={mode:'listingfavorites',cards};renderListingFavorites(lastData);pushView();
   }catch(err){
@@ -9391,7 +9391,7 @@ async function searchListingFavorites(myToken){
 }
 function renderListingFavorites(d){
   const messages={locked:'이 지역은 실매물 이용권이 필요합니다.',failed:'자료를 불러오지 못했습니다. 다시 조회해 주세요.',missing:'매물 정보 없음',ambiguous:'동일한 이름의 단지가 여러 개여서 자동 연결하지 않았습니다.'};
-  const cards=d.cards.map(f=>`<div class="card"><div class="card-hd"><h2>${esc(complexDisplayName(f.lawd,f.name))}</h2><div class="meta">${esc(f.label||'')} ${f.asOf?' · 기준일 '+esc(f.asOf):''}</div></div><div class="sec">${f.status==='ok'?f.rows.map(x=>{
+  const cards=d.cards.map(f=>`<div class="card"><div class="card-hd"><h2>${esc(complexDisplayName(f.lawd,f.name))}</h2><div class="meta">${esc(f.label||'')} ${f.asOf?' · '+listingFreshness(f.asOf,f.uploadedAt):''}</div></div><div class="sec">${f.status==='ok'?f.rows.map(x=>{
     const change=x.previousAsk!==null?(x.ask-x.previousAsk):null;
     const pct=change!==null?Math.abs(change)/x.previousAsk*100:null;
     const delta=change===null?'이전 기록 없음':pct>=30-1e-9?'변동률 30% 이상 · 변동 표시 제외':change===0?'변동 없음':`${change>0?'▲':'▼'} ${Math.abs(change).toFixed(2)}억 (${pct.toFixed(1)}%)`;
@@ -9559,17 +9559,17 @@ async function searchListingGap(myToken, lawd, silentScroll){
   document.getElementById('btn').disabled = true;
   try{
     const failed=[], all=[];
-    let asOf=null;
+    let uploadedAt=null,asOf=null;
     await Promise.all(lookupProgressMap(targets,async t=>{
       try{
         const d=await fetchListings(t.lawd);
-        if(d.asOf && (!asOf || d.asOf>asOf)) asOf=d.asOf;
+        if(d.asOf&&(!asOf||d.asOf>asOf||(d.asOf===asOf&&d.uploadedAt>(uploadedAt||'')))){asOf=d.asOf;uploadedAt=d.uploadedAt||null;}
         for(const x of d.items||[]) all.push({...x,lawd:t.lawd,gu:t.name});
       }catch(e){ if(e.auth) throw e; failed.push(t.name); }
     }));
     if(myToken!==searchToken) return;
     if(failed.length===targets.length){ showError('실매물 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return; }
-    const d={found:true,mode:'listinggap',asOf,failedRegions:failed,...bands,
+    const d={found:true,mode:'listinggap',asOf,uploadedAt,failedRegions:failed,...bands,
       rows:analyzeListingGap(all,bands.smallBand,bands.largeBand),
       filterLabel:`${listingGapBandLabel(bands.smallBand)} ↔ ${listingGapBandLabel(bands.largeBand)}`,
       scopeLabel:regionSel.length ? regionScopeLabel(targets) : sel.options[sel.selectedIndex].textContent};
@@ -9723,13 +9723,13 @@ async function searchListingTrend(myToken,lawd,silentScroll){
     const choices=listingTrendChoices(packs);syncListingTrendUpload(choices);
     if(requestedUpload && !choices.some(x=>x.uploadId===requestedUpload)){showError('선택한 기록이 최근 3개 기록에 없습니다. 조회 기록에서 최신 업로드를 선택해 주세요.');return;}
     const selectedId=requestedUpload || choices[0]?.uploadId;
-    let asOf=null,historyCount=0;const missing=[];
+    let uploadedAt=null,asOf=null,historyCount=0;const missing=[];
     for(const {t,current,history} of packs){
       const snapshots=history.snapshots||[];
       const selected=snapshots.find(s=>s.uploadId===selectedId);
       const chosen=current.uploadId===selectedId?current:selected;
       if(!chosen){missing.push(t.name);continue;}
-      if(chosen.asOf && (!asOf||chosen.asOf>asOf))asOf=chosen.asOf;
+      if(chosen.asOf&&(!asOf||chosen.asOf>asOf||(chosen.asOf===asOf&&chosen.uploadedAt>(uploadedAt||'')))){asOf=chosen.asOf;uploadedAt=chosen.uploadedAt||null;}
       const trendChosen={...chosen,items:listingTrendProductionItems(chosen.items)};
       const trendSnapshots=snapshots.map(snapshot=>({...snapshot,items:listingTrendProductionItems(snapshot.items)}));
       currentItems.push(...trendChosen.items);
@@ -9742,7 +9742,7 @@ async function searchListingTrend(myToken,lawd,silentScroll){
     lsDataBounds(currentItems,['py','ask']);Object.assign(ls,lsGet());
     for(const list of [rows,dayCandidates])for(let i=list.length-1;i>=0;i--)if((selectedComplex&&(list[i].nid!==selectedComplex.items[0]?.nid||list[i].lawd!==selectedComplex.lawd))||!listingTrendNameMatch(list[i],nameQuery)||!lsAskMatch(list[i],ls)||!lsPyMatch(list[i],ls)||(belowPeak&&!listingTrendPeakMatch(list[i])))list.splice(i,1);
     listingTrendSortRows(rows);
-    const d={found:true,mode,asOf,rows,dayCandidates,historyCount,failedRegions:failed,missingRegions:missing,trendChoices:choices,trendUpload:requestedUpload,trendContinuous:continuous,belowPeak,direction,nameQuery,
+    const d={found:true,mode,asOf,uploadedAt,rows,dayCandidates,historyCount,failedRegions:failed,missingRegions:missing,trendChoices:choices,trendUpload:requestedUpload,trendContinuous:continuous,belowPeak,direction,nameQuery,
       askLabel:lsAskText(ls),pyBand:lsPyActive(ls)?lsPyText(ls):null,scopeLabel:regionSel.length?regionScopeLabel(targets):sel.options[sel.selectedIndex].textContent};
     lastData=d;renderListingTrend(d);
     if(!silentScroll)window.scrollTo(0,0);pushView();saveLastRegionPref(lawd);
@@ -9800,11 +9800,11 @@ async function searchListingUndervalue(myToken, lawd){
   document.getElementById('btn').disabled = true;
   try{
     const failed = [], all = [];
-    let asOf = null;
+    let uploadedAt=null,asOf = null;
     await Promise.all(lookupProgressMap(targets,async t=>{
       try{
         const d = await fetchListings(t.lawd);
-        if(d.asOf && (!asOf || d.asOf > asOf)) asOf = d.asOf;
+        if(d.asOf&&(!asOf||d.asOf>asOf||(d.asOf===asOf&&d.uploadedAt>(uploadedAt||'')))){asOf=d.asOf;uploadedAt=d.uploadedAt||null;}
         for(const x of d.items||[]) all.push({ ...x, lawd:t.lawd, gu:t.name });
       }catch(e){
         if(e.auth) throw e;
@@ -9824,7 +9824,7 @@ async function searchListingUndervalue(myToken, lawd){
     const askSelected=listingManualFacets.has('ask')||filters.q0>askLimits.min+1e-8||filters.q1<askLimits.max-1e-8;
     const bandStart=Math.round(filters.q0);
     const askHeaderBand=askSelected&&bandStart>=1&&Math.abs(filters.q0-bandStart)<1e-8&&Math.abs(filters.q1-(bandStart+0.9))<1e-8?`${bandStart}억대`:null;
-    const d = { found:true, mode:'longpeaklisting', asOf, failedRegions:failed,
+    const d = { found:true, mode:'longpeaklisting', asOf,uploadedAt, failedRegions:failed,
       askBand:lsAskText(filters)==='전체'?null:lsAskText(filters),pyBand:lsPyActive(filters)?lsPyText(filters):null,filterLabel:'같은 구 비교',
       askHeaderBand,
       scopeLabel: regionSel.length ? regionScopeLabel(targets) : sel.options[sel.selectedIndex].textContent,
@@ -9862,6 +9862,7 @@ function renderListingUndervalue(d){
     <div style="padding:6px 0">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700;font-size:13px;line-height:1.35;color:var(--navy)"><span style="min-width:0">${esc(complexDisplayName(x.lawd||'',x.apt,x.umd,x.gu))}${x.urgent?'<span class="extag" style="color:#B91C1C;background:#FEE2E2;border-color:#FCA5A5;margin-left:6px">급매</span>':''}</span><b style="flex:none;white-space:nowrap;color:var(--teal-dark);font-size:11px">${x.py}평 (전용 ${x.area})</b></div>
       <div class="rng" style="margin-top:2px">${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.built?` · ${buildAgeLabel(x.built)}`:''}${x.hh?` · ${x.hh.toLocaleString()}세대`:''}${listingSubwayHTML(x)}</div>
+      ${listingEvidenceHTML(x)}
       <div class="tbl-scroll"><table class="peer-table lst-table" style="margin-top:10px">
         <tr><th>단지</th><th>평형</th><th class="tr-r">3년 최고가</th><th class="tr-r">최저 호가</th></tr>
         <tr style="background:var(--teal-soft)"><td><span class="${nmCls(x.apt)}" style="font-weight:700;color:var(--navy)">${esc(complexDisplayName(x.lawd||'',x.apt,x.umd,x.gu))}</span>${nameSub(x)}</td><td>${x.py}평<div class="sub">(전용 ${x.area})</div></td><td class="tr-r">${x.peak.toFixed(1)}억${x.peakYm?`<div class="sub">${peakYmLabel(x.peakYm)}</div>`:''}</td><td class="tr-r"><b style="color:var(--teal)">${x.ask.toFixed(1)}억</b></td></tr>
@@ -10346,12 +10347,12 @@ async function searchListingTab(myToken, lawd, tabMode, silentScroll){
     await Promise.all([...new Set(targets.map(t=>t.lawd).filter(Boolean))].map(ensureNaverNames));
     const failed = [], all = [], uncomparable=[];
     const newOnly=false;
-    let asOf = null;
+    let uploadedAt=null,asOf = null;
     await Promise.all(lookupProgressMap(targets,async t=>{
       try{
         const d = await fetchListings(t.lawd,nameSearch?{nid:t.nid,umd:t.umd}:null);
         if(listingFloor()==='all'&&d.floorDataAvailable===false)throw new Error('저층 포함 자료가 없어 엑셀 재업로드가 필요합니다.');
-        if(d.asOf && (!asOf || d.asOf > asOf)) asOf = d.asOf;
+        if(d.asOf&&(!asOf||d.asOf>asOf||(d.asOf===asOf&&d.uploadedAt>(uploadedAt||'')))){asOf=d.asOf;uploadedAt=d.uploadedAt||null;}
         let newKeys=null;
         if(newOnly){
           const history=await fetchListingHistory(t.lawd);
@@ -10398,7 +10399,7 @@ async function searchListingTab(myToken, lawd, tabMode, silentScroll){
     const baseItems=items;
     const gapRows=gapFilter ? baseItems.filter(x=>listingGapInvestmentMatch(x,{band:null})) : null;
     if(gapFilter)items.splice(0,items.length,...baseItems.filter(x=>listingGapInvestmentMatch(x,gapFilter)));
-    const base = { found:true, mode:tabMode, asOf, budgetNewOnly:newOnly, uncomparable, failedRegions:failed, pyBand: lsPyActive(ls) ? lsPyText(ls) : null, filterLabel: lsLabel(ls, tabMode === 'listingbudget'), hhMin: Math.max(lsHhBase(), ls.h),
+    const base = { found:true, mode:tabMode, asOf,uploadedAt, budgetNewOnly:newOnly, uncomparable, failedRegions:failed, pyBand: lsPyActive(ls) ? lsPyText(ls) : null, filterLabel: lsLabel(ls, tabMode === 'listingbudget'), hhMin: Math.max(lsHhBase(), ls.h),
       gapRows,
       nameSearch,askRangeSelected:listingManualFacets.has('ask')&&lsAskText(ls)!=='전체',askBand:individual||!listingManualFacets.has('ask')?null:(lsAskText(ls)==='전체'?null:lsAskText(ls)),
       scopeLabel: nameSearch?`${targets[0].apt} · ${targets[0].name} ${targets[0].umd}`:regionSel.length ? regionScopeLabel(targets) : sel.options[sel.selectedIndex].textContent };
@@ -10480,8 +10481,8 @@ function regionMulti(list){
 }
 function guShort(gu, m){ return (m && m.pre && gu.startsWith(m.pre)) ? gu.slice(m.pre.length) : gu; }
 function listingInfoHTML(x, multiRegion, hidePyeong=false, commonInfoInHeader=false, includeSubway=true){
-  if(commonInfoInHeader)return `<b style="color:var(--teal-dark)">${esc(x.py)}평 (전용 ${esc(x.area||x.ex)})${x.fl?` · ${esc(String(x.fl))}${/층$/.test(String(x.fl))?'':'층'}`:''}</b>`;
-  return `<b style="color:var(--teal-dark)">${hidePyeong?'':`${esc(x.py)}평 (전용 ${x.area||x.ex})`}</b>${hidePyeong?'':' · '} ${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.built?` · ${buildAgeLabel(x.built)}`:''}${x.hh?` · ${x.hh.toLocaleString()}세대`:''}${x.fl?` · ${esc(String(x.fl))}${/층$/.test(String(x.fl))?'':'층'}`:''}${includeSubway?listingSubwayHTML(x):''}`;
+  if(commonInfoInHeader)return `<b style="color:var(--teal-dark)">${esc(x.py)}평 (전용 ${esc(x.area||x.ex)})${x.fl?` · ${esc(String(x.fl))}${/층$/.test(String(x.fl))?'':'층'}`:''}</b>${listingEvidenceHTML(x)}`;
+  return `<b style="color:var(--teal-dark)">${hidePyeong?'':`${esc(x.py)}평 (전용 ${x.area||x.ex})`}</b>${hidePyeong?'':' · '} ${(multiRegion&&x.gu)?`${esc(guShort(x.gu, multiRegion))} `:''}${esc(x.umd)}${x.built?` · ${buildAgeLabel(x.built)}`:''}${x.hh?` · ${x.hh.toLocaleString()}세대`:''}${x.fl?` · ${esc(String(x.fl))}${/층$/.test(String(x.fl))?'':'층'}`:''}${includeSubway?listingSubwayHTML(x):''}${listingEvidenceHTML(x)}`;
 }
 // 실매물 결과를 실거래·가격지수와 공통 11열 타일 배치로 요약한다.
 // 매물 행은 평형별 최저 호가이므로, 지역별로 그 값의 평균과 포함 매물 수를 표시한다.
@@ -10598,7 +10599,7 @@ function listingHeaderHTML(d, badge, vsPrev, vsRecent, title, badgeClass){
         <span style="color:#7FD4D9;font-weight:900;white-space:nowrap">${listingFloorLabel()}</span>
         ${separator}
         ${filters.length?filters.join(separator)+separator:''}
-        <span style="color:rgba(255,255,255,.88);white-space:nowrap">기준일 ${esc(d.asOf||'-')}</span>
+        <span style="color:rgba(255,255,255,.88);white-space:normal">${listingFreshness(d.asOf,d.uploadedAt)}</span>
       </div>
       ${vsPrev ? hdVs(vsPrev, vsRecent) : ''}
       ${d.failedRegions && d.failedRegions.length? `<div class="meta" style="color:#FCA5A5">조회 실패: ${d.failedRegions.map(esc).join(', ')}</div>`:''}
