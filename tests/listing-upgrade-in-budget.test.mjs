@@ -259,18 +259,36 @@ test('갈아타기 평균 갭은 단지 비교와 동일한 12개월 계산이�
   assert.equal(sourceSeries.length,12);
 });
 
-test('갈아타기 펼친 그래프는 각 단지의 1년 전고점과 최신 월 기준 변동률을 그래프 위에 표시한다',()=>{
+test('갈아타기 펼친 그래프 위 참고란은 최근 3년 실제 최고 거래가와 최신 월평균 변동률을 표시한다',()=>{
   const start=html.indexOf('function listingUpgradePriceChartHTML('),end=html.indexOf('\nfunction renderListingUpgrade(',start);
   const ctx=vm.createContext({esc:String,listingUpgradePrice:value=>`${Number(value).toFixed(1)}억`});
   vm.runInContext(html.slice(start,end),ctx);
   const prices=Array.from({length:12},(_,index)=>({ym:`26.${String(index+1).padStart(2,'0')}`,source:10+index*.2,target:14+Math.min(index,8)*.125,gap:4}));
   prices[11].source=10.8;prices[11].target=15;
-  const chart=ctx.listingUpgradePriceChartHTML(prices,'기준 단지','후보 단지',4.5);
+  const peaks={source:{price:15,ym:'24.03'},target:{price:20,ym:'23.11'}};
+  const chart=ctx.listingUpgradePriceChartHTML(prices,'기준 단지','후보 단지',peaks,4.5);
   assert.match(chart,/mup-gap-chart-summary/);
-  assert.match(chart,/기준 단지[\s\S]*전고점 <b>12\.0억<\/b> \(26\.11\)[\s\S]*변동률 <b class="mup-chart-change down">▼10\.0%/);
-  assert.match(chart,/후보 단지[\s\S]*전고점 <b>15\.0억<\/b> \(26\.09\)[\s\S]*변동률 <b class="mup-chart-change flat">보합 0\.0%/);
+  assert.match(chart,/기준 단지[\s\S]*최근 3년 실거래 전고점 <b>15\.0억<\/b> \(24\.03\)[\s\S]*현재 월평균 <b>10\.8억<\/b> · 전고점 대비 <b class="mup-chart-change down">▼28\.0%/);
+  assert.match(chart,/후보 단지[\s\S]*최근 3년 실거래 전고점 <b>20\.0억<\/b> \(23\.11\)[\s\S]*현재 월평균 <b>15\.0억<\/b> · 전고점 대비 <b class="mup-chart-change down">▼25\.0%/);
   assert.ok(chart.indexOf('mup-gap-chart-summary')<chart.indexOf('<svg'));
-  assert.match(chart,/전고점은 최근 12개월 월평균 최고가/);
+  assert.match(chart,/최근 3년간 실제 신고된 거래 중 최고가/);
+  assert.doesNotMatch(chart,/전고점은 최근 12개월 월평균 최고가/);
+});
+
+test('최근 3년 실제 전고점은 직거래·저가 이상치와 기간 밖 거래를 제외한 최고 실거래다',()=>{
+  const start=html.indexOf('function listingUpgradeActualThreeYearPeak('),end=html.indexOf('\nasync function listingUpgradeTradeMonths(',start);
+  const ctx=vm.createContext({
+    Date,ymLabel:ym=>`${ym.slice(2,4)}.${ym.slice(4)}`,priceHistoryMonths:(_trades,months)=>months,
+    markOutliers:trades=>trades.filter(trade=>!trade.direct&&!trade.ex),
+  });
+  vm.runInContext(html.slice(start,end),ctx);
+  const history=Array.from({length:73},(_,index)=>{const date=new Date(Date.now()+9*3600000);date.setUTCDate(1);date.setUTCMonth(date.getUTCMonth()-72+index);return date.toISOString().slice(0,7).replace('-','');});
+  const recent=history.slice(-36),trades=new Map([['apt',[
+    {ym:recent[2],d:10,amt:17},{ym:recent[10],d:10,amt:20},{ym:recent[11],d:10,amt:18,direct:true},
+    {ym:recent[14],d:10,amt:16,ex:'저가'},{ym:history[history.length-37],d:10,amt:30},
+  ]]]);
+  const peak=ctx.listingUpgradeActualThreeYearPeak('apt',history,trades);
+  assert.deepEqual({...peak},{price:20,ym:`${recent[10].slice(2,4)}.${recent[10].slice(4)}`});
 });
 
 test('갈아타기 결과는 축소 폭순 단지 목록과 현재 매물 가격을 보여준다',()=>{
