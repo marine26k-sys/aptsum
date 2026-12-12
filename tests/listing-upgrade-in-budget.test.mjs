@@ -73,8 +73,9 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
   const source=html.slice(start,end);
   const ctx=vm.createContext({
     listingUpgradeArea:value=>Number(value)>0?Math.floor(Number(value)):null,
-    UPGRADE_REGION_MAX:5,listingUpgradeAreaChoice:'84',listingUpgradeRegions:[{lawd:'11680',name:'강남구'}],
+    UPGRADE_REGION_MAX:10,listingUpgradeAreaChoice:'84',listingUpgradeRegions:[{lawd:'11680',name:'강남구'}],
     listingNameSelected:null,esc:value=>String(value),regionScopeLabel:items=>items.map(item=>item.name).join(' · '),
+    listingUpgradeLowestAsk:()=>11.9,loadListingUpgradeSellPrice:()=>null,listingUpgradeAsk:value=>`${value}억`,getListingUpgradeRegionFavorites:()=>[],
   });
   vm.runInContext(source,ctx);
   const panel=ctx.listingUpgradePanelHTML({individual:true,nameSearch:true,individualTarget:{apt:'현재 단지',region:'안양시',umd:'비산동'},rows:[{ex:59,py:25},{ex:84,py:34}]});
@@ -82,17 +83,40 @@ test('갈아타기 선택창은 현재 단지의 전용면적을 고르고 여�
   assert.match(panel,/현재 단지 평형/);
   assert.match(panel,/34평 \(전용 84㎡\)/);
   assert.match(panel,/강남구/);
-  assert.match(panel,/최대 5곳 · 1곳 선택/);
+  assert.match(panel,/최대 10곳 · 1곳 선택/);
   assert.match(panel,/기준 단지/);
+  assert.match(panel,/매도 예상가 입력 \(억\)/);
+  assert.match(panel,/>저장<\/button>/);
+  assert.match(panel,/value="lowest" checked/);
+  assert.match(panel,/id="listingUpgradeSellPriceSave"[^>]*hidden/);
   assert.match(panel,/갈아타기 후보 찾기/);
   assert.doesNotMatch(panel,/과거 1년 평균 갭/);
+  ctx.loadListingUpgradeSellPrice=()=>11.2;
+  const savedPanel=ctx.listingUpgradePanelHTML({individual:true,nameSearch:true,individualTarget:{apt:'현재 단지',region:'안양시',umd:'비산동'},rows:[{ex:59,py:25},{ex:84,py:34}]});
+  assert.match(savedPanel,/value="custom" checked/);
+  assert.match(savedPanel,/value="11\.2"/);
+  assert.match(savedPanel,/id="listingUpgradeSellPriceSave" onclick="listingUpgradeSaveSellPrice\(\)"\s*>저장<\/button>/);
 });
 
-test('갈아타기 지역 선택은 다른 탭과 같은 알약 크기를 쓰고 같은 지역을 포함해 최대 5곳을 고른다',()=>{
+test('직접 입력한 매도 예상가는 단지와 평형별로 저장하고 다시 불러온다',()=>{
+  const start=html.indexOf('function listingUpgradeNameKey('),end=html.indexOf('function listingUpgradeAliases(',start);
+  const values=new Map();
+  const localStorage={getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,value)};
+  const ctx=vm.createContext({localStorage,listingNameSelected:null});
+  vm.runInContext(html.slice(start,end),ctx);
+  const source={lawd:'41173',nid:'apt-123',apt:'기준 단지'};
+  assert.equal(ctx.loadListingUpgradeSellPrice(source,59),null);
+  assert.equal(ctx.saveListingUpgradeSellPriceValue(source,59,13.26),true);
+  assert.equal(ctx.loadListingUpgradeSellPrice(source,59),13.3);
+  assert.equal(ctx.loadListingUpgradeSellPrice(source,84),null);
+  assert.equal(ctx.loadListingUpgradeSellPrice({...source,nid:'apt-456'},59),null);
+});
+
+test('갈아타기 지역 선택은 다른 탭과 같은 알약 크기를 쓰고 같은 지역을 포함해 최대 10곳을 고른다',()=>{
   assert.match(html,/id="listingCombinedViews" class="listing-tab-pills" role="tablist"/);
   assert.match(html,/\.analysis-mode-nav \[role=tab\],\.listing-tab-pills \[role=tab\]/);
   assert.match(html,/\.analysis-mode-nav \[role=tab\]\[aria-selected=true\],\.listing-tab-pills \[role=tab\]\[aria-selected=true\]/);
-  assert.match(html,/const UPGRADE_REGION_MAX=5/);
+  assert.match(html,/const UPGRADE_REGION_MAX=10/);
   assert.match(html,/multi \? `지역 선택 \(최대 \$\{regionSelMax\(\)\}개\)` : '지역 선택'/);
   assert.match(html,/listingUpgradeRegions\.filter\(x=>x\?\.lawd&&!isAllScope\(x\.lawd\)\)/);
   assert.doesNotMatch(html,/listingUpgradeRegions\.filter\(x=>x\?\.lawd&&!isAllScope\(x\.lawd\)&&x\.lawd!==selected\.lawd\)/);
@@ -148,7 +172,7 @@ test('후보 조건은 최근 1년 월평균 가격차 2억 이상이며 현재 
   const end=html.indexOf('\nfunction ',start+10);
   const source=html.slice(start,end);
   assert.match(source,/averageGap<2/);
-  assert.match(source,/if\(Number\(candidate\.ask\)<=Number\(source\.ask\)\)continue/);
+  assert.match(source,/if\(Number\(candidate\.ask\)<=sourceSellPrice\)continue/);
   assert.match(source,/listingUpgradeNarrowingEligible\(narrowed\)/);
   assert.match(source,/floorScope:'mid'/);
   assert.match(source,/compareOneYearAverageGap\(\[\{monthly:sourceMonthly\},\{monthly:targetMonthly\}\]\)/);

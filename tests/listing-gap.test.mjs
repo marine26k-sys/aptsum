@@ -52,10 +52,10 @@ test('never joins different regions or a larger label with a smaller exclusive a
   assert.equal(rows.length,0);
 });
 
-test('handles exact size-band boundaries, 60-plus sizes, and invalid selections',()=>{
-  const items=[item('A',59,12),item('A',60,13),item('B',50,10),item('B',72,11)];
-  assert.equal(ctx.analyzeListingGap(items,50,60).length,2);
-  assert.equal(ctx.analyzeListingGap(items,60,50).length,0);
+test('handles the 40/50-pyeong band boundaries and rejects unsupported selections',()=>{
+  const items=[item('A',49,12,{ex:109}),item('A',50,13,{ex:134}),item('B',40,10,{ex:109}),item('B',59,11,{ex:134})];
+  assert.equal(ctx.analyzeListingGap(items,40,50).length,2);
+  assert.equal(ctx.analyzeListingGap(items,50,60).length,0);
   assert.equal(ctx.analyzeListingGap(items,50,50).length,0);
   assert.equal(ctx.analyzeListingGap(items,25,30).length,0);
 });
