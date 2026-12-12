@@ -91,7 +91,7 @@ const regionLookup=new Map(REGIONS.flatMap(([province,items])=>items.map(([name,
 const PROVINCE_LABELS={서울:'서울시',경기:'경기도',인천:'인천시',부산:'부산시'};
 $('#mapRegionControls').addEventListener('click',event=>{const button=event.target.closest('button[data-region]');if(!button)return;state.mapRegion=button.dataset.region;for(const item of $('#mapRegionControls').querySelectorAll('button'))item.setAttribute('aria-pressed',String(item===button));render();state.drawMap?.();});
 $('#sharePage').onclick=async()=>{try{if(navigator.share)await navigator.share({title:document.title,url:location.href});else await navigator.clipboard.writeText(location.href)}catch{}};
-function displayRate(n,digits=1){const text=n.toFixed(digits);return Number(text)===0?(0).toFixed(digits):text}
+function displayRate(n,digits=2){const text=n.toFixed(digits);return Number(text)===0?(0).toFixed(digits):text}
 function fmt(n){return Number.isFinite(n)?(Number(displayRate(n))>0?'+':'')+displayRate(n)+'%':'자료 없음'}
 function fmtTile(n){return Number.isFinite(n)?displayRate(n,2):'자료 없음'}
 function color(n){if(!Number.isFinite(n))return '#f1f5f9';if(Math.abs(n)<.005)return '#fff';const a=Math.min(.62,.10+Math.abs(n)/18);return n>0?`rgba(239,68,68,${a})`:`rgba(59,130,246,${a})`}
