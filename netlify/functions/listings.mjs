@@ -77,7 +77,7 @@ function json(body, status = 200) {
   });
 }
 
-function hasListingsAccess(session) {
+export function hasListingsAccess(session) {
   if (!session) return false;
   if (session.kind === "shared") return true;
   // Missing scope is retained for legacy full-access subscribers.
@@ -93,7 +93,7 @@ async function checkListingUsage(session, lawd, route) {
     return await recordListingRequest(getStore("listing-usage"), accountId, { lawd, route });
   } catch (error) {
     // Tracking is for review only; logging failures must not interrupt subscriber access.
-    console.error("listing_usage_tracking_failed", error?.message || error);
+    console.error("listing_usage_tracking_failed");
     return null;
   }
 }
@@ -264,6 +264,22 @@ export function snapshotForHistory(data, occupancy, details = false) {
     items:details ? items : items.map(i => ({nid:i.nid, ex:i.ex, ask:i.ask, py:i.py,supplyAreaFloor:i.supplyAreaFloor,groupVersion:i.groupVersion})) };
 }
 
+export function prepareListingUpload(regions) {
+  const batches = [], unknown = [];
+  for (const [key, items] of Object.entries(regions || {})) {
+    const lawd = GU_TO_LAWD.get(key);
+    if (!lawd) { unknown.push(key); continue; }
+    const clean = Array.isArray(items) ? items.map(cleanItem).filter(Boolean) : [];
+    if (!clean.length) return {error:"empty_region"};
+    batches.push({lawd,clean});
+  }
+  return {batches,unknown};
+}
+
+export function validListingRegions(lawds) {
+  return Array.isArray(lawds) && lawds.length>0 && lawds.every(code=>LAWDS.has(code));
+}
+
 export default async (request) => {
   const secret = process.env.SUBSCRIBER_SESSION_SECRET;
   if (!secret) return json({ error: "auth_not_configured" }, 503);
@@ -341,9 +357,8 @@ export default async (request) => {
       return json(await loadCurrentAskMap(store, lawd));
     }
     // 무료 체험 지역은 한 곳만 인증 없이 조회 가능 — 나머지는 구독자·관리자만
-    const trialLawds = (await currentTrialRegion(store)).lawds;
     const session=await getSubscriberSession(request,secret);
-    if (!trialLawds.includes(lawd) && !isAdmin && !hasListingsAccess(session)) return json({ error: "subscriber_required" }, 401);
+    if (!isAdmin && !hasListingsAccess(session) && !(await currentTrialRegion(store)).lawds.includes(lawd)) return json({ error: "subscriber_required" }, 401);
     const occupancy = q.get("occupancy") || "available";
     if (!["available", "tenant", "presale"].includes(occupancy)) return json({error:"invalid_occupancy"},400);
     await checkListingUsage(session, lawd, new URL(request.url).searchParams.get("history") === "1" ? "history" : "current");
@@ -388,11 +403,10 @@ export default async (request) => {
   if (!uploadId) return json({ error: "invalid_upload" }, 400);
 
   if (body.action === "put") {
-    const saved = [], unknown = [];
-    for (const [key, items] of Object.entries(body.regions || {})) {
-      const lawd = GU_TO_LAWD.get(key);
-      if (!lawd) { unknown.push(key); continue; }
-      const clean = (Array.isArray(items) ? items : []).map(cleanItem).filter(Boolean);
+    const prepared = prepareListingUpload(body.regions);
+    if (prepared.error) return json({error:prepared.error},400);
+    const saved = [], {unknown,batches} = prepared;
+    for (const {lawd,clean} of batches) {
       const latestKey = `lawd:${lawd}`;
       const previous = await store.get(latestKey, { type: "json", consistency: "strong" });
       // 배포 전 최신본도 첫 새 업로드 때 이력으로 편입한다.
@@ -412,7 +426,8 @@ export default async (request) => {
   }
 
   if (body.action === "finish") {
-    const keep = new Set((body.lawds || []).filter((l) => LAWDS.has(l)));
+    if (!validListingRegions(body.lawds)) return json({error:"invalid_regions"},400);
+    const keep = new Set(body.lawds);
     // 이전 업로드에만 있던 지역은 지워야 옛 호가가 계속 보이지 않는다.
     const { blobs } = await store.list({ prefix: "lawd:" });
     const removed = [];

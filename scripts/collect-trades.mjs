@@ -13,6 +13,7 @@
 // - force: 전체를 무조건 재수집 (최초 백필 재실행 등)
 // - only: 특정 지역 코드만 (콤마 구분) — 디버그/부분 재수집용
 
+import { inspectTradeMonth } from '../shared/trade-integrity.mjs';
 import { mkdir, writeFile, readFile, access, rename } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { execFileSync, execSync } from "node:child_process";
@@ -223,10 +224,15 @@ async function main() {
       // 실패 사유(resultCode 등)를 그대로 던져 로그에 남긴다 — 실패는 파일을 안 남겨서 다음 실행 때 재시도됨
       let items;
       for(let attempt=0;attempt<2;attempt++){
-        try{items=await fetchMergedMonth(cfg,key,lawd,ym);break;}
+        try{
+          items=await fetchMergedMonth(cfg,key,lawd,ym);
+          if (kind === 'presale') items = await correctPresaleAreasForLawd(items, lawd);
+          const {zeroDeposits}=inspectTradeMonth(kind,ym,items);
+          if(zeroDeposits) console.warn(`${kind} ${lawd} ${ym}: 보증금 0 표시 ${zeroDeposits}건 확인 필요`);
+          break;
+        }
         catch(error){if(attempt===1){failedMonths.push({kind,lawd,ym});throw error;}console.warn(`${kind} ${lawd} ${ym}: 30초 후 재시도`);await new Promise(resolve=>setTimeout(resolve,30000));}
       }
-      if (kind === "presale") items = await correctPresaleAreasForLawd(items, lawd);
 
       await mkdir(dir, { recursive: true });
       let previousItems=[];

@@ -1,10 +1,11 @@
+import {analysisPage} from './analysis-page.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const upgrade=readFileSync(new URL('../assets/listing-upgrade.js',import.meta.url),'utf8');
-const page=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const page=analysisPage;
 const html=page.replace('function listingTrendChoices(',()=>upgrade+'\nfunction listingTrendChoices(');
 
 test('평형 갭과 갈아타기는 갈아타기 메뉴 아래 두 알약으로 묶고 갈아타기를 기본 선택한다',()=>{

@@ -1,9 +1,10 @@
+import {analysisPage} from './analysis-page.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const html = analysisPage;
 const start = html.indexOf('function filterPriceBandRows(');
 const end = html.indexOf('function analyzePriceBandRise(', start);
 const ctx = vm.createContext({});

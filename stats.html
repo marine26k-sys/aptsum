@@ -972,6 +972,8 @@ async function postListings(body){
     headers:{ "content-type":"application/json" }, body: JSON.stringify(body) });
   if(res.status === 401) throw new Error("관리자 인증이 만료됐습니다. 새로고침 후 다시 로그인하세요.");
   const result=await res.json().catch(()=>null);
+  if(result?.error==="empty_region") throw new Error("저장할 수 있는 매물이 없는 지역이 있습니다. 해당 지역의 가격과 전용면적을 확인해 주세요.");
+  if(result?.error==="invalid_regions") throw new Error("저장할 지역 목록을 확인하지 못해 이전 지역 삭제를 중단했습니다.");
   if(!res.ok) throw new Error(`업로드 실패 (HTTP ${res.status})${result?.error?`: ${result.error}`:""}`);
   return result;
 }

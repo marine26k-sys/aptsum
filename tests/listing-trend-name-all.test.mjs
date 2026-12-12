@@ -1,5 +1,6 @@
+import {analysisPage} from './analysis-page.mjs';
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=analysisPage;
 const routes=readFileSync(new URL('../assets/tab-routes.js',import.meta.url),'utf8');
 test('호가 전체는 상승·하락 변동만 포함하고 보합은 제외하며 단지명은 부분 검색한다',()=>{
  const c=vm.createContext({peakYmLabel:ym=>/^\d{6}$/.test(ym||'')?`${ym.slice(2,4)}.${ym.slice(4)}`:'',LISTING_MIN_HH:300});

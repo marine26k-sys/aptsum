@@ -1,8 +1,9 @@
+import {analysisPage} from './analysis-page.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const html=analysisPage;
 test('지하철·학교 비교 열 너비는 시세 비교 표와 같은 열 계산을 쓴다',()=>{
  const nearby=html.slice(html.indexOf('async function loadCompareNearby('),html.indexOf('function cmpSeries(',html.indexOf('async function loadCompareNearby(')));
  assert.match(nearby,/class="cmp-summary-table cmp-nearby-table"><colgroup><col>\$\{d\.complexes\.map\(\(\)=>/);

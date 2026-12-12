@@ -23,7 +23,7 @@ export async function processFeedbackRequest(request, processPayment) {
     r = await processPayment(params);
   } catch (e) {
     // 저장소 오류 등 — SUCCESS를 주지 않아야 PayApp이 다시 보내준다
-    console.error("payapp feedback error", e);
+    console.error("payapp feedback error");
     return text("FAIL", 500);
   }
   if (!r.ok) {
