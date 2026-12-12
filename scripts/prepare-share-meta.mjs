@@ -49,5 +49,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   await writeFile(file, prepareShareMeta(await readFile(file, 'utf8')));
   const cardFile = new URL('../card/index.html', import.meta.url);
   await writeFile(cardFile, prepareCardShareMeta(await readFile(cardFile, 'utf8')));
+  if (['deploy-preview','branch-deploy'].includes(process.env.CONTEXT)) {
+    await writeFile(new URL('../_headers',import.meta.url),'/*\n  X-Robots-Tag: noindex, nofollow\n');
+  }
   console.log('Sharing metadata prepared for this deployment');
 }

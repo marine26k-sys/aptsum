@@ -4,6 +4,7 @@ const REPO='marine26k-sys/aptsum';
 const revisionCache=new Map();
 export const config={path:'/api/dashboard-data'};
 export function dashboardPath(kind,lawd){
+ if(kind==='trade-status')return 'data/trade-batch-status.json';
  if(kind==='complex-index')return 'data/complex-index.json';
  if(kind==='complex-type-households'&&ALL_LAWDS.includes(lawd||''))return `data/complex-type-households/${lawd}.json`;
  if(kind==='tier')return 'data/tier-map.json';

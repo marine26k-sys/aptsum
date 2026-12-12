@@ -64,13 +64,14 @@ export async function listListingUsage(store, subscribers, now = Date.now()) {
     const data = await store.get(key, { type: "json", consistency: "strong" });
     if (!data) return;
     if ((Number(data.lastAt) || 0) < windowStart) return;
-    const entry = grouped.get(data.accountId) || { accountId: data.accountId, requests48h: 0, peakHour: 0, peakHours: new Map(), peakRegionsHour: 0, searches48h: 0, regions: new Map(), regionsByHour: new Map(), lastAt: 0 };
+    const entry = grouped.get(data.accountId) || { accountId: data.accountId, requests48h: 0, peakHour: 0, peakHours: new Map(), minuteCounts: new Map(), peakRegionsHour: 0, searches48h: 0, regions: new Map(), regionsByHour: new Map(), lastAt: 0 };
     entry.lastAt = Math.max(entry.lastAt, Number(data.lastAt) || 0);
     for (const [minute, count] of Object.entries(data.minutes || {})) {
       const minuteTime = minuteStart(minute);
       if (minuteTime >= windowStart && minuteTime <= now) {
         const requests = Number(count) || 0;
         entry.requests48h += requests;
+        entry.minuteCounts.set(minute,(entry.minuteCounts.get(minute)||0)+requests);
         entry.peakHours.set(hourStamp(minuteTime), (entry.peakHours.get(hourStamp(minuteTime)) || 0) + requests);
       }
     }
@@ -98,6 +99,7 @@ export async function listListingUsage(store, subscribers, now = Date.now()) {
     accountId: entry.accountId,
     name: entry.accountId === "shared" ? "공용 코드" : (names.get(entry.accountId) || "삭제된 구독자"),
     requests48h: entry.requests48h,
+    peakMinute: Math.max(0,...entry.minuteCounts.values()),
     peakHour: entry.peakHour,
     peakRegionsHour: entry.peakRegionsHour,
     searches48h: entry.searches48h,

@@ -49,7 +49,7 @@ function saveListingUpgradeSellPriceValue(source,area,value){
 }
 function listingUpgradeAliases(lawd,item){return [...new Set([item.apt,naverNameOf(lawd,item.apt,item.umd)].filter(Boolean).map(listingUpgradeNameKey))];}
 function listingUpgradeAliasKey(lawd,name,umd,area){return `${lawd}|${listingUpgradeNameKey(name)}|${listingUpgradeNameKey(umd)}|${area===null?'*':area}`;}
-function listingUpgradeEntityKey(lawd,item,area){const canonical=naverNameOf(lawd,item.apt,item.umd)||item.apt,itemArea=area===null?listingUpgradeArea(item.ex??item.area):listingUpgradeArea(area);return listingUpgradeAliasKey(lawd,canonical,item.umd,itemArea);}
+function listingUpgradeEntityKey(lawd,item,area){const canonical=naverNameOf(lawd,item.apt,item.umd)||item.apt,itemArea=area===null?listingUpgradeArea(item.ex??item.area):listingUpgradeArea(area);return listingUpgradeAliasKey(lawd,canonical,item.umd,itemArea)+(item.nid?"|nid:"+item.nid:"");}
 function listingUpgradeEntityIndex(lawd,items,area=null){
   const areaScope=listingUpgradeArea(area);
   const entities=new Map(),aliases=new Map();
@@ -69,8 +69,17 @@ function listingUpgradeFindEntity(index,lawd,item,area){
   const itemArea=listingUpgradeArea(area??item.ex??item.area);
   if(itemArea===null||(index.areaScope!==null&&itemArea!==index.areaScope))return null;
   const scope=index.areaScope===null?itemArea:index.areaScope;
-  for(const name of listingUpgradeAliases(lawd,item)){const key=index.aliases.get(listingUpgradeAliasKey(lawd,name,item.umd,scope));if(key)return key;}
-  return null;
+  // 동명 단지의 별칭이 여러 단지 ID를 가리키면 거래를 임의로 귀속하지 않는다.
+  const matches=new Set();
+  for(const name of listingUpgradeAliases(lawd,item)){
+    const key=index.aliases.get(listingUpgradeAliasKey(lawd,name,item.umd,scope));
+    if(key===null)return null;
+    if(key)matches.add(key);
+  }
+  if(matches.size!==1)return null;
+  const [key]=matches,linked=index.entities.get(key);
+  if(item.nid&&linked?.nid&&String(item.nid)!==String(linked.nid))return null;
+  return key;
 }
 function listingUpgradeMonthlySeries(key,months,historyMonths,monthlyByEntity){
   const trades=monthlyByEntity.get(key)||[];
