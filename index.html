@@ -590,6 +590,16 @@ try {
   #listingBudgetFavorites summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--teal-dark)}
   #listingBudgetFavorites[open] summary{margin-bottom:8px}
   #listingBudgetFavoriteName{border:1px solid var(--line);border-radius:8px;padding:7px 8px}
+  .listing-region-favorites{margin:6px 0;padding:7px 10px;border:1px solid var(--line);border-radius:11px;background:#fff}
+  .listing-region-favorites[hidden]{display:none}
+  .listing-region-favorites-heading{display:flex;align-items:center;gap:8px;color:var(--navy);font-size:12px}
+  .listing-region-favorites-heading span,.listing-region-favorite-message{color:var(--sub);font-size:10px}
+  .listing-region-favorite-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+  .listing-region-favorite{display:inline-flex;align-items:center;gap:4px;max-width:100%;border:1px solid var(--teal-light);border-radius:999px;background:var(--teal-light-soft);color:var(--teal-dark);font-size:11px;font-weight:700}
+  .listing-region-favorite-load,.listing-region-favorite-remove{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
+  .listing-region-favorite-load{max-width:230px;overflow:hidden;padding:5px 5px 5px 9px;text-overflow:ellipsis;white-space:nowrap}
+  .listing-region-favorite-remove{padding:3px 7px;font-size:14px}
+  .listing-region-favorite-empty{color:var(--sub);font-size:11px;padding:3px 0}
   #listingOccupancyFilters{padding:7px 10px;margin-top:6px}
   #listingOccupancyFilters,#listingFloorFilters{margin:0;padding:6px 10px}
   .listing-choice-field{display:grid;gap:4px}
@@ -1255,6 +1265,11 @@ try {
       <button type="button" class="rgpick" id="rgPick" onclick="openRegionPicker()"><span id="rgPickTxt">지역 선택</span><b>▼</b></button>
       <button id="regionFavBtn" onclick="toggleFavRegion()" title="이 지역 즐겨찾기" style="flex:0 0 auto;width:38px;background:#fff;border:1.5px solid var(--line);border-radius:12px;color:#D97706;font-size:15px;cursor:pointer">☆</button>
     </div>
+    <section id="listingBudgetRegionFavorites" class="listing-region-favorites" aria-label="금액대별 지역 즐겨찾기" hidden>
+      <div class="listing-region-favorites-heading"><b>지역 즐겨찾기</b><span>선택한 지역 조합 저장</span></div>
+      <div id="listingBudgetRegionFavoriteList" class="listing-region-favorite-list"></div>
+      <div id="listingBudgetRegionFavoriteMsg" class="listing-region-favorite-message" role="status"></div>
+    </section>
     <div id="newDealsPyPills" class="new-deals-py-pills" role="group" aria-label="신규 거래 평형대">
       <span class="label">평형대</span>
       <button type="button" data-band="all" aria-pressed="true" onclick="setNewDealsPyBand('all')">전체</button>
@@ -2256,7 +2271,37 @@ function refreshFavBadges(){
 // ── 자주 보는 지역(구) 즐겨찾기 ──
 function getFavRegions(){ try{ return JSON.parse(localStorage.getItem('apc:favRegions')||'[]'); }catch(e){ return []; } }
 function isFavRegion(code){ return getFavRegions().some(x=>x.code===code); }
+const LISTING_BUDGET_REGION_FAVORITES_KEY='apc:listingBudgetRegionFavorites';
+function getListingBudgetRegionFavorites(){try{const rows=JSON.parse(localStorage.getItem(LISTING_BUDGET_REGION_FAVORITES_KEY)||'[]');return Array.isArray(rows)?rows.filter(x=>x&&Array.isArray(x.regions)&&x.regions.length&&typeof x.name==='string').slice(0,20):[];}catch{return [];}}
+function listingBudgetRegionFavoriteName(regions){const names=regions.map(x=>x.name.replace(/^(서울시|서울특별시|경기도|인천시|부산시|부산광역시)\s*/,''));return names.length>3?`${names.slice(0,2).join(' · ')} 외 ${names.length-2}곳`:names.join(' · ');}
+function listingBudgetRegionFavoriteKey(regions){return regions.map(x=>x.lawd).sort().join('|');}
+function renderListingBudgetRegionFavorites(){
+  const box=document.getElementById('listingBudgetRegionFavorites'),list=document.getElementById('listingBudgetRegionFavoriteList');if(!box||!list)return;
+  const active=mode==='listingbudget'&&!isIndividualListing();box.hidden=!active;if(!active)return;
+  const items=getListingBudgetRegionFavorites();
+  list.innerHTML=items.length?items.map((x,i)=>`<span class="listing-region-favorite"><button type="button" class="listing-region-favorite-load" onclick="loadListingBudgetRegionFavorite(${i})" title="${esc(x.name)}">${esc(x.name)}</button><button type="button" class="listing-region-favorite-remove" onclick="deleteListingBudgetRegionFavorite(${i})" aria-label="${esc(x.name)} 즐겨찾기 삭제">×</button></span>`).join(''):'<span class="listing-region-favorite-empty">저장한 지역 조합이 없습니다.</span>';
+}
+function saveListingBudgetRegionFavorite(){
+  const msg=document.getElementById('listingBudgetRegionFavoriteMsg'),regions=regionSel.filter(x=>x&&x.lawd&&x.name).map(x=>({lawd:x.lawd,name:x.name}));
+  if(!regions.length){if(msg)msg.textContent='지역을 선택한 뒤 즐겨찾기에 추가해 주세요.';return false;}
+  const items=getListingBudgetRegionFavorites(),key=listingBudgetRegionFavoriteKey(regions),name=listingBudgetRegionFavoriteName(regions),existing=items.findIndex(x=>listingBudgetRegionFavoriteKey(x.regions)===key);
+  if(existing>=0)items.splice(existing,1);
+  else{if(items.length>=20){if(msg)msg.textContent='지역 조합은 최대 20개까지 저장할 수 있습니다.';return false;}items.unshift({name,regions});}
+  try{localStorage.setItem(LISTING_BUDGET_REGION_FAVORITES_KEY,JSON.stringify(items));renderListingBudgetRegionFavorites();updateRegionFavBtn();if(msg)msg.textContent=existing>=0?`‘${name}’ 즐겨찾기를 해제했습니다.`:`‘${name}’ 지역 조합을 저장했습니다.`;return true;}catch{if(msg)msg.textContent='지역 조합을 저장하지 못했습니다. 브라우저 저장 공간 설정을 확인해 주세요.';return false;}
+}
+function loadListingBudgetRegionFavorite(index){
+  const favorite=getListingBudgetRegionFavorites()[index];if(!favorite)return;
+  regionSel=favorite.regions.slice(0,regionSelMax()).map(x=>({lawd:x.lawd,name:x.name}));
+  if(regionSel[0])sel.value=regionSel[0].lawd;saveRegionSel();renderRegionChips();syncRegionPickBtn();updateRegionFavBtn();renderFavRegions();
+  const msg=document.getElementById('listingBudgetRegionFavoriteMsg');if(msg)msg.textContent=`‘${favorite.name}’ 지역을 선택했습니다.`;
+}
+function deleteListingBudgetRegionFavorite(index){
+  const items=getListingBudgetRegionFavorites(),favorite=items[index];if(!favorite)return;items.splice(index,1);
+  try{localStorage.setItem(LISTING_BUDGET_REGION_FAVORITES_KEY,JSON.stringify(items));renderListingBudgetRegionFavorites();updateRegionFavBtn();const msg=document.getElementById('listingBudgetRegionFavoriteMsg');if(msg)msg.textContent=`‘${favorite.name}’ 즐겨찾기를 삭제했습니다.`;}catch{}
+}
+function isCurrentListingBudgetRegionFavorite(){const key=listingBudgetRegionFavoriteKey(regionSel);return !!key&&getListingBudgetRegionFavorites().some(x=>listingBudgetRegionFavoriteKey(x.regions)===key);}
 function toggleFavRegion(){
+  if(mode==='listingbudget'&&!isIndividualListing()){saveListingBudgetRegionFavorite();return;}
   // 지역 랭킹에서 칩(복수 선택)이 쌓여 있으면 그 조합 전체를 즐겨찾기 대상으로 삼는다.
   // 전부 이미 즐겨찾기 상태면 전부 해제, 하나라도 아니면 전부 추가(누락분만 채움).
   const useMulti = ((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length>0);
@@ -2282,6 +2327,9 @@ function toggleFavRegion(){
 function updateRegionFavBtn(){
   const btn = document.getElementById('regionFavBtn');
   if(!btn) return;
+  if(mode==='listingbudget'&&!isIndividualListing()){
+    btn.textContent=isCurrentListingBudgetRegionFavorite()?'★':'☆';btn.title=regionSel.length?'선택한 지역 조합 즐겨찾기 저장/해제':'지역을 먼저 선택하세요.';btn.setAttribute('aria-label',btn.title);return;
+  }
   if((mode==='complex'||mode==='volume'||mode==='gap'||mode==='subway'||mode==='region'||mode==='shortval'||mode==='peak'||mode==='longpeak'||mode==='longpeakdong'||mode==='longpeaklisting'||mode==='listingurgent'||(mode==='listingtrend'||mode==='listingrise')||mode==='listinggap'||mode==='listingbudget'||mode==='listingaskmap'||mode==='newhigh'||mode==='newlow'||mode==='pyprice'||mode==='inversion'||mode==='longtermrise'||mode==='jeonselongtermrise'||mode==='pricebandrise') && regionSel.length>0){
     const favs = getFavRegions();
     btn.textContent = regionSel.every(x=>favs.some(f=>f.code===x.lawd)) ? '★' : '☆';
@@ -3616,6 +3664,7 @@ function setMode(m, fromRestore){
   if(m==='listingbudget'&&individualListing){document.querySelector('.brand-description').textContent=listingMoveUpParent?'갈아타기':'단지 호가';renderListingRecentComplexes();}
   document.getElementById('listingBudgetFavorites').style.display = m==='listingbudget' ? '' : 'none';
   if(m==='listingbudget')renderListingBudgetFavorites();
+  renderListingBudgetRegionFavorites();updateRegionFavBtn();
   document.getElementById('listingOccupancyFilters').style.display = isListingMode(m) ? '' : 'none';
   const presaleOption=document.getElementById('listingPresaleOption');
   presaleOption.hidden=presaleOption.disabled=m!=='listingbudget';
