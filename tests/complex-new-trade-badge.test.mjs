@@ -76,6 +76,10 @@ test('신규 거래와 신고가 공용 결과 행은 거래일·전고점·차�
   assert.ok(row.indexOf('전고점')<row.indexOf('▼0.3억 (16%)'));
   assert.match(row,/9층/);
   assert.doesNotMatch(row,/최신/);
+  const flat=context.newTradeResultRowHTML({apt:'테스트단지',umd:'역삼동',gu:'강남구',lawd:'11680',amt:1.9,ym:'202606',d:'12',area:59,py:24,isNewHigh:true,previousPeak:{amt:1.9,date:'25.02.03'}},0);
+  assert.doesNotMatch(flat,/new-deal-high-badge/);
+  const exceeded=context.newTradeResultRowHTML({apt:'테스트단지',umd:'역삼동',gu:'강남구',lawd:'11680',amt:2.0,ym:'202606',d:'12',area:59,py:24,isNewHigh:true,previousPeak:{amt:1.9,date:'25.02.03'}},0);
+  assert.match(exceeded,/new-deal-high-badge/);
 });
 
 test('신고가 분석은 직전 최고 거래의 날짜도 보존한다',()=>{
@@ -111,7 +115,19 @@ test('신규 거래와 신고가 제목에 선택한 평형대를 붙이고 메�
   vm.runInContext(html.slice(start,end),context);
   assert.equal(context.resultPyeongHeaderLabel('10~19평'),'10평대');
   assert.equal(context.resultPyeongHeaderLabel('26~34평'),'26~34평');
-  assert.match(html,/const headerName=\[shortRegionLabel\(regionName\),newDealsPyBand==='all'\?'':`\$\{Number\(newDealsPyBand\)\}평대`\]/);
+  assert.match(html,/const headerName=\[shortRegionLabel\(regionName\),selectedBands\.length\?selectedLabel:''\]/);
   assert.match(html,/\$\{esc\(\[shortRegionLabel\(regionName\),resultPyeongHeaderLabel\(d\.pyBand\)\]\.filter\(Boolean\)\.join\(' '\)\)\}/);
   assert.match(html,/\.new-deal-subdetail\{[^}]*white-space:normal/);
+});
+
+test('신규 거래·신고가 평형 선택은 중복 선택하고 인접 평형대를 범위로 표시한다',()=>{
+  const start=html.indexOf('function normalizeResultPyBands(');
+  const end=html.indexOf('\ntry{\n  const savedNewDealsPyBands',start);
+  const context={};vm.createContext(context);vm.runInContext(html.slice(start,end),context);
+  assert.equal(context.resultPyBandsLabel([20,30]),'20~39평');
+  assert.equal(context.resultPyBandsLabel([10,30]),'10평대 · 30평대');
+  assert.equal(context.resultPyBandsLabel([]),'전체');
+  assert.match(html,/if\(band==='all'\)selected\.splice\(0,selected\.length\)/);
+  assert.match(html,/selectedBands\.some\(band=>py>=band&&py<band\+10\)/);
+  assert.match(html,/newHighPyBands\.map\(value=>`\$\{value\}-\$\{value\+9\}`\)/);
 });

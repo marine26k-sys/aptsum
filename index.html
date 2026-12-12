@@ -1680,19 +1680,35 @@ function regionScopeLabel(items){
 }
 let mode = 'complex';
 let lastData = null;
-let newDealsPyBand = 'all';
-let newHighPyBand = 'all';
+let newDealsPyBands = [];
+let newHighPyBands = [];
+function normalizeResultPyBands(values){
+  return [...new Set((Array.isArray(values)?values:[]).map(Number).filter(value=>[10,20,30,40].includes(value)))].sort((a,b)=>a-b);
+}
+function resultPyBandsLabel(values, allLabel='전체'){
+  const bands=normalizeResultPyBands(values);
+  if(!bands.length)return allLabel;
+  const runs=[];
+  for(const band of bands){
+    const last=runs[runs.length-1];
+    if(last&&band===last[last.length-1]+10)last.push(band);else runs.push([band]);
+  }
+  return runs.map(run=>run.length===1?`${run[0]}평대`:`${run[0]}~${run[run.length-1]+9}평`).join(' · ');
+}
 try{
-  const savedNewDealsPyBand=localStorage.getItem('apc:newDealsPyBand');
-  if(['all','10','20','30','40'].includes(savedNewDealsPyBand))newDealsPyBand=savedNewDealsPyBand;
-  const savedNewHighPyBand=localStorage.getItem('apc:newHighPyBand');
-  if(['all','10','20','30','40'].includes(savedNewHighPyBand))newHighPyBand=savedNewHighPyBand;
+  const savedNewDealsPyBands=localStorage.getItem('apc:newDealsPyBands');
+  const legacyNewDealsPyBand=localStorage.getItem('apc:newDealsPyBand');
+  newDealsPyBands=normalizeResultPyBands(savedNewDealsPyBands?JSON.parse(savedNewDealsPyBands):legacyNewDealsPyBand&&legacyNewDealsPyBand!=='all'?[legacyNewDealsPyBand]:[]);
+  const savedNewHighPyBands=localStorage.getItem('apc:newHighPyBands');
+  const legacyNewHighPyBand=localStorage.getItem('apc:newHighPyBand');
+  newHighPyBands=normalizeResultPyBands(savedNewHighPyBands?JSON.parse(savedNewHighPyBands):legacyNewHighPyBand&&legacyNewHighPyBand!=='all'?[legacyNewHighPyBand]:[]);
 }catch(e){}
 function restoreNewHighPyBand(bands){
-  const range=(bands||[]).length===1?String(bands[0]).split('-').map(Number):[];
-  const band=range.length===2?['10','20','30','40'].find(value=>range[1]===Number(value)+9&&(range[0]===Number(value)||(value==='10'&&range[0]===0))):null;
-  newHighPyBand=band||'all';
-  try{localStorage.setItem('apc:newHighPyBand',newHighPyBand);}catch(e){}
+  newHighPyBands=normalizeResultPyBands((bands||[]).flatMap(value=>{
+    const range=String(value).split('-').map(Number);
+    return range.length===2?[[10,20,30,40].find(band=>range[1]===band+9&&(range[0]===band||(band===10&&range[0]===0)) )].filter(Boolean):[];
+  }));
+  try{localStorage.setItem('apc:newHighPyBands',JSON.stringify(newHighPyBands));}catch(e){}
   syncNewDealsPyPills();
 }
 let cheongyakTitleTapTimes=[];
@@ -2538,7 +2554,7 @@ function restoreView(vi){
   // 있는 탭 전부(region/volume/updown/gap/newhigh/newlow/pyprice) 공통
   if(inp.mode==='newhigh'){setBuildYearValue('');setNewHighPriceRange([0,100]);}
   pyBandMultiSel = (inp.pym || []).slice();
-  if(inp.mode==='newhigh'){restoreNewHighPyBand(pyBandMultiSel);pyBandMultiSel=newHighPyBand==='all'?[]:[`${Number(newHighPyBand)}-${Number(newHighPyBand)+9}`];}
+  if(inp.mode==='newhigh'){restoreNewHighPyBand(pyBandMultiSel);pyBandMultiSel=newHighPyBands.map(band=>`${band}-${band+9}`);}
   renderPyBandMultiBtn();
   if(inp.rp) document.getElementById('risePeriodN').value = inp.rp; // 기간별 변동률의 비교 시점(뒤로가기 복원)
   if(inp.pbp) document.getElementById('priceBandPeriodN').value = inp.pbp;
@@ -2874,15 +2890,18 @@ function syncRegionPickBtn(){
   if(el) el.textContent = regionPickerLabel();
 }
 function syncNewDealsPyPills(){
-  const selected=mode==='newhigh'?newHighPyBand:newDealsPyBand;
-  document.querySelectorAll('#newDealsPyPills button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.band===selected)));
-  const label=selected==='all'?'전체':`${Number(selected)}평대`;
+  const selected=mode==='newhigh'?newHighPyBands:newDealsPyBands;
+  document.querySelectorAll('#newDealsPyPills button').forEach(button=>{
+    const active=button.dataset.band==='all'?!selected.length:selected.includes(Number(button.dataset.band));
+    button.setAttribute('aria-pressed',String(active));
+  });
+  const label=resultPyBandsLabel(selected);
   const text=document.getElementById('resultPyBandText');if(text)text.textContent=label;
 }
 function setNewDealsPyBand(band){
   if(!['all','10','20','30','40'].includes(String(band)))return;
-  newDealsPyBand=String(band);syncNewDealsPyPills();
-  try{localStorage.setItem('apc:newDealsPyBand',newDealsPyBand);}catch(e){}
+  newDealsPyBands=band==='all'?[]:[Number(band)];syncNewDealsPyPills();
+  try{localStorage.setItem('apc:newDealsPyBands',JSON.stringify(newDealsPyBands));}catch(e){}
   if(mode==='newdeals'&&lastData?.mode==='newdeals'){
     molitPageCounts.delete(lastData);
     renderNewDeals(lastData);
@@ -2891,12 +2910,24 @@ function setNewDealsPyBand(band){
 function setResultPyBand(band){
   band=String(band);
   if(!['all','10','20','30','40'].includes(band))return;
-  if(mode!=='newhigh'){setNewDealsPyBand(band);return;}
-  newHighPyBand=band;
-  try{localStorage.setItem('apc:newHighPyBand',band);}catch(e){}
-  pyBandMultiSel=band==='all'?[]:[`${Number(band)}-${Number(band)+9}`];
+  const selected=mode==='newhigh'?newHighPyBands:newDealsPyBands;
+  if(band==='all')selected.splice(0,selected.length);
+  else {
+    const value=Number(band),index=selected.indexOf(value);
+    if(index>=0)selected.splice(index,1);else selected.push(value);
+    selected.sort((a,b)=>a-b);
+  }
+  if(mode==='newhigh'){
+    try{localStorage.setItem('apc:newHighPyBands',JSON.stringify(newHighPyBands));}catch(e){}
+    pyBandMultiSel=newHighPyBands.map(value=>`${value}-${value+9}`);
+  }else{
+    try{localStorage.setItem('apc:newDealsPyBands',JSON.stringify(newDealsPyBands));}catch(e){}
+  }
   renderPyBandMultiBtn();syncNewDealsPyPills();
-  if(lastData?.mode==='newhigh')search();
+  if(mode==='newdeals'&&lastData?.mode==='newdeals'){
+    molitPageCounts.delete(lastData);
+    renderNewDeals(lastData);
+  }else if(lastData?.mode==='newhigh')search();
 }
 function buildRegionPicker(){
   const multi = !!listingUpgradePickerOpen || isMultiRegionSelectionMode();
@@ -3024,7 +3055,7 @@ function applyNativeRegionInputs(inp){
   regionSel=(inp.regionSel||[]).slice(0, regionSelMax());saveRegionSel();renderRegionChips();
   if(inp.mode==='newhigh'){setBuildYearValue('');setNewHighPriceRange([0,100]);}
   pyBandMultiSel=(inp.pym||[]).slice();
-  if(inp.mode==='newhigh'){restoreNewHighPyBand(pyBandMultiSel);pyBandMultiSel=newHighPyBand==='all'?[]:[`${Number(newHighPyBand)}-${Number(newHighPyBand)+9}`];}
+  if(inp.mode==='newhigh'){restoreNewHighPyBand(pyBandMultiSel);pyBandMultiSel=newHighPyBands.map(band=>`${band}-${band+9}`);}
   renderPyBandMultiBtn();
   if(inp.mode==='compare'){
     document.getElementById('cmpRows').innerHTML='';
@@ -3399,6 +3430,7 @@ const PY_BANDS = [
 let pyBandMultiSel = []; // 선택된 band value 문자열들("23-27" 등), 비어있으면 "전체 평형"
 function pyBandMultiLabel(){
   if(!pyBandMultiSel.length) return '전체 평형';
+  if(mode==='newhigh')return resultPyBandsLabel(newHighPyBands,'전체 평형');
   {const [lo,hi]=pyBandMultiSel[0].split('-').map(Number);return lo===0?`${hi}평 이하`:hi===999?`${lo}평 이상`:lo===hi?`${lo}평`:`${lo}~${hi}평`;}
   const idxs = pyBandMultiSel.map(v=>PY_BANDS.findIndex(b=>b.v===v)).filter(i=>i>=0).sort((a,b)=>a-b);
   // 연속 구간(23~27·28~31·32~36처럼 끊김 없이 이어짐)을 골랐으면 "23~36평"처럼 하나로 합쳐 보여준다
@@ -3424,7 +3456,7 @@ function renderPyBandMultiBtn(){
   {
     const ranges=pyBandMultiSel.map(v=>v.split('-').map(Number)).filter(r=>r.length===2&&r.every(Number.isFinite));
     const lo=ranges.length?Math.min(...ranges.map(r=>r[0])):0,hi=ranges.length?Math.max(...ranges.map(r=>r[1])):999;
-    if(ranges.length>1)pyBandMultiSel=[`${lo}-${hi}`];
+    if(ranges.length>1&&mode!=='newhigh')pyBandMultiSel=[`${lo}-${hi}`];
     const min=document.getElementById('analysisPyMin'),max=document.getElementById('analysisPyMax');
     min.value=Math.max(10,Math.min(60,lo));max.value=Math.max(10,Math.min(60,hi));
     document.getElementById('analysisPyTxt').textContent=pyBandMultiSel.length?pyBandMultiLabel():'전체';
@@ -3717,7 +3749,7 @@ function setMode(m, fromRestore){
   document.getElementById('pyBandMultiPanel').style.display = 'none';
   // 각 탭의 마지막 조회 평형을 복원한다. 지역 탭은 기존 저장값도 호환한다.
   pyBandMultiSel = getQueriedSliderPref(m)?.bands ?? (m==='region' ? (getPyBandMultiPref() ?? []) : []);
-  if(m==='newhigh')pyBandMultiSel=newHighPyBand==='all'?[]:[`${Number(newHighPyBand)}-${Number(newHighPyBand)+9}`];
+  if(m==='newhigh')pyBandMultiSel=newHighPyBands.map(band=>`${band}-${band+9}`);
   renderPyBandMultiBtn();
   syncNewDealsPyPills();
   document.getElementById('newHighPriceFilters').style.display='none';
@@ -9391,7 +9423,7 @@ function newTradeResultRowHTML(x,i,{high=false,multiRegion=false,showFreshBadge=
   return `<div class="new-deal-item"><div class="new-deal-main">
     <span class="no${i<3?' top3':''}">${i+1}</span>
     <span class="nm"><span class="new-deal-heading">
-      <span class="new-deal-left-stack"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span><span class="new-deal-link-mark" aria-hidden="true">↗</span>${high&&showFreshBadge&&x.fresh7?'<span class="nh" title="최근 7일 이내 계약">N</span>':''}${!high&&x.isNewHigh?'<span class="new-deal-high-badge">신고가</span>':''}</span>
+      <span class="new-deal-left-stack"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span><span class="new-deal-link-mark" aria-hidden="true">↗</span>${high&&showFreshBadge&&x.fresh7?'<span class="nh" title="최근 7일 이내 계약">N</span>':''}${!high&&x.isNewHigh&&(!x.previousPeak||Number(x.amt)>Number(x.previousPeak.amt))?'<span class="new-deal-high-badge">신고가</span>':''}</span>
       <small class="new-deal-location">${esc(address)}</small>${meta?`<small class="new-deal-subdetail">${esc(meta)}</small>`:''}</span>
       <span class="new-deal-price-stack"><span class="new-deal-price-top${high?' new-deal-high-price-top':''}"><span class="new-deal-area${high?' new-deal-area-badge':''}">${esc(py)}평 (전용 ${area}㎡)</span><span class="val">${price.toFixed(1)}억</span></span><span class="new-deal-contract-date">거래일 ${esc(date)}</span>${change}</span>
     </span></span>
@@ -9400,13 +9432,14 @@ function newTradeResultRowHTML(x,i,{high=false,multiRegion=false,showFreshBadge=
 function renderNewDeals(d){
   if(!Array.isArray(d._newDealsAll))d._newDealsAll=[...(d.newDeals||[])].sort((a,b)=>(Number(b.amt)||0)-(Number(a.amt)||0)||Date.parse(b.firstSeenAt||'')-Date.parse(a.firstSeenAt||''));
   const allItems=d._newDealsAll;
-  const band=Number(newDealsPyBand);
-  d.newDeals=newDealsPyBand==='all'?allItems:allItems.filter(x=>{const area=Math.floor(Number(x.area)||0),py=Math.floor(Number(x.py)||areaToPy(area));return py>=band&&py<band+10;});
+  const selectedBands=newDealsPyBands.slice();
+  d.newDeals=!selectedBands.length?allItems:allItems.filter(x=>{const area=Math.floor(Number(x.area)||0),py=Math.floor(Number(x.py)||areaToPy(area));return selectedBands.some(band=>py>=band&&py<band+10);});
   d=molitPageData(d,'newDeals',renderNewDeals);
   const items=d.newDeals||[];
-  const list=items.length?items.map((x,i)=>newTradeResultRowHTML(x,i,{multiRegion:regionMulti(items)})).join(''):allItems.length?`<div class="rng new-deals-empty-filter">오늘 발표된 거래 ${allItems.length}건이 있지만, 선택한 ${band}평대 거래는 없습니다. <button type="button" onclick="setNewDealsPyBand('all')">전체 평형 보기</button></div>`:'<div class="rng" style="padding:16px 4px">오늘 발표된 거래가 없습니다.</div>';
+  const selectedLabel=resultPyBandsLabel(selectedBands,'전체 평형');
+  const list=items.length?items.map((x,i)=>newTradeResultRowHTML(x,i,{multiRegion:regionMulti(items)})).join(''):allItems.length?`<div class="rng new-deals-empty-filter">오늘 발표된 거래 ${allItems.length}건이 있지만, 선택한 ${esc(selectedLabel)} 거래는 없습니다. <button type="button" onclick="setNewDealsPyBand('all')">전체 평형 보기</button></div>`:'<div class="rng" style="padding:16px 4px">오늘 발표된 거래가 없습니다.</div>';
   const regionName=d.scopeLabel||sel.options[sel.selectedIndex]?.textContent||'지역';
-  const headerName=[shortRegionLabel(regionName),newDealsPyBand==='all'?'':`${Number(newDealsPyBand)}평대`].filter(Boolean).join(' ');
+  const headerName=[shortRegionLabel(regionName),selectedBands.length?selectedLabel:''].filter(Boolean).join(' ');
   const total=d._molitPage?.total??items.length;
   const html=`<div class="card"><div class="card-hd">${hdTop('신규 거래')}<h2>${esc(headerName)}</h2><div class="meta">${esc(d.today||collectedDayKST(Date.now()))} · 오늘 국토부 발표 거래 ${total}건</div></div><div class="sec"><h3>오늘 발표된 거래</h3>${list}</div></div><div class="src-note">전고점은 같은 단지·전용면적 기준입니다. 국토교통부 공개 자료에서 오늘 확인된 신규 거래를 표시합니다.</div>`;
   document.getElementById('loadMsg').textContent='조회 완료 100%';
