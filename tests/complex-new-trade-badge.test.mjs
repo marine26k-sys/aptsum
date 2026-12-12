@@ -34,7 +34,9 @@ test('신규 거래 결과는 거래일을 표시하고 최신 가격 행은 만
   assert.doesNotMatch(source,/최신/);
   assert.match(html,/\.new-deal-contract-date\{/);
   assert.match(html,/거래일 \$\{esc\(date\)\}/);
-  assert.match(html,/new-deal-left-stack[\s\S]*?new-deal-location[\s\S]*?new-deal-price-stack[\s\S]*?new-deal-area-badge/);
+  assert.match(html,/new-deal-left-stack[\s\S]*?new-deal-location[\s\S]*?new-deal-price-stack[\s\S]*?new-deal-area/);
+  assert.match(html,/nm-title\{[^}]*-webkit-line-clamp:2/);
+  assert.doesNotMatch(html,/new-deal-area-badge/);
 });
 
 test('신규 거래와 신고가 공용 결과 행은 거래일·전고점·차액 순으로 표시한다',()=>{

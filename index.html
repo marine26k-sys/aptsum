@@ -66,11 +66,11 @@ try {
   .new-deal-main>.nm{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0;font-size:12px;font-weight:500}
   .new-deal-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
   .new-deal-left-stack{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
-  .new-deal-heading .nm-title{min-width:0;overflow:hidden;color:var(--navy);font-size:13px;font-weight:800;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
+  .new-deal-heading .nm-title{display:-webkit-box;min-width:0;overflow:hidden;color:var(--navy);font-size:13px;font-weight:800;line-height:1.25;text-overflow:ellipsis;white-space:normal;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
   .new-deal-link-mark{margin-left:3px;color:var(--sub);font-size:11px;font-weight:700}
   .new-deal-price-stack{display:flex;flex:none;flex-direction:column;align-items:flex-end;gap:2px;min-width:94px;max-width:48%;text-align:right}
   .new-deal-price-top{display:flex;align-items:center;justify-content:flex-end;gap:6px;white-space:nowrap}
-  .new-deal-price-stack .new-deal-area-badge{flex:none}
+  .new-deal-area{color:var(--sub);font-size:10px;font-weight:700;white-space:nowrap}
   .new-deal-contract-date{color:var(--sub);font-size:10px;font-weight:700;white-space:nowrap}
   .new-deal-reference{display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--sub);font-size:10px;line-height:1.35;white-space:nowrap}
   .new-deal-reference b{color:var(--navy);font-size:11px}
@@ -84,7 +84,7 @@ try {
   .new-deals-empty-filter{padding:16px 4px;line-height:1.6}
   .new-deals-empty-filter button{margin:8px 0 0;padding:6px 11px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--teal-dark);font:inherit;font-size:11px;font-weight:800;cursor:pointer}
   .new-deal-main .val{flex:none;color:var(--teal);font-size:14px;font-weight:800;white-space:nowrap}
-  @media(max-width:420px){.new-deal-heading{gap:5px}.new-deal-price-stack{min-width:0;max-width:54%}.new-deal-price-top{gap:4px}.new-deal-price-stack .new-deal-area-badge{font-size:9px;padding:2px 4px}.new-deal-main .val{font-size:13px}.new-deal-reference{font-size:9px}.new-deal-reference b{font-size:10px}.new-deal-delta{font-size:9px;padding:2px 5px}}
+  @media(max-width:420px){.new-deal-heading{gap:5px}.new-deal-price-stack{min-width:0;max-width:48%}.new-deal-price-top{gap:4px}.new-deal-area{font-size:9px}.new-deal-main .val{font-size:13px}.new-deal-reference{font-size:9px}.new-deal-reference b{font-size:10px}.new-deal-delta{font-size:9px;padding:2px 5px}}
   .new-deal-location{display:block;color:var(--sub);font-size:10px;line-height:1.3}
   .new-deal-badge{display:inline-flex;flex:0 1 auto;align-items:center;min-width:0;min-height:21px;overflow:hidden;padding:2px 5px;border:1px solid #d7ecec;border-radius:999px;background:#eff8f8;color:var(--teal-dark);font-size:10px;font-weight:800;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
   #newDealsModePicker{display:none}
@@ -9357,7 +9357,7 @@ function newTradeResultRowHTML(x,i,{high=false,multiRegion=false,showFreshBadge=
     <span class="nm"><span class="new-deal-heading">
       <span class="new-deal-left-stack"><span class="nm-title"><span class="clickable" onclick="quick('${esc(x.apt)}','${esc(x.gu||'')}','${esc(x.lawd||'')}','${esc(x.umd||'')}')">${esc(aptLabel(x))}</span><span class="new-deal-link-mark" aria-hidden="true">↗</span>${high&&showFreshBadge&&x.fresh7?'<span class="nh" title="최근 7일 이내 계약">N</span>':''}${!high&&x.isNewHigh?'<span class="new-deal-high-badge">신고가</span>':''}</span>
       <small class="new-deal-location">${esc(address)}</small>${meta?`<small class="new-deal-subdetail">${esc(meta)}</small>`:''}</span>
-      <span class="new-deal-price-stack"><span class="new-deal-price-top"><span class="new-deal-badge new-deal-area-badge">${esc(py)}평 (전용 ${area}㎡)</span><span class="val">${price.toFixed(1)}억</span></span><span class="new-deal-contract-date">거래일 ${esc(date)}</span>${change}</span>
+      <span class="new-deal-price-stack"><span class="new-deal-price-top"><span class="new-deal-area">${esc(py)}평 (전용 ${area}㎡)</span><span class="val">${price.toFixed(1)}억</span></span><span class="new-deal-contract-date">거래일 ${esc(date)}</span>${change}</span>
     </span></span>
   </div></div>`;
 }
