@@ -286,8 +286,8 @@ test('갈아타기 펼친 그래프 위 참고란은 최근 3년 실제 최고 �
   const chart=ctx.listingUpgradePriceChartHTML(prices,'기준 단지','후보 단지',peaks,4.5);
   assert.match(chart,/mup-gap-chart-summary/);
   assert.match(chart,/후보 단지[\s\S]*최근 3년 실거래 전고점 <b>20\.0억<\/b> \(23\.11\)[\s\S]*전고점 대비 <b class="mup-chart-change down">▼25%<\/b> · 현재 월평균 <b>15\.0억<\/b>/);
-  assert.match(chart,/style="color:#356FE5"/);
-  assert.match(chart,/stroke="#356FE5"/);
+  assert.match(chart,/style="color:#102B3A"/);
+  assert.match(chart,/stroke="#102B3A"/);
   assert.doesNotMatch(chart,/color:#E52E2E|stroke="#E52E2E"/);
   const summary=chart.match(/<div class="mup-gap-chart-summary"[^>]*>([\s\S]*?)<\/div><svg/)[1];
   assert.doesNotMatch(summary,/기준 단지/);
@@ -366,4 +366,17 @@ test('갈아타기 검색과 결과 완료 시 공용 sticky 헤더 위치로 �
   assert.equal((search.match(/renderListingUpgrade\([\s\S]*?scrollListingUpgradeHeader\(output\)/g)||[]).length,2);
   assert.match(html,/\.mup-source\{[^}]*position:sticky;top:0;z-index:5;margin:10px -16px 8px;padding:15px 18px/);
   assert.match(html,/\.mup-source\{margin:10px -13px 8px;padding:15px 14px/);
+});
+
+test('갈아타기 후보 조회 진행률을 결과 영역과 조회 버튼 배지에 함께 표시한다',()=>{
+  const start=html.indexOf('function listingUpgradeProgress('),end=html.indexOf('\nasync function searchListingUpgradeFromIndividual()',start);
+  const status={hidden:true,textContent:''};
+  const ctx=vm.createContext({document:{getElementById:id=>id==='listingUpgradeRunStatus'?status:null}});
+  vm.runInContext(html.slice(start,end),ctx);
+  const output={innerHTML:''};ctx.listingUpgradeProgress(output,47.4);
+  assert.match(output.innerHTML,/비교하고 있습니다… <b>47%<\/b>/);
+  assert.equal(status.hidden,false);
+  assert.equal(status.textContent,'47%');
+  assert.match(html,/class="mup-run-status" id="listingUpgradeRunStatus" role="status" aria-live="polite" hidden/);
+  assert.match(html,/\.mup-run-status:before\{content:"";width:8px;height:8px/);
 });
