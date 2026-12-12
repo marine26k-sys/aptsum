@@ -76,3 +76,16 @@ test('신고가 분석은 직전 최고 거래의 날짜도 보존한다',()=>{
   assert.equal(result.previousPeak.date,'25.02.03');
   assert.equal(result.previousPeak.floor,'8');
 });
+
+test('신규 거래와 신고가 제목에 선택한 평형대를 붙이고 메타 문장은 줄바꿈한다',()=>{
+  const start=html.indexOf('function resultPyeongHeaderLabel(');
+  const end=html.indexOf('function newTradeResultRowHTML(',start);
+  const context={};
+  vm.createContext(context);
+  vm.runInContext(html.slice(start,end),context);
+  assert.equal(context.resultPyeongHeaderLabel('10~19평'),'10평대');
+  assert.equal(context.resultPyeongHeaderLabel('26~34평'),'26~34평');
+  assert.match(html,/const headerName=\[shortRegionLabel\(regionName\),newDealsPyBand==='all'\?'':`\$\{Number\(newDealsPyBand\)\}평대`\]/);
+  assert.match(html,/\$\{esc\(\[shortRegionLabel\(regionName\),resultPyeongHeaderLabel\(d\.pyBand\)\]\.filter\(Boolean\)\.join\(' '\)\)\}/);
+  assert.match(html,/\.new-deal-subdetail\{[^}]*white-space:normal/);
+});
