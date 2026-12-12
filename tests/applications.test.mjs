@@ -309,3 +309,26 @@ test('두 상품의 결제 통보 HTTP 처리와 코드 발급, 중복 승인, �
   }
   assert.equal([...subStore.m.keys()].filter(k=>k.startsWith('sub:')).length,2);
 });
+
+test('결제번호가 없는 결제 완료 통보는 이용권을 만들지 않는다',async()=>{
+  const {feed,subs}=await setup();
+  for(const mul_no of ['', '   '])assert.equal((await feed({pay_state:'4',mul_no})).ok,false);
+  assert.equal(subs().length,0);
+});
+test('환불 직후 기존 로그인 권한이 회수되고 중복 통보로 재발급되지 않는다',async()=>{
+  const {createPersonalSession,getSubscriberSession}=await import('../shared/subscribers.mjs');
+  const {COOKIE_NAME}=await import('../shared/sessions.mjs');
+  const {feed,subStore,subs}=await setup({createdAt:Date.now()-1000});
+  const now=Date.now(),secret='test-session';
+  await feed({pay_state:'4'},now);
+  const sub=await subStore.get(subs()[0],{type:'json'});
+  const {token}=createPersonalSession(secret,sub);
+  const request=new Request('https://example.test',{headers:{cookie:COOKIE_NAME+'='+token}});
+  const current=()=>getSubscriberSession(request,secret,subStore);
+  assert.ok(await current());
+  for(const state of ['64','9','4']){
+    await feed({pay_state:state},now+1000);
+    assert.equal(await current(),null);
+  }
+  assert.equal(subs().length,1);
+});

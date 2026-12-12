@@ -44,3 +44,16 @@ test('거래 조회 일부 실패 시 이전 캐시로 전체 결과를 확정�
     assert.equal(cache.A['202612'].t,1);
   }
 });
+
+test('거래 묶음은 60초만 재사용하고 조회별 수정과 자정 이후 자료를 격리한다',async()=>{
+  let now=0,day=data.day,calls=0;
+  const c=vm.createContext({location:{hostname:'aptsum.kr'},Date:{now:()=>now},collectedDayKST:()=>day,
+    fetch:async()=>{calls++;return Response.json({...data,day})}});
+  vm.runInContext(read('assets/trade-feed.js'),c);
+  const readFeed=()=>c.loadTradeFeed('newdeals',[target],regions);
+  (await readFeed()).rows[0].amt=0;
+  assert.equal((await readFeed()).rows[0].amt,12);
+  assert.equal(calls,1);
+  now=60000;await readFeed();assert.equal(calls,2);
+  day='2026-12-13';await readFeed();assert.equal(calls,3);
+});

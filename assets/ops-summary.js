@@ -59,6 +59,18 @@ const opsSummary = (() => {
     show('opsUsage',rows,items?'공용 코드 제외 · 여러 지역을 한 번에 조회해도 경고가 표시될 수 있습니다.':'사용량 조회 실패');
   }
   let timer;
+  async function analysisStatus(){
+    const box=document.getElementById('opsAnalysis');
+    if(!box)return;
+    const labels={trade:'실거래',listing:'실매물',upgrade:'갈아타기'};
+    try{
+      const response=await fetch('/api/analysis-health',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+      if(!response.ok)throw Error();
+      const {alerts}=await response.json();
+      box.dataset.level=alerts.length?'warn':'ok';
+      box.textContent=alerts.length?'최근 24시간 분석 오류 신고 · '+alerts.map(x=>labels[x.kind]+' '+new Date(x.at+kst).toISOString().slice(5,16).replace('T',' ')).join(' / ')+' KST':'최근 24시간 분석 오류 신고 없음';
+    }catch{box.dataset.level='warn';box.textContent='분석 오류 기록을 불러오지 못했습니다.';}
+  }
   function monitor(){
     clearInterval(timer);
     const box=document.getElementById('opsBatch');
@@ -68,6 +80,7 @@ const opsSummary = (() => {
       if(!box.isConnected){clearInterval(timer);return;}
       if(document.hidden||busy)return;
       busy=true;
+      const health=analysisStatus();
       try{
         const r=await fetch('/api/dashboard-data?kind=trade-status',{cache:'no-store',signal:AbortSignal.timeout(15000)});
         if(!r.ok)throw Error();
@@ -76,7 +89,7 @@ const opsSummary = (() => {
         box.textContent='실거래 수집 · '+text;
         if(Number.isFinite(Date.parse(d.finishedAt)))box.textContent+=' · '+new Date(Date.parse(d.finishedAt)+kst).toISOString().slice(5,16).replace('T',' ')+' KST';
       }catch{box.dataset.level='warn';box.textContent='실거래 수집 상태를 불러오지 못했습니다.';}
-      finally{busy=false;}
+      finally{await health;busy=false;}
     }
     refresh();timer=setInterval(refresh,300000);
   }

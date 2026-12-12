@@ -60,10 +60,10 @@
 <link rel="stylesheet" href="/assets/page-header.css">
 <style>
 .ops-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0 14px}
-.ops-grid>div,#opsBatch{background:#ecf8f6;border-radius:10px;padding:10px;color:#176861;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.ops-grid>div,#opsAnalysis,#opsBatch{background:#ecf8f6;border-radius:10px;padding:10px;color:#176861;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
 .ops-grid b{display:block;color:#103247;font-size:clamp(14px,4vw,18px);font-variant-numeric:tabular-nums}
 .ops-grid small{grid-column:1/-1;line-height:1.6;color:#526675;font-size:11px}
-#opsBatch[data-level=warn]{color:#962b20;background:#fff0ed}
+#opsAnalysis[data-level=warn],#opsBatch[data-level=warn]{color:#962b20;background:#fff0ed}
 #opsBatch[data-level=waiting]{color:#805414;background:#fff7e3}
 </style>
 </head>
@@ -310,6 +310,7 @@ function render(d){
   const todayStr = d.trend[d.trend.length - 1].date;
 
   $("#app").innerHTML = `
+    <div id="opsAnalysis" role="status" aria-live="polite" style="margin-bottom:8px">분석 오류 확인 중…</div>
     <div id="opsBatch" role="status" aria-live="polite">실거래 수집 상태 확인 중…</div>
     <div class="stat-grid">
       <div class="stat-card"><div class="lbl">전체 방문</div><div class="val">${d.total.toLocaleString()}<span>회</span></div></div>

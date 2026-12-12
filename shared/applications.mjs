@@ -219,7 +219,7 @@ export async function handleFeedback(p, {
     return { ok: false, reason: "bad_credentials" };
   }
   const state = String(p.pay_state || "");
-  const mulNo = String(p.mul_no || "");
+  const mulNo = String(p.mul_no || "").trim();
   const phone = normalizePhone(p.recvphone);
   const hasOrderRef=String(p.var1||'').startsWith('aptsum:');
   const orderId=hasOrderRef?readPaymentRef(env.SUBSCRIBER_SESSION_SECRET,p.var1):null;
@@ -238,6 +238,8 @@ export async function handleFeedback(p, {
     // 공통 통보 URL은 판매자의 모든 결제를 알려오므로 이 상품 금액만 처리한다
     const product = applyProducts(env).find(v => v.price === Number(p.price));
     if (!product) return { ok: true, result: "other_product" };
+    // 결제번호가 없으면 중복 통보 구분과 환불 시 권한 회수를 보장할 수 없다.
+    if (!mulNo) return { ok: false, reason: "invalid_payment_details" };
     let app = await findApplication(appStore, mulNo, phone, now, product, orderId);
     if (app && (app.price !== product.price || (app.product || "selection") !== product.id)) return { ok: false, reason: "payment_product_mismatch" };
     if (app?.subId) return { ok: true, result: "already_issued" };

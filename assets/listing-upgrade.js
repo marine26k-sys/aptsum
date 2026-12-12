@@ -528,6 +528,7 @@ async function searchListingUpgradeFromIndividual(){
     if(myToken===searchToken)listingUpgradeProgress(output,95);
     listingUpgradeResultData={rows,sources,areaRange,asOf:sourceData.asOf,uploadedAt:sourceData.uploadedAt,sourceSellPrice,sourceSellPriceMode:customPriceMode?'custom':'lowest'};renderListingUpgrade(listingUpgradeResultData,output);scrollListingUpgradeHeader(output);
   }catch(error){
+    if(myToken===searchToken)reportAnalysisFailure('upgrade',error);
     if(error.auth)aptsumSubscriberGate.recheck();
     if(myToken===searchToken){output.innerHTML=`<div class="mup-empty">갈아타기 후보를 불러오지 못했습니다. ${esc(error.message||'잠시 후 다시 시도해 주세요.')}</div>`;}
   }finally{if(myToken===searchToken){button.disabled=false;const status=document.getElementById('listingUpgradeRunStatus');if(status){status.hidden=true;status.textContent='';}}}

@@ -5239,6 +5239,16 @@ function hint(core, sub){
   return `<div class="hint"><b>${core}</b>${sub? `<span class="hint-sub">${sub}</span>`:''}</div>`;
 }
 
+const reportAnalysisFailure=(()=>{
+  const sent=new Map();
+  return (kind,error)=>{
+    if(error?.auth||error?.name==='AbortError'||navigator.onLine===false)return;
+    const now=Date.now();
+    if(sent.has(kind)&&now-sent.get(kind)<60000)return;
+    sent.set(kind,now);
+    fetch('/api/analysis-health?kind='+kind,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true}).catch(()=>{});
+  };
+})();
 function showError(html){ const e=document.getElementById('error'); e.innerHTML=html; e.classList.add('on'); }
 
 // ── 단지명 자동완성 ──
@@ -6610,7 +6620,7 @@ async function runSearch(opts){
         }
       });
     }
-  }catch(err){ if(myToken===searchToken) showError('오류: ' + esc(err.message)); }
+  }catch(err){ if(myToken===searchToken){reportAnalysisFailure('trade',err);showError('오류: ' + esc(err.message));} }
   finally{
     if(myToken===searchToken){
       document.getElementById('loading').classList.remove('on');
@@ -9568,7 +9578,7 @@ async function searchListingGap(myToken, lawd, silentScroll){
       }catch(e){ if(e.auth) throw e; failed.push(t.name); }
     }));
     if(myToken!==searchToken) return;
-    if(failed.length===targets.length){ showError('실매물 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return; }
+    if(failed.length===targets.length){ reportAnalysisFailure('listing');showError('실매물 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); return; }
     const d={found:true,mode:'listinggap',asOf,uploadedAt,failedRegions:failed,...bands,
       rows:analyzeListingGap(all,bands.smallBand,bands.largeBand),
       filterLabel:`${listingGapBandLabel(bands.smallBand)} ↔ ${listingGapBandLabel(bands.largeBand)}`,
@@ -9578,6 +9588,7 @@ async function searchListingGap(myToken, lawd, silentScroll){
     if(!silentScroll) window.scrollTo(0,0);
     pushView(); saveLastRegionPref(lawd);
   }catch(err){
+    if(myToken===searchToken)reportAnalysisFailure('listing',err);
     if(err.auth) aptsumSubscriberGate.recheck();
     if(myToken===searchToken) showError(err.auth ? (isListingTrial() ? listingTrialMessage() : SUBSCRIBER_ENDED_MSG) : '오류: '+esc(err.message));
   }finally{
@@ -9747,6 +9758,7 @@ async function searchListingTrend(myToken,lawd,silentScroll){
     lastData=d;renderListingTrend(d);
     if(!silentScroll)window.scrollTo(0,0);pushView();saveLastRegionPref(lawd);
   }catch(err){
+    if(myToken===searchToken)reportAnalysisFailure('listing',err);
     if(err.auth)aptsumSubscriberGate.recheck();
     if(myToken===searchToken)showError(err.auth?(isListingTrial()?listingTrialMessage():SUBSCRIBER_ENDED_MSG):'오류: '+esc(err.message));
   }finally{if(myToken===searchToken){document.getElementById('loading').classList.remove('on');document.getElementById('btn').disabled=false;}}
@@ -9813,6 +9825,7 @@ async function searchListingUndervalue(myToken, lawd){
     }));
     if(myToken!==searchToken) return;
     if(!all.length){
+      if(failed.length)reportAnalysisFailure('listing');
       showError(failed.length ? '실매물 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.' : '선택한 지역에 업로드된 실매물 데이터가 없습니다.');
       return;
     }
@@ -9835,6 +9848,7 @@ async function searchListingUndervalue(myToken, lawd){
     pushView();
     saveLastRegionPref(lawd);
   }catch(err){
+    if(myToken===searchToken)reportAnalysisFailure('listing',err);
     if(err.auth) aptsumSubscriberGate.recheck();
     if(myToken===searchToken) showError(err.auth ? (isListingTrial() ? listingTrialMessage() : SUBSCRIBER_ENDED_MSG) : '오류: ' + esc(err.message));
   }finally{
@@ -10380,6 +10394,7 @@ async function searchListingTab(myToken, lawd, tabMode, silentScroll){
     }));
     if(myToken!==searchToken) return;
     if(!all.length){
+      if(failed.length)reportAnalysisFailure('listing');
       showError(failed.length ? '실매물 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.' : '선택한 지역에 업로드된 실매물 데이터가 없습니다.');
       return;
     }
@@ -10439,6 +10454,7 @@ async function searchListingTab(myToken, lawd, tabMode, silentScroll){
     pushView();
     saveLastRegionPref(lawd);
   }catch(err){
+    if(myToken===searchToken)reportAnalysisFailure('listing',err);
     if(err.auth) aptsumSubscriberGate.recheck();
     if(myToken===searchToken) showError(err.auth ? (nameSearch?'전 지역 단지 검색은 실매물 이용권이 필요합니다. '+SUBSCRIBER_APPLY_LINK:(isListingTrial() ? listingTrialMessage() : SUBSCRIBER_ENDED_MSG)) : '오류: ' + esc(err.message));
   }finally{

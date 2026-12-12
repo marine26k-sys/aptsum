@@ -1,4 +1,6 @@
 // 광역 조회에 필요한 거래 그룹만 묶어 전송한다. 필터와 판정은 월별 조회와 동일하다.
+// 공개 거래 묶음만 보관한다. 매 조회마다 행을 다시 만들어 필터·정렬 변경을 격리한다.
+const tradeFeedCache=new Map();
 async function loadTradeFeed(mode,targets,regions,signal){
   const paths=new Map();
   for(const [,areas] of regions){
@@ -9,14 +11,17 @@ async function loadTradeFeed(mode,targets,regions,signal){
   if(keys.includes(undefined))return null;
   try{
     const preview=location.hostname.startsWith('deploy-preview-');
-    const feeds=await Promise.all(keys.map(async key=>{
+    const day=collectedDayKST(Date.now());
+    const cacheKey=JSON.stringify([day,mode,keys]);
+    signal?.throwIfAborted?.();
+    const cached=tradeFeedCache.get(cacheKey);
+    const feeds=cached&&cached.until>Date.now()?cached.feeds:await Promise.all(keys.map(async key=>{
       const path=preview?'/data/trade-feed/'+mode+'-'+key+'.json':
         '/api/dashboard-data?kind=trade-feed-'+mode+'&lawd='+key;
       const r=await fetch(path,{signal});
       if(!r.ok)throw Error('missing');
       return r.json();
     }));
-    const day=collectedDayKST(Date.now());
     const fields=['apt','umd','area','py','amt','ym','d','floor','build','direct','firstSeenAt','kind','ownership','sourceApt'];
     const all=new Map();
     for(const f of feeds){
@@ -36,8 +41,13 @@ async function loadTradeFeed(mode,targets,regions,signal){
       }
       for(const [key,value] of Object.entries(part.households)){
         const [apt,umd]=JSON.parse(key);
-        if(value?.found)households.push([lawd+'|'+apt+'|'+umd,value]);
+        if(value?.found)households.push([lawd+'|'+apt+'|'+umd,{...value}]);
       }
+    }
+    signal?.throwIfAborted?.();
+    if(keys.length===1&&feeds!==cached?.feeds){
+      tradeFeedCache.set(cacheKey,{feeds,until:Date.now()+60000});
+      if(tradeFeedCache.size>2)tradeFeedCache.delete(tradeFeedCache.keys().next().value);
     }
     return {rows,households};
   }catch(error){
