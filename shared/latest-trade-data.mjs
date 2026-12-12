@@ -26,6 +26,10 @@ async function latestRevision(origin){
  revisions.set(key,{pending});
  try{return await pending;}finally{if(revisions.get(key)?.pending===pending)revisions.delete(key);}
 }
+function matchesMonth(data, ym){
+ return Array.isArray(data?.items) && (data.ym === undefined || data.ym === ym)
+  && data.items.every(item => item?.ym === ym);
+}
 export async function latestTradeMonth(origin,kind,lawd,ym){
  if(!['analyze','presale','rent'].includes(kind)||!/^(?:\d{5}|(?:BC|HS|IC)-[가-힣]+)$/.test(lawd)||!/^\d{6}$/.test(ym))return null;
  const path=`data/${kind}/${encodeURIComponent(lawd)}/${ym}.json`;
@@ -39,10 +43,10 @@ export async function latestTradeMonth(origin,kind,lawd,ym){
  }
  const pending=(async()=>{
   if(sha){
-   try{const r=await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/${path}`,{signal:AbortSignal.timeout(15000)});if(r.ok){const d=await r.json();if(Array.isArray(d?.items))return d;}}catch{}
+   try{const r=await fetch(`https://raw.githubusercontent.com/${REPO}/${sha}/${path}`,{signal:AbortSignal.timeout(15000)});if(r.ok){const d=await r.json();if(matchesMonth(d, ym))return d;}}catch{}
   }
   // Keep the already deployed snapshot available during a temporary upstream outage.
-  try{const r=await fetch(`${origin}/${path}`,{signal:AbortSignal.timeout(10000)});const d=r.ok?await r.json():null;return Array.isArray(d?.items)?d:null;}catch{return null;}
+  try{const r=await fetch(`${origin}/${path}`,{signal:AbortSignal.timeout(10000)});const d=r.ok?await r.json():null;return matchesMonth(d, ym)?d:null;}catch{return null;}
  })();
  monthSnapshots.set(key,{pending});
  try{

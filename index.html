@@ -4891,12 +4891,21 @@ function representativePy(trades){
 // 짧은 검색어가 여러 실거래 등록명에 걸릴 때도 선택지는 네이버 단지명으로 보여준다.
 // 같은 네이버 단지로 묶이는 등록명은 하나로 합치고, 서로 다른 법정동의 동명 단지만 동을 표시한다.
 function complexSuggestionNames(all, candidates, lawd){
-  const choices = candidates.flatMap(candidate=>{
-    const dongChoice = candidate.match(/^(.*) \[([^\]]+)\]$/);
-    const apt = dongChoice ? dongChoice[1] : candidate;
-    const rows = all.filter(t=>t.apt===apt && (!dongChoice || t.umd===dongChoice[2]));
-    return rows.length ? rows.map(t=>({ name:naverNameOf(lawd, t.apt, t.umd) || t.apt, umd:t.umd }))
-      : [{ name:candidate, umd:'' }];
+  // 후보 단지의 법정동만 거래 순서대로 모아 동일 단지·동의 반복 변환을 피한다.
+  const byApt = new Map();
+  const parsed = candidates.map(candidate=>{
+    const match = candidate.match(/^(.*) \[([^\]]+)\]$/);
+    const apt = match ? match[1] : candidate;
+    if(!byApt.has(apt)) byApt.set(apt, new Set());
+    return {candidate, apt, dong:match?.[2]};
+  });
+  if(!parsed.length) return [];
+  for(const t of all) byApt.get(t.apt)?.add(t.umd);
+  const choices = parsed.flatMap(({candidate, apt, dong})=>{
+    const available = byApt.get(apt);
+    const dongs = dong ? (available.has(dong) ? [dong] : []) : [...available];
+    return dongs.length ? dongs.map(umd=>({name:naverNameOf(lawd, apt, umd) || apt, umd}))
+      : [{name:candidate, umd:''}];
   });
   const dongsByName = new Map();
   choices.forEach(({name, umd})=>{
