@@ -36,7 +36,7 @@ test('신규 거래 결과는 평형 배지 없이 거래일을 표시하고 최
   assert.match(html,/거래일 \$\{esc\(date\)\}/);
   assert.match(html,/new-deal-left-stack[\s\S]*?new-deal-location[\s\S]*?new-deal-price-stack[\s\S]*?new-deal-area/);
   assert.match(html,/nm-title\{[^}]*-webkit-line-clamp:2/);
-  assert.match(html,/new-deal-area\$\{high\?' new-deal-area-badge':''\}/);
+  assert.match(html,/class="new-deal-area new-deal-area-badge"/);
   assert.match(html,/const meta=\[built,hh,floor,kind\]/);
   assert.doesNotMatch(html,/x\.hh\?\.subwayWalk/);
 });
@@ -58,7 +58,7 @@ test('신고가의 금액대·연식 슬라이드는 숨기고 신고가 평형�
   assert.match(html,/document\.getElementById\('newHighPriceFilters'\)\.style\.display='none'/);
   assert.match(html,/if\(m==='newhigh'\)setBuildYearValue\(''\)/);
   assert.match(html,/\|\|m==='newhigh'\)\?'block':'none'/);
-  assert.match(html,/new-deal-area\$\{high\?' new-deal-area-badge':''\}/);
+  assert.match(html,/class="new-deal-area new-deal-area-badge"/);
   const start=html.indexOf('function renderNewHigh('),end=html.indexOf('function renderNewLow(',start);
   const render=html.slice(start,end);
   assert.match(render,/resultPyeongHeaderLabel\(d\.pyBand\)/);
